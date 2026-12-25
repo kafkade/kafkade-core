@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/001-version-check/spec.md`
 
-**Status**: Accepted. Parts 1 and 2 are partly built: tasks T001 to T020.
+**Status**: Accepted. Parts 1 to 3 are partly built: tasks T001 to T029.
 
 ## Summary
 
@@ -225,6 +225,9 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 - **Proposed, not yet approved**: the command also has exit code 64, for wrong use such as an unknown app name, so
   that a typing mistake isn't mistaken for a result. The [contract](contracts/commands-and-report.md) lists only 0, 1
   and 2.
+- **Proposed, not yet approved**: until Phase 5 adds outside advisories, every run is "incomplete", so the monitor would
+  never hear from it and couldn't warn if it stopped. For now the job signals when it read everything it covers so far.
+  The report still says "incomplete". Once Phase 5 is done, this is the same as the accepted rule.
 
 ## Approval
 
