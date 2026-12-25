@@ -1,0 +1,32 @@
+// markdownlint-cli2 configuration: the only Markdown lint config in this
+// repository. CI and `npm run lint:markdown` both use it. Run it with no
+// arguments, and editor integrations read this same file. The $schema lets
+// editors flag invalid options and values for known rules, which the linter
+// silently ignores. It allows unknown rule names (custom rules are legal), so
+// a misspelled rule name still silently does nothing: use the names below.
+{
+  "$schema": "https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.24.2/schema/markdownlint-cli2-config-schema.json",
+  "globs": ["**/*.md"],
+  // Skip everything .gitignore excludes (build output, local state).
+  "gitignore": true,
+  "config": {
+    "default": true,
+    // Prose is wrapped by hand, but tables, links and commands run long.
+    "line-length": false,
+    // Keep a Changelog repeats "### Added" and similar under each release.
+    "no-duplicate-heading": { "siblings_only": true },
+    // The pull request template is a PR body and starts below the first heading level;
+    // an inline suppression would be copied into every PR.
+    "first-line-heading": false,
+    // Cosmetic alignment of table pipes; too noisy to enforce.
+    "table-column-style": false,
+    // Pin the styles the documents already use, so new files can't drift.
+    "ul-style": { "style": "dash" },
+    "heading-style": { "style": "atx" },
+    "code-block-style": { "style": "fenced" },
+    "code-fence-style": { "style": "backtick" },
+    "emphasis-style": { "style": "asterisk" },
+    "strong-style": { "style": "asterisk" },
+    "table-pipe-style": { "style": "leading_and_trailing" }
+  }
+}

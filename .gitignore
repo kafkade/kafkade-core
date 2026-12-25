@@ -1,0 +1,24 @@
+# Private notes: unfixed weaknesses in the apps. Never publish.
+/.local/
+
+/target/
+/.build/
+/.swiftpm/
+/node_modules/
+/.pr-ready/
+/.env
+/.env.*
+.DS_Store
+**/__pycache__/
+*.xcodeproj/
+xcuserdata/
+*.xcresult/
+DerivedData/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile

@@ -1,0 +1,33 @@
+# kafkade-core
+
+Shared privacy and vault code for the kafkade apps, in Rust and Swift.
+
+**Status: design stage.** There is no code or release yet, no app depends on it, and
+nothing here has been independently reviewed.
+
+- [Design](docs/design.md): the shared packages and the common vault format.
+- [Roadmap](docs/roadmap.md): the order of work.
+- [Conventions](docs/conventions.md): layout, names, releases, and how an app uses
+  a release.
+- [Licensing](docs/licensing.md): one licence for every kafkade app.
+
+## The promise it serves
+
+1. Your data is never mined or sold, and never given to anyone for tracking or
+   advertising.
+2. When an app sends your library through a cloud service, the content is
+   encrypted first, with keys only you hold.
+3. Nothing is shared with other people unless you choose to share it.
+4. You can take your data out, and you can delete it.
+
+This is the goal, not a description of every app today. Two limits always apply:
+
+- A cloud service still sees that you used it, when, and roughly how much.
+- Features that fetch something, such as book covers or podcast feeds, tell that
+  service what was fetched. Apps must say so, including when it happens
+  automatically.
+
+## Licence
+
+[AGPL-3.0](LICENSE). Anyone who distributes a changed version must offer its source.
+The names and logos aren't part of the licence; see [TRADEMARKS.md](TRADEMARKS.md).

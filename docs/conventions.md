@@ -1,0 +1,114 @@
+# Conventions
+
+Layout, names and releases for the shared packages.
+
+## One repository
+
+All shared vault code, Rust and Swift, lives here. A security fix is then one change
+and one release.
+
+**What belongs here:** code that protects data, and that at least two apps need.
+Other shared code, such as interface helpers or build scripts, would go in a
+separate repository so that this one stays small enough to audit.
+
+## Layout
+
+Folders appear when their first real code does, not before.
+
+```text
+kafkade-core/
+├── Package.swift          one Swift package; must be at the top
+├── Cargo.toml             one Rust workspace
+├── crates/
+│   ├── kafkade-crypt/
+│   ├── kafkade-store/
+│   ├── kafkade-backup/
+│   ├── kafkade-sync/
+│   └── kafkade-testkit/
+├── swift/
+│   ├── Sources/           one folder for each module
+│   └── Tests/
+├── vectors/               test files that every implementation must agree on
+└── docs/
+```
+
+Swift Package Manager downloads the whole repository, so keep large files out.
+
+## Names
+
+| Thing | Pattern | Example |
+| --- | --- | --- |
+| Repository | `kafkade-<area>` | `kafkade-core` |
+| Rust crate | `kafkade-<job>` | `kafkade-crypt` |
+| Rust import | `kafkade_<job>` | `kafkade_crypt` |
+| Swift package | `KafkadeKit` | only one |
+| Swift module | `Kafkade<Job>` | `KafkadeKeychain` |
+| Release tag | `v<version>` | `v0.1.0` |
+| Commit and label scope | the job alone | `feat(store): …`, `area:store` |
+
+- **Use one plain word that says what it does.** Prefer `store` over `persistence`.
+- **Never use an app's name.** Shared code doesn't know which app is using it.
+- **No vague names** such as `common`, `utils` or `helpers`. `core` is only for this
+  repository, never for a crate or module.
+- **App bindings stay in the app**, under the app's own name, such as `kora-ffi`.
+- **Saved formats have their own names and versions**, set in the format
+  specification. Renaming a crate must never change a saved file.
+
+## Releases
+
+- **Everything shares one version**, Rust and Swift together.
+- **Before 1.0**, a change that breaks apps raises the middle number, and anything
+  else raises the last one.
+- **A saved format has its own version.** Release notes say when it changes.
+- **Tags never move.** A bad release is replaced by a new version. GitHub enforces
+  this for every `v*` tag.
+- The maintainer makes every release.
+
+## Using a release in an app
+
+Until the crates are on crates.io, apps use a release tag from GitHub.
+
+**Rust**, in the app's workspace `Cargo.toml`:
+
+```toml
+[workspace.dependencies]
+kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.1.0", version = "0.1.0" }
+```
+
+**Swift**, in XcodeGen's `project.yml`:
+
+```yaml
+packages:
+  KafkadeKit:
+    url: https://github.com/kafkade/kafkade-core
+    exactVersion: 0.1.0
+```
+
+Rules:
+
+- **Always use a release tag**, never a branch. Commit `Cargo.lock` and
+  `Package.resolved`, which record the exact commit.
+- **Use the same version for Rust and Swift.**
+- **Take every `kafkade-*` crate from the same place.** Cargo treats the GitHub and
+  crates.io copies as different crates.
+- **Local paths are for trying things out.** Don't merge them.
+
+The app's `deny.toml` allows this one repository and nothing else:
+
+```toml
+[sources]
+unknown-git = "deny"
+required-git-spec = "tag"
+allow-git = ["https://github.com/kafkade/kafkade-core"]
+```
+
+### Security checks can't see GitHub installs
+
+`cargo deny` matches advisories only for crates from crates.io. In a test on
+2026-12-25, a crate with a known vulnerability failed the check when it came from
+crates.io, and **passed silently** when it came from a GitHub tag.
+
+So until the crates are on crates.io, this repository's own version check is the
+only warning an app gets. It must exist before the first app uses a release. Moving
+to crates.io fixes this for Rust, and only changes the dependency line. Swift always
+needs the version check.
