@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "releases": [
+    {
+      "version": "0.0.2",
+      "fixes": [
+        "KC-2026-001"
+      ]
+    },
+    {
+      "version": "0.0.1",
+      "fixes": []
+    }
+  ],
+  "problems": [
+    {
+      "id": "KC-2026-001",
+      "rehearsal": true,
+      "summary": "REHEARSAL. Not a real problem. Tests how fast a fix reaches the apps.",
+      "packages": [
+        {
+          "kind": "rust",
+          "name": "kafkade-rehearsal"
+        },
+        {
+          "kind": "swift",
+          "name": "KafkadeKit"
+        }
+      ],
+      "affected": [
+        {
+          "from": "0.0.1",
+          "before": "0.0.2"
+        }
+      ],
+      "fixed": "0.0.2",
+      "advisory": null
+    }
+  ]
+}

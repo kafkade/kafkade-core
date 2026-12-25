@@ -6,6 +6,7 @@ Shared privacy and vault code for the kafkade apps, in Rust and Swift.
 nothing here has been independently reviewed.
 
 - [Design](docs/design.md): the shared packages and the common vault format.
+- [Vault format](docs/vault-format.md): the approved specification, at version 0 until it is final.
 - [Roadmap](docs/roadmap.md): the order of work.
 - [Conventions](docs/conventions.md): layout, names, releases, and how an app uses
   a release.

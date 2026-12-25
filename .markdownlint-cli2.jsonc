@@ -9,6 +9,14 @@
   "globs": ["**/*.md"],
   // Skip everything .gitignore excludes (build output, local state).
   "gitignore": true,
+  "ignores": [
+    // Generated Spec Kit skills follow upstream formatting; refresh them with
+    // the Specify CLI instead of editing.
+    ".claude/skills/**",
+    // Verbatim copy of the kafkade preset. Its addenda are fragments, so they
+    // can't pass on their own; the documents made from them are linted.
+    ".specify/presets/**"
+  ],
   "config": {
     "default": true,
     // Prose is wrapped by hand, but tables, links and commands run long.

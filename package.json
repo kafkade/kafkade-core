@@ -5,6 +5,7 @@
     "node": "22.23.5"
   },
   "scripts": {
+    "check:affected": "node scripts/check-affected.mjs",
     "lint:markdown": "markdownlint-cli2"
   },
   "devDependencies": {

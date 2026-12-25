@@ -31,9 +31,9 @@ One format, two policies. Each app picks one in code; users never see the names.
 | Apps | rook, fond, toku, kora, brega, kento | ldgr, pildora |
 | Library at rest | Always encrypted | Always encrypted |
 | Database key | Random, this device only | Derived from the vault key, which a password or recovery code unlocks |
-| iCloud Keychain holds, if sync is on | A usable sync key | Only a password-wrapped key |
-| Second device | Joins by itself once the key arrives and matches the library | Needs the password or recovery code |
-| If someone takes over the Apple account and its Keychain | They can read synced data | They must still guess the password, so its strength matters |
+| iCloud Keychain holds, if sync is on | Nothing by default. A usable sync key if the person turns that on | Only wrapped keys: one opens with the password, one with the recovery code |
+| Second device | Scans or types the recovery code, or scans a QR code from the first device. Joins by itself only with iCloud Keychain on | Needs the password or recovery code |
+| If someone takes over the Apple account and its Keychain | By default they still need the recovery code or a device. With iCloud Keychain on, they can read synced data | They must still guess the password, so its strength matters |
 
 Asking for Face ID, how files are protected while the phone is locked, and
 whether sync exists at all remain settings each app chooses.
@@ -97,15 +97,14 @@ works much like this, and rook plans the same.
 | Problem | What a design can offer |
 | --- | --- |
 | **You lost your devices** | With sync on, the recovery code opens the copy in iCloud. Without it, a backup file and its passphrase are needed. A code alone restores nothing |
-| **You removed a device** | Change the sync key. With the Standard policy, the old device is excluded only after it also leaves your iCloud Keychain |
-| **Someone copied your code** | Make a new code *and* a new sync key. Changing the key under the same code doesn't lock them out |
+| **You removed a device** | Remove it from your Apple account. Standard: change the sync key. Protected: move to a new library. With iCloud Keychain on, the old device is excluded only after it also leaves that Keychain |
+| **Someone copied your code** | Standard: make a new code *and* a new sync key. Protected: move to a new library. Changing the key under the same code doesn't lock them out |
 
 None of these take back data someone has already read.
 
 kora's accepted design lets any device change the sync key without asking for the
-code again, but its code is long. Whether a shorter code can do the same is an open
-design question for Phase 0. The result must keep what kora and ldgr already
-promise, and be reviewed before anyone builds it.
+code again, but its code is long. The [vault format](vault-format.md#recovery) does the
+same with a 30-character code.
 
 ## Rust packages
 
@@ -187,7 +186,8 @@ take up to 72 hours, and doesn't promise an alert
 It also can't see a Rust crate installed from GitHub:
 [scanners match advisories only to crates.io](conventions.md#security-checks-cant-see-github-installs).
 
-So the main route is this repository's own check:
+So the main route is our own [version check](../specs/001-version-check/spec.md), which runs and
+reports in a private repository so that nothing public names an affected app:
 
 1. **Find it.** A daily job reads the exact Rust and Swift versions each app ships
    and compares them with known advisories, plus this repository's own list.
