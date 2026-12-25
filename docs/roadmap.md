@@ -17,8 +17,13 @@ Status: proposal, revised 2026-12-25. Phases have exit criteria, not dates.
 | Overlapping work | Paused, as listed below |
 | Security fixes | As fast as possible |
 | Android and Windows | Not now; keep a path open |
+| Recovery code | 30 characters with typo detection |
+| Standard sync key | Kept out of iCloud Keychain unless the person turns that on. New devices scan or type the recovery code, or scan a QR code from a device already set up |
+| How work is run | Spec Kit with the kafkade preset |
+| Inside a backup | A restricted tar archive. In ldgr too, only its passphrase opens it |
+| Key change in ldgr and pildora | Move to a new library |
 
-The recovery code is still open. It is part of the format review in Phase 0.
+The [vault format](vault-format.md#decisions) has the details.
 
 ## Paused
 
@@ -54,11 +59,12 @@ format should wait for the shared one.
   apps, and rehearse a security release with a harmless test package and no public
   advisory.
 - Write the format down: sealed record, both key policies, recovery, backup file,
-  versions, and the records that must be refused.
+  versions, and the records that must be refused. **Done:** see
+  the [vault format](vault-format.md), approved on 2026-12-25.
 - Prove three unknowns: `KafkadeKit` types work with both UniFFI and toku's C
   interface; Rust and Swift release together from one tag; every app can use one
   `rusqlite` version.
-- Get a second-model review of the format.
+- Get a second-model review of the format. **Done** on 2026-12-25.
 
 **Exit:** the maintainer accepts the format and the changed decisions below, and the rehearsal
 reached every active app the same day.
@@ -124,13 +130,16 @@ Each needs the maintainer's approval in that app. Every app also changes its lic
 | App | What changes |
 | --- | --- |
 | kora | ADR-011 and ADR-012: record format, backup and recovery key, all accepted today. PRODUCT.md and AGENTS.md: OPML is the only plaintext exception |
-| fond | ADR-025: record padding and recovery kit. ADR-024 D-12: backup format and its password hashing |
+| fond | ADR-025: record layout, padding, hashing, key changes, photo chunks and recovery kit. ADR-024 D-12: backup format and its password hashing |
 | toku | ADR-016, ADR-017 and ADR-019: opt-in encryption, recovery kit, key check. ADR-012: backups are unencrypted unless a key is set |
 | brega | ADR-018, ADR-022 and ADR-024: backup format, database key, recovery code, iCloud record layout |
 | kento | ADR-034: no encryption at rest in the alpha. Spec 001 D1: backups are unencrypted by default |
-| ldgr | ADR-013, still a proposal: record format, cipher and backup. Its password-wrapped key stays. ADR-006: licence |
+| ldgr | ADR-013, still a proposal: record format, cipher and backup. Its password-wrapped key stays. R-12 and R-17: a backup no longer includes the key header, and only its own passphrase opens it. The registry becomes a simple pointer. ADR-006: licence |
 | rook | Small: Apple's crypto instead of OpenSSL, and an optional Face ID lock |
 | pildora | Later: storage moves from Swift to Rust |
+
+**All the Standard apps that sync** (kora, fond, toku, brega and kento) also change how a
+second device joins: today their decisions put a usable key in iCloud Keychain.
 
 ## Effect on the alphas
 

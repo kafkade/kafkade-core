@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "kafkade": {
+      "version": "1.2.1",
+      "source": "local",
+      "manifest_hash": "sha256:7bf58da903e2033cdf576646154895e8d969a674edb3ea112e0a26b6581bb885",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-25T21:06:19.760046+00:00"
+    }
+  }
+}

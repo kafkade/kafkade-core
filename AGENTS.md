@@ -4,7 +4,8 @@ The only agent-instruction file. `CLAUDE.md` just imports it.
 
 ## Start here
 
-Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md) and
+Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md),
+[docs/vault-format.md](docs/vault-format.md) and
 [docs/conventions.md](docs/conventions.md). This is the design stage: there is no
 code, so never describe planned behaviour as working. Don't turn a recommendation
 into a decision; the maintainer decides.
@@ -30,6 +31,41 @@ into a decision; the maintainer decides.
   vulnerability reporting.
 - `.local/` holds private notes. Never publish, quote or un-ignore it.
 - Test data is made up. Never use real libraries, keys or feeds.
+
+## Spec-Driven Workflow
+
+This repository uses [Spec Kit](https://github.com/github/spec-kit) v1.5.0 with the
+kafkade preset (`presets/kafkade` in `kafkade/agentkit`).
+`.specify/memory/constitution.md` points back to this file; this file stays
+authoritative. The skills in `.claude/skills/` serve both Claude Code and Copilot CLI.
+
+Choose the lightest layer that is safe:
+
+1. **Roadmap:** phases and exit criteria in [docs/roadmap.md](docs/roadmap.md). Scope
+   changes need the maintainer's approval.
+2. **Issue:** the default for one small change that touches none of the below.
+3. **Spec Kit feature** in `specs/NNN-short-name/`, created with `/speckit-specify`,
+   `/speckit-plan`, `/speckit-tasks` and `/speckit-implement`. Required for formats,
+   encryption, keys, storage, backup, recovery, deletion or sync; the interface apps
+   use; the release and version check; work that spans several pull requests; or open
+   decisions with real trade-offs.
+
+**[docs/vault-format.md](docs/vault-format.md) is the format contract.** Specs link to it
+and don't copy it. A change to a format goes there first, with the maintainer's
+approval.
+
+Run one Spec Kit command per maintainer request, then stop. The maintainer accepts the
+spec before planning and the plan before tasks, and separately authorizes
+implementation. Work only on tasks in the accepted list; if something else is needed,
+stop and say so. Record an approval only when the maintainer states it.
+
+Don't install Spec Kit's Git extension. Don't edit generated files under `.specify/` or
+`.claude/skills/` by hand, except the constitution; change the preset in agentkit and
+run `specify preset update`. If a command says PyYAML is required, set
+`SPECKIT_PYTHON_EXECUTABLE` as the preset's README describes.
+
+A spec is not a release. Specs add entries under `Unreleased` in `CHANGELOG.md` as they
+merge. [Conventions](docs/conventions.md#releases) covers versions.
 
 ## Checks
 
