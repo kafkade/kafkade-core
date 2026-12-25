@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Accepted. Phases 1 to 3 are authorized. Later phases aren't yet.
+**Status**: Accepted. Phases 1 to 4 are authorized. Later phases aren't yet.
 
 **Tests**: Included, because the plan's verification depends on them. In each story they come first and must
 fail before the code is written.
@@ -92,20 +92,20 @@ matches the known answer. Fix them one at a time and each leaves the report.
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Test failures in `github-infra/tools/version_check/tests/test_failures.py`: an unreadable app, a missing expected file, a missing shipped crate, a bad own list and a stopped run. The other apps are still reported, and the outcome is incomplete
-- [ ] T022 [P] [US2] Test memory between runs in `github-infra/tools/version_check/tests/test_state.py`: new, unchanged, changed, resolved and returning findings; one not rechecked because its app couldn't be read; a one-app run; and damaged memory
+- [x] T021 [P] [US2] Test failures in `github-infra/tools/version_check/tests/test_failures.py`: an unreadable app, a missing expected file, a missing shipped crate, a bad own list and a stopped run. The other apps are still reported, and the outcome is incomplete (verified: failed before the code, pass now, for eight kinds of broken input)
+- [x] T022 [P] [US2] Test memory between runs in `github-infra/tools/version_check/tests/test_state.py`: new, unchanged, changed, resolved and returning findings; one not rechecked because its app couldn't be read; a one-app run; and damaged memory (verified: failed before the code, pass now)
 
 ### Implementation for User Story 2
 
-- [ ] T023 [US2] Compare a run with the last one in `github-infra/tools/version_check/state.py`, following `data-model.md` for `Finding.First seen, last seen` and the life of a finding. Alert and all-clear rules come from the kinds table there
-- [ ] T024 [US2] Update the issue in `github-infra/tools/version_check/issue.py`: find or create it, rewrite it only at the end of a run, keep the hidden memory, comment only on a change, close and reopen. Refuse to write to any repository that isn't private. Shorten long reports as the contract says
-- [ ] T025 [US2] Signal the monitor in `github-infra/tools/version_check/monitor.py` only after a complete run of all apps whose report was saved. Send no content, and never print the address
-- [ ] T026 [US2] Write the job in `github-infra/.github/workflows/version-check.yml`: two runs a day about 12 hours apart and not on the hour, a manual start with reason, app and release, a fixed Linux image, `actions/checkout` pinned by commit, permission only to read code and write issues, a time limit, and one run at a time without cancelling the one in progress
-- [ ] T027 [US2] Add `version-check start [--app <name>] [--release v<version>]` in `github-infra/tools/version_check/cli.py`. It starts the job, finds its own run by a unique label, waits, and gives the outcome and link. If GitHub dropped or replaced the run while it waited its turn, start it again
-- [ ] T028 [US2] Call `version-check start --release` in `github-infra/tools/rust-release.sh` after a tag is pushed, only in kafkade-core. If it fails, say so and print the command to run by hand. Test with a temporary repository and a fake `version-check`
-- [ ] T029 [P] [US2] Add `version-check` to `github-infra/tools/install.sh` and explain it in `github-infra/tools/README.md`
-- [ ] T030 [US2] **Maintainer**: create the Healthchecks.io account and a check with a 24-hour period and 12 hours of grace, and save its address as the secret `VERSION_CHECK_MONITOR_URL` used by `github-infra/.github/workflows/version-check.yml` (the maintainer created the account on 2026-12-25; the check and the secret remain)
-- [ ] T031 [US2] **Maintainer**: review, commit and merge the kafkade-core and `github-infra/tools/version_check/` work so far. The job can't run before this
+- [x] T023 [US2] Compare a run with the last one in `github-infra/tools/version_check/state.py`, following `data-model.md` for `Finding.First seen, last seen` and the life of a finding. Alert and all-clear rules come from the kinds table there (verified: unit tests passed)
+- [x] T024 [US2] Update the issue in `github-infra/tools/version_check/issue.py`: find or create it, rewrite it only at the end of a run, keep the hidden memory, comment only on a change, close and reopen. Refuse to write to any repository that isn't private. Shorten long reports as the contract says (verified: unit tests with a made-up GitHub passed; not yet run on GitHub)
+- [x] T025 [US2] Signal the monitor in `github-infra/tools/version_check/monitor.py` only after a complete run of all apps whose report was saved. Send no content, and never print the address (verified: unit tests passed; signals when everything it covers so far was read, see the plan's Revisions)
+- [x] T026 [US2] Write the job in `github-infra/.github/workflows/version-check.yml`: two runs a day about 12 hours apart and not on the hour, a manual start with reason, app and release, a fixed Linux image, `actions/checkout` pinned by commit, permission only to read code and write issues, a time limit, and one run at a time without cancelling the one in progress (verified: actionlint accepts all but the newer `queue` setting, which GitHub documents; not yet run on GitHub)
+- [x] T027 [US2] Add `version-check start [--app <name>] [--release v<version>]` in `github-infra/tools/version_check/cli.py`. It starts the job, finds its own run by a unique label, waits, and gives the outcome and link. If GitHub dropped or replaced the run while it waited its turn, start it again (verified: unit tests with a made-up GitHub passed)
+- [x] T028 [US2] Call `version-check start --release` in `github-infra/tools/rust-release.sh` after a tag is pushed, only in kafkade-core. If it fails, say so and print the command to run by hand. Test with a temporary repository and a fake `version-check` (verified: tested with temporary repositories and a stand-in command)
+- [x] T029 [P] [US2] Add `version-check` to `github-infra/tools/install.sh` and explain it in `github-infra/tools/README.md` (verified: install tested in a temporary folder)
+- [ ] T030 [US2] **Maintainer**: create the Healthchecks.io account and a check with a 24-hour period and 12 hours of grace, and save its address as the secret `VERSION_CHECK_MONITOR_URL` used by `github-infra/.github/workflows/version-check.yml` (the account and the secret exist as of 2026-12-25; tick this once the first signal arrives)
+- [ ] T031 [US2] **Maintainer**: review, commit and merge the kafkade-core and `github-infra/tools/version_check/` work so far. The job can't run before this (Phases 1 to 3 were merged on 2026-12-25; Phase 4 remains)
 - [ ] T032 [US2] Do steps 1 to 3 and 5 of section 3 in `specs/001-version-check/quickstart.md`. The maintainer confirms that the email arrived. If a mention from the job doesn't send one, stop and propose a plan revision
 - [ ] T033 [US2] **Maintainer**: pause the job's schedule in GitHub for 36 hours, confirm the monitor's email, and turn it back on (section 3, step 4 of `specs/001-version-check/quickstart.md`)
 
@@ -258,3 +258,4 @@ Stop at each checkpoint for the maintainer's review.
 | --- | --- | --- |
 | 2026-12-25 | Tasks | Accepted by the maintainer |
 | 2026-12-25 | Implementation | Phases 1 to 3 (T001 to T020) authorized by the maintainer. Phases 4 onward and the rehearsal aren't |
+| 2026-12-25 | Implementation | Phase 4 (T021 to T033) authorized by the maintainer |
