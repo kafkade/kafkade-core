@@ -57,7 +57,8 @@ format should wait for the shared one.
   every Git dependency).
 - **Build the version check before any app uses a release.** Run it daily across all
   apps, and rehearse a security release with a harmless test package and no public
-  advisory.
+  advisory. **Done:** see the [version check](../specs/001-version-check/spec.md). The
+  rehearsal passed on 2026-12-26.
 - Write the format down: sealed record, both key policies, recovery, backup file,
   versions, and the records that must be refused. **Done:** see
   the [vault format](vault-format.md), approved on 2026-12-25.

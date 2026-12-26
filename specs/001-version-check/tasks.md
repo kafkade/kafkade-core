@@ -161,8 +161,8 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 ### The day before
 
 - [x] T049 [US3] Prepare `v0.0.1`: `CHANGELOG.md` entry marked as a rehearsal, version bump, and `security/affected.json` with 0.0.1 fixing nothing (verified: `rust-release.sh prepare patch` passed its checks; `npm run check:affected` passed, and the private reader accepts the list before and after the tag)
-- [ ] T050 [US3] **Maintainer**: merge that, then push the tag `v0.0.1` with `github-infra/tools/release.sh tag --push`. Confirm that the check started by itself
-- [ ] T051 [US3] **Maintainer**: create the branch `rehearsal/version-check` from an up-to-date main in all seven app checkouts, such as `rook/`. In rook, first put the uncommitted spec work somewhere safe
+- [x] T050 [US3] **Maintainer**: merge that, then push the tag `v0.0.1` with `github-infra/tools/release.sh tag --push`. Confirm that the check started by itself (verified: tagged on 2026-12-26; the release command started the version check by itself)
+- [x] T051 [US3] **Maintainer**: create the branch `rehearsal/version-check` from an up-to-date main in all seven app checkouts, such as `rook/`. In rook, first put the uncommitted spec work somewhere safe (verified: all seven apps on `rehearsal/version-check` from an up-to-date main on 2026-12-26)
 - [x] T052 [P] [US3] On brega's branch, add both test packages at 0.0.1: `brega/Cargo.toml`, `brega/crates/brega-uniffi/Cargo.toml`, `brega/Cargo.lock`, `brega/apps/brega/project.yml` and its `Package.resolved` (verified: `cargo check -p brega-uniffi` and `cargo deny check` passed; Swift resolved to the release's commit)
 - [x] T053 [P] [US3] On fond's branch, do the same in `fond/Cargo.toml`, `fond/crates/fond-ffi/Cargo.toml`, `fond/Cargo.lock`, `fond/apple/FondApp/project.yml` and its `Package.resolved` (verified: `cargo check -p fond-ffi` passed; Swift resolved to the release's commit)
 - [x] T054 [P] [US3] On kento's branch, do the same in `kento/Cargo.toml`, `kento/crates/kento-uniffi/Cargo.toml`, `kento/Cargo.lock`, `kento/apps/ios/project.yml` and its `Package.resolved` (verified: `cargo check -p kento-uniffi` passed; Swift resolved to the release's commit)
@@ -176,15 +176,15 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 
 ### The day
 
-- [ ] T062 [US3] **Maintainer**: in the morning, merge that and push the tag `v0.0.2` with `github-infra/tools/release.sh tag --push`. Within 15 minutes the Rehearsal issue must name all seven apps
-- [ ] T063 [US3] Move every app's rehearsal branch to 0.0.2 for Rust and Swift: the same files as the day before, such as `kora/Cargo.toml` and `kora/apple/project.yml`, with refreshed lock files. The maintainer commits and pushes each
-- [ ] T064 [US3] Run `github-infra/tools/version-check rehearse --from v0.0.1 --to v0.0.2` until all seven are ready, before midnight. If an app or the day is missed, it failed: say so, find out why, and plan a repeat with new version numbers
+- [x] T062 [US3] **Maintainer**: in the morning, merge that and push the tag `v0.0.2` with `github-infra/tools/release.sh tag --push`. Within 15 minutes the Rehearsal issue must name all seven apps (verified: tagged at 10:40 Pacific on 2026-12-26; the alert posted the same minute)
+- [x] T063 [US3] Move every app's rehearsal branch to 0.0.2 for Rust and Swift: the same files as the day before, such as `kora/Cargo.toml` and `kora/apple/project.yml`, with refreshed lock files. The maintainer commits and pushes each (verified: all seven moved by 10:46 and pushed by 10:47; Rust and Swift pointed to the commit `v0.0.2` tags)
+- [x] T064 [US3] Run `github-infra/tools/version-check rehearse --from v0.0.1 --to v0.0.2` until all seven are ready, before midnight. If an app or the day is missed, it failed: say so, find out why, and plan a repeat with new version numbers (verified: PASSED on 2026-12-26. Released 10:40, all seven ready by 11:33 Pacific, 53 minutes, each with its own required check passing)
 
 ### Afterwards
 
-- [ ] T065 [US3] Copy the final record into the private Rehearsal issue through `github-infra/tools/version_check/rehearsal.py`: release time, each app's finish time and every problem. Include how long updating by hand took, for the later update-script spec
+- [x] T065 [US3] Copy the final record into the private Rehearsal issue through `github-infra/tools/version_check/rehearsal.py`: release time, each app's finish time and every problem. Include how long updating by hand took, for the later update-script spec (verified: the timeline, the 5 minutes of updating by hand, and every finding are in the private record)
 - [ ] T066 [US3] **Maintainer**: close the seven draft pull requests unmerged, delete the `rehearsal/version-check` branches, and restore rook's work. Then search every app's main branch, such as `rook/Cargo.lock`, and confirm the test package isn't there
-- [ ] T067 [US3] Remove `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates/`, `Package.swift`, `swift/` and their jobs in `.github/workflows/ci.yml`. Keep the own list, its job and both tags
+- [x] T067 [US3] Remove `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates/`, `Package.swift`, `swift/` and their jobs in `.github/workflows/ci.yml`. Keep the own list, its job and both tags (verified: removed with both CI jobs; `npm run check:affected`, `npm run lint:markdown` and actionlint pass; the tags keep the package)
 
 **Checkpoint**: The Phase 0 exit criterion for the rehearsal is met, with a private record to show it.
 
@@ -192,16 +192,16 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T068 [P] Explain in `docs/conventions.md` how to commit `Package.resolved` with `git add -f`, where the version check runs, and that every release needs an entry in `security/affected.json`
-- [ ] T069 [P] Update `AGENTS.md` where it says there is no code and lists the checks, and add the own list to `README.md`
-- [ ] T070 Review the finished job against FR-026 to FR-030: its permissions, its one secret, its logs, and what a signed-out visitor sees of `github-infra/.github/workflows/version-check.yml`
+- [x] T068 [P] Explain in `docs/conventions.md` how to commit `Package.resolved` with `git add -f`, where the version check runs, and that every release needs an entry in `security/affected.json` (verified: `docs/conventions.md` explains `git add -f`, where the check runs, and the entry each release needs)
+- [x] T069 [P] Update `AGENTS.md` where it says there is no code and lists the checks, and add the own list to `README.md` (verified: `AGENTS.md` and `README.md` updated; `npm run lint:markdown` passes)
+- [x] T070 Review the finished job against FR-026 to FR-030: its permissions, its one secret, its logs, and what a signed-out visitor sees of `github-infra/.github/workflows/version-check.yml` (verified: on 2026-12-26: read code and write issues only, one secret, no app name in the log, signed-out requests all return "not found")
 - [ ] T071 After 14 days, check the run history and the monitor's log for SC-004, and record the result in `specs/001-version-check/plan.md`
 
 ## Phase 8: Verification and documentation
 
-- [ ] TV01 Fill the Verification table in `specs/001-version-check/plan.md` with each command, result and evidence. Give no app's results
-- [ ] TV02 Add the version check to the `Unreleased` section of `CHANGELOG.md`
-- [ ] TV03 Update Phase 0 in `docs/roadmap.md` only as far as the evidence supports. The public note says only that the rehearsal passed, and when
+- [x] TV01 Fill the Verification table in `specs/001-version-check/plan.md` with each command, result and evidence. Give no app's results (verified: every row filled; FR-001 and SC-004 wait for T071, and FR-035 for T066)
+- [x] TV02 Add the version check to the `Unreleased` section of `CHANGELOG.md` (verified: `CHANGELOG.md` has the version check under Added and the removed packages under Removed)
+- [x] TV03 Update Phase 0 in `docs/roadmap.md` only as far as the evidence supports. The public note says only that the rehearsal passed, and when (verified: Phase 0 says only that the rehearsal passed, and when)
 
 ---
 

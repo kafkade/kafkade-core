@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A version check: twice a day and after every release, the active apps are checked for Rust and Swift package versions with a known security problem, including packages installed from GitHub. Its results stay private.
+
+### Removed
+
+- The rehearsal packages, `kafkade-rehearsal` and `KafkadeRehearsal`. The rehearsal passed, and versions 0.0.1 and 0.0.2 still contain them.
+
 ## [0.0.2] - 2026-12-26
 
 A **rehearsal** release: it practises sending a security fix to every app. The only problem it fixes, KC-2026-001, is pretend.
