@@ -95,7 +95,7 @@ the seven acceptance scenarios and every test in the runner contract.
 
 **Independent Test**: `npm run check:affected` passes with the `v0.1.0` tag, and the version check started by itself.
 
-- [ ] T021 [US3] Prepare `v0.1.0` with `release prepare minor`, which raises the workspace version from 0.0.2 to 0.1.0 (D1, R9) and runs its checks. Move `Unreleased` in `CHANGELOG.md` to `[0.1.0]`, and add `{"version": "0.1.0", "fixes": []}` to `security/affected.json` (FR-020). `npm run check:affected` and `npm run lint:markdown` pass
+- [x] T021 [US3] Prepare `v0.1.0` with `release prepare minor`, which raises the workspace version from 0.0.2 to 0.1.0 (D1, R9) and runs its checks. Move `Unreleased` in `CHANGELOG.md` to `[0.1.0]`, and add `{"version": "0.1.0", "fixes": []}` to `security/affected.json` (FR-020). `npm run check:affected` and `npm run lint:markdown` pass (verified: `release.sh prepare minor` raised 0.0.2 to 0.1.0 and passed formatting, tests and Clippy; `npm run check:affected` and `npm run lint:markdown` pass)
 - [ ] T022 [US3] **Maintainer**: merge that, then run `release tag --push`. Confirm the version check started by itself and `npm run check:affected` passes on `main`
 
 **Checkpoint**: The release exists. No app uses it yet.
@@ -241,3 +241,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-26 | Tasks | Accepted by the maintainer. Implementation isn't authorized by this |
 | 2026-12-26 | Change to the tasks | fond's own file mark, decided in fond's spec (its D5), recorded in T009, T014 and T039 at the maintainer's request |
 | 2026-12-26 | Implementation | Phases 1 to 3 (T001 to T020), building the runner, authorized by the maintainer: "start building the runner" |
+| 2026-12-26 | Implementation | Phase 4 (T021 and T022), the `v0.1.0` release, authorized by the maintainer: "Phase 4 authorized" |
