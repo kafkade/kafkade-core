@@ -2,8 +2,9 @@
 
 Shared privacy and vault code for the kafkade apps, in Rust and Swift.
 
-**Status: design stage.** There is no code or release yet, no app depends on it, and
-nothing here has been independently reviewed.
+**Status: design stage.** There is no shared code yet, and no app depends on it. The only
+releases, 0.0.1 and 0.0.2, were a rehearsal of a security release. Nothing here has been
+independently reviewed.
 
 - [Design](docs/design.md): the shared packages and the common vault format.
 - [Vault format](docs/vault-format.md): the approved specification, at version 0 until it is final.
@@ -11,6 +12,8 @@ nothing here has been independently reviewed.
 - [Conventions](docs/conventions.md): layout, names, releases, and how an app uses
   a release.
 - [Licensing](docs/licensing.md): one licence for every kafkade app.
+- [Affected versions](security/affected.json): every release, and the security problems
+  it fixes.
 
 ## The promise it serves
 

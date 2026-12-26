@@ -62,7 +62,11 @@ Swift Package Manager downloads the whole repository, so keep large files out.
 - **A saved format has its own version.** Release notes say when it changes.
 - **Tags never move.** A bad release is replaced by a new version. GitHub enforces
   this for every `v*` tag.
-- The maintainer makes every release.
+- The maintainer makes every release, with `release tag --push`. That also starts the
+  private version check.
+- **Every release adds an entry to [`security/affected.json`](../security/affected.json)**,
+  saying which security problems it fixes, which is often none. If a release tag has no
+  entry, this repository's CI fails, and the version check reports every run as incomplete.
 
 ## Using a release in an app
 
@@ -88,6 +92,10 @@ Rules:
 
 - **Always use a release tag**, never a branch. Commit `Cargo.lock` and
   `Package.resolved`, which record the exact commit.
+- **`Package.resolved` lives inside the generated Xcode project,** which the apps don't
+  commit. Commit just that one file, and keep the rest ignored:
+  `git add -f <App>.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`.
+  An app whose checks refuse files in the Xcode project needs an exception for this file.
 - **Use the same version for Rust and Swift.**
 - **Take every `kafkade-*` crate from the same place.** Cargo treats the GitHub and
   crates.io copies as different crates.
@@ -108,7 +116,8 @@ allow-git = ["https://github.com/kafkade/kafkade-core"]
 2026-12-25, a crate with a known vulnerability failed the check when it came from
 crates.io, and **passed silently** when it came from a GitHub tag.
 
-So until the crates are on crates.io, this repository's own version check is the
-only warning an app gets. It must exist before the first app uses a release. Moving
+So until the crates are on crates.io, the [version check](../specs/001-version-check/spec.md)
+is the only warning an app gets. It runs privately, in `kafkade/github-infra`, twice a day
+and after every release, so that nothing public names an app on an affected version. Moving
 to crates.io fixes this for Rust, and only changes the dependency line. Swift always
 needs the version check.

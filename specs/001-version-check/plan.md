@@ -193,32 +193,32 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | Two scheduled runs a day; run history over 14 days | Pending | |
-| FR-002, SC-002 | QS 4: time from tag to report | Pending | |
-| FR-003 | Tests: one-app run leaves other findings alone; QS 3 step 1 | Pending | |
-| FR-004 | QS 3 step 4 | Pending | |
-| FR-005 | Tests: unreadable app is unknown, never missing; QS 2 | Pending | |
-| FR-006, FR-007 | QS 2: commits and files listed; tests: extra and missing files | Pending | |
-| FR-008, FR-010 | Tests: the same crate from crates.io, GitHub and a local copy | Pending | |
-| FR-009 | Tests: Swift with, without and with an outdated record | Pending | |
-| FR-011 | Tests and the two known advisories on every run; QS 2 | Pending | |
-| FR-012 | Tests: right commit, wrong commit, branch, local copy | Pending | |
-| FR-013, FR-014 | Tests: an ignore hides nothing from the own list, and its reason is shown | Pending | |
-| FR-015 | Tests: reachable and unreachable packages | Pending | |
-| FR-016 to FR-020 | `npm run check:affected`; tests on every shared example | Pending | |
-| FR-021, FR-025, SC-008 | Tests on the report text; the maintainer reads it against the clock | Pending | |
-| FR-022, SC-007 | Tests; QS 3 step 2 | Pending | |
-| FR-023, FR-024, SC-003 | Tests: break each input in turn | Pending | |
-| FR-026, FR-027, SC-005 | QS 3 step 5 | Pending | |
-| FR-028, FR-030 | Review the job's permissions and stored secrets | Pending | |
-| FR-029 | Review: only whole advisory lists are downloaded | Pending | |
-| FR-031, FR-033 | QS 4: same commands and list as a real release; every label checked | Pending | |
-| FR-032 | Review the package; its lock file lists one package | Pending | |
-| FR-034, FR-036, FR-037, SC-006 | QS 4: the rehearsal record | Pending | |
-| FR-035 | QS 4: search every app's main branch afterwards | Pending | |
-| FR-038 | Tests: a real and a rehearsal finding together | Pending | |
-| SC-001 | Tests: a prepared set with known answers | Pending | |
-| SC-004 | 14 days of run history and the monitor's log | Pending | |
+| FR-001 | Two scheduled runs a day; run history over 14 days | Blocked: needs T071 | Scheduled twice a day. GitHub skipped or delayed every slot at first; the first scheduled run started on 2026-12-26, 4 hours 37 minutes late. Covered meanwhile by the monitor and by runs after each release |
+| FR-002, SC-002 | QS 4: time from tag to report | Passed | `v0.0.2` tagged at 10:40 Pacific on 2026-12-26; the alert posted the same minute. `v0.0.1` also started the check by itself |
+| FR-003 | Tests: one-app run leaves other findings alone; QS 3 step 1 | Passed | Tests `test_one_app_run` and `test_one_app_run_does_not_reopen_a_closed_issue`; `version-check start` run by hand several times |
+| FR-004 | QS 3 step 4 | Passed | With the monitor at 1 minute, it emailed "down" after the signals stopped, 2026-12-25. The shorter test was approved in place of 36 hours |
+| FR-005 | Tests: unreadable app is unknown, never missing; QS 2 | Passed | Test `test_every_broken_input`: the other app is still reported, and the run is incomplete |
+| FR-006, FR-007 | QS 2: commits and files listed; tests: extra and missing files | Passed | The report lists each app's commit and every file read; tests `test_missing_and_extra_files` |
+| FR-008, FR-010 | Tests: the same crate from crates.io, GitHub and a local copy | Passed | Tests `test_origins` and `test_same_version_from_crates_io_and_from_github` |
+| FR-009 | Tests: Swift with, without and with an outdated record | Passed | Tests in `test_swift.py`: none used, correct, missing and mismatched records |
+| FR-011 | Tests and the two known advisories on every run; QS 2 | Passed | Tests in `test_advisories.py`; every run looks up two known advisories. On 2026-12-25 the Rust results matched `cargo audit` 0.23.0 for all seven apps exactly |
+| FR-012 | Tests: right commit, wrong commit, branch, local copy | Passed | Test `test_a_version_number_is_not_trusted_without_its_commit`; the rehearsal checked every app's commit against the tag |
+| FR-013, FR-014 | Tests: an ignore hides nothing from the own list, and its reason is shown | Passed | Tests `test_an_apps_ignore_setting_hides_nothing`, `test_ignored_by_the_app` and `test_ignores.py` |
+| FR-015 | Tests: reachable and unreachable packages | Passed | Tests `test_what_may_ship` and `test_what_may_ship_comes_first` |
+| FR-016 to FR-020 | `npm run check:affected`; tests on every shared example | Passed | `npm run check:affected` in CI: 4 lists accepted and 25 refused, each for its own rule. The same examples pass in the private reader's tests. The list changed twice without breaking either reader |
+| FR-021, FR-025, SC-008 | Tests on the report text; the maintainer reads it against the clock | Passed | Tests in `test_report.py`. On 2026-12-26 the maintainer updated the two apps the report named on the same day |
+| FR-022, SC-007 | Tests; QS 3 step 2 | Passed | Tests in `test_state.py`; repeated runs on 2026-12-25 added no comment |
+| FR-023, FR-024, SC-003 | Tests: break each input in turn | Passed | Test `test_every_broken_input` covers 13 broken inputs; none closed the issue, dropped a finding or signalled the monitor |
+| FR-026, FR-027, SC-005 | QS 3 step 5 | Passed | Signed out, the issues, workflow file and runs all return "not found"; the job's log names no app, 2026-12-26 |
+| FR-028, FR-030 | Review the job's permissions and stored secrets | Passed | The job can read code and write issues only; its one secret is the monitor's address; kafkade-core has no secrets |
+| FR-029 | Review: only whole advisory lists are downloaded | Passed | `advisories.py` downloads only the full OSV lists and sends no package or app name; test `test_a_list_without_its_known_advisory_is_refused` |
+| FR-031, FR-033 | QS 4: same commands and list as a real release; every label checked | Passed | The rehearsal used `release tag --push`, the list of affected versions and the normal job, with no public advisory. Every release note, list entry and issue says REHEARSAL |
+| FR-032 | Review the package; its lock file lists one package | Passed | The package had no dependencies, forbade unsafe code and did nothing; its lock file listed one package |
+| FR-034, FR-036, FR-037, SC-006 | QS 4: the rehearsal record | Passed | PASSED on 2026-12-26: released 10:40, all seven apps ready with their own checks by 11:33 Pacific. Private record in the Rehearsal issue |
+| FR-035 | QS 4: search every app's main branch afterwards | Pending: T066 | The drafts were never merged. Closing them, deleting the branches and checking each main branch is T066 |
+| FR-038 | Tests: a real and a rehearsal finding together | Passed | Test `test_a_real_problem_is_reported_at_the_same_time_but_apart`; during the rehearsal the real findings stayed in their own issue |
+| SC-001 | Tests: a prepared set with known answers | Passed | The tests' prepared apps with known answers; the comparison with `cargo audit` |
+| SC-004 | 14 days of run history and the monitor's log | Blocked: needs T071 | 14 days of runs from 2026-12-26 |
 
 ## Revisions
 
