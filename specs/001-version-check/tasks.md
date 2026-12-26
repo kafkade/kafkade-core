@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Accepted. Phases 1 to 4 are authorized. Later phases aren't yet.
+**Status**: Accepted. Phases 1 to 5 are authorized. Later phases aren't yet.
 
 **Tests**: Included, because the plan's verification depends on them. In each story they come first and must
 fail before the code is written.
@@ -98,16 +98,16 @@ matches the known answer. Fix them one at a time and each leaves the report.
 ### Implementation for User Story 2
 
 - [x] T023 [US2] Compare a run with the last one in `github-infra/tools/version_check/state.py`, following `data-model.md` for `Finding.First seen, last seen` and the life of a finding. Alert and all-clear rules come from the kinds table there (verified: unit tests passed)
-- [x] T024 [US2] Update the issue in `github-infra/tools/version_check/issue.py`: find or create it, rewrite it only at the end of a run, keep the hidden memory, comment only on a change, close and reopen. Refuse to write to any repository that isn't private. Shorten long reports as the contract says (verified: unit tests with a made-up GitHub passed; not yet run on GitHub)
+- [x] T024 [US2] Update the issue in `github-infra/tools/version_check/issue.py`: find or create it, rewrite it only at the end of a run, keep the hidden memory, comment only on a change, close and reopen. Refuse to write to any repository that isn't private. Shorten long reports as the contract says (verified: unit tests with a made-up GitHub passed; ran on GitHub on 2026-12-25)
 - [x] T025 [US2] Signal the monitor in `github-infra/tools/version_check/monitor.py` only after a complete run of all apps whose report was saved. Send no content, and never print the address (verified: unit tests passed; signals when everything it covers so far was read, see the plan's Revisions)
-- [x] T026 [US2] Write the job in `github-infra/.github/workflows/version-check.yml`: two runs a day about 12 hours apart and not on the hour, a manual start with reason, app and release, a fixed Linux image, `actions/checkout` pinned by commit, permission only to read code and write issues, a time limit, and one run at a time without cancelling the one in progress (verified: actionlint accepts all but the newer `queue` setting, which GitHub documents; not yet run on GitHub)
+- [x] T026 [US2] Write the job in `github-infra/.github/workflows/version-check.yml`: two runs a day about 12 hours apart and not on the hour, a manual start with reason, app and release, a fixed Linux image, `actions/checkout` pinned by commit, permission only to read code and write issues, a time limit, and one run at a time without cancelling the one in progress (verified: actionlint accepts all but the newer `queue` setting, which GitHub documents and accepted; ran on GitHub on 2026-12-25)
 - [x] T027 [US2] Add `version-check start [--app <name>] [--release v<version>]` in `github-infra/tools/version_check/cli.py`. It starts the job, finds its own run by a unique label, waits, and gives the outcome and link. If GitHub dropped or replaced the run while it waited its turn, start it again (verified: unit tests with a made-up GitHub passed)
 - [x] T028 [US2] Call `version-check start --release` in `github-infra/tools/rust-release.sh` after a tag is pushed, only in kafkade-core. If it fails, say so and print the command to run by hand. Test with a temporary repository and a fake `version-check` (verified: tested with temporary repositories and a stand-in command)
 - [x] T029 [P] [US2] Add `version-check` to `github-infra/tools/install.sh` and explain it in `github-infra/tools/README.md` (verified: install tested in a temporary folder)
-- [ ] T030 [US2] **Maintainer**: create the Healthchecks.io account and a check with a 24-hour period and 12 hours of grace, and save its address as the secret `VERSION_CHECK_MONITOR_URL` used by `github-infra/.github/workflows/version-check.yml` (the account and the secret exist as of 2026-12-25; tick this once the first signal arrives)
-- [ ] T031 [US2] **Maintainer**: review, commit and merge the kafkade-core and `github-infra/tools/version_check/` work so far. The job can't run before this (Phases 1 to 3 were merged on 2026-12-25; Phase 4 remains)
-- [ ] T032 [US2] Do steps 1 to 3 and 5 of section 3 in `specs/001-version-check/quickstart.md`. The maintainer confirms that the email arrived. If a mention from the job doesn't send one, stop and propose a plan revision
-- [ ] T033 [US2] **Maintainer**: pause the job's schedule in GitHub for 36 hours, confirm the monitor's email, and turn it back on (section 3, step 4 of `specs/001-version-check/quickstart.md`)
+- [x] T030 [US2] **Maintainer**: create the Healthchecks.io account and a check with a 24-hour period and 12 hours of grace, and save its address as the secret `VERSION_CHECK_MONITOR_URL` used by `github-infra/.github/workflows/version-check.yml` (verified: the job's log says the monitor was told, 2026-12-25)
+- [x] T031 [US2] **Maintainer**: review, commit and merge the kafkade-core and `github-infra/tools/version_check/` work so far. The job can't run before this (verified: merged on 2026-12-25)
+- [x] T032 [US2] Do steps 1 to 3 and 5 of section 3 in `specs/001-version-check/quickstart.md`. The maintainer confirms that the email arrived. If a mention from the job doesn't send one, stop and propose a plan revision (verified on 2026-12-25: four runs of 14 to 23 seconds; repeats added no comment; a release that doesn't exist gave \"incomplete\" and no signal; signed-out requests got \"not found\". the maintainer confirmed the email for being assigned to the issue. No app has had a problem, so an email for a mention hasn't been seen yet; the rehearsal will show one)
+- [ ] T033 [US2] **Maintainer**: pause the job's schedule in GitHub for 36 hours, confirm the monitor's email, and turn it back on (section 3, step 4 of `specs/001-version-check/quickstart.md`) (not proven yet: it was paused on 2026-12-25, but turned back on the same day)
 
 **Checkpoint**: The job runs twice a day. It can't say "clear" yet, because outside advisories aren't checked.
 
@@ -122,16 +122,16 @@ Both are reported.
 
 ### Tests for User Story 4
 
-- [ ] T034 [P] [US4] Test advisory matching in `github-infra/tools/version_check/tests/test_advisories.py` with a small made-up OSV file: both origins, Swift addresses written in different ways, withdrawn entries, several ranges, several names for one advisory, no fix, unsound, unmaintained and general notices
-- [ ] T035 [P] [US4] Test ignore settings in `github-infra/tools/version_check/tests/test_ignores.py`: `deny.toml` in both of its styles, `.cargo/audit.toml`, with and without a reason, and an unreadable file
+- [x] T034 [P] [US4] Test advisory matching in `github-infra/tools/version_check/tests/test_advisories.py` with a small made-up OSV file: both origins, Swift addresses written in different ways, withdrawn entries, several ranges, several names for one advisory, no fix, unsound, unmaintained and general notices (verified: failed before the code, pass now)
+- [x] T035 [P] [US4] Test ignore settings in `github-infra/tools/version_check/tests/test_ignores.py`: `deny.toml` in both of its styles, `.cargo/audit.toml`, with and without a reason, and an unreadable file (verified: failed before the code, pass now)
 
 ### Implementation for User Story 4
 
-- [ ] T036 [P] [US4] Download and read OSV's full crates.io and Swift lists in `github-infra/tools/version_check/advisories.py`. The run is incomplete if a list is damaged, is more than 10% smaller than last time, or doesn't find its known advisory (`smallvec` 1.6.0 for Rust, an old `swift-nio` for Swift)
-- [ ] T037 [P] [US4] Read each app's ignore settings in `github-infra/tools/version_check/ignores.py`. If a file can't be read, ignore nothing and say so
-- [ ] T038 [US4] Add outside matches to `github-infra/tools/version_check/match.py` and `github-infra/tools/version_check/report.py`, using `data-model.md` for `Finding.Kind` and `Finding.Source`. A GitHub package sharing a vulnerable crate's name is a "possible match"
-- [ ] T039 [US4] Let `github-infra/tools/version_check/cli.py` say "clear" once every source is read, and extend `github-infra/tools/version_check/tests/test_failures.py` with each advisory failure
-- [ ] T040 [US4] Run `github-infra/tools/version-check run` on the real apps, and compare the Rust result for each with `cargo deny check advisories` or `cargo audit` run by hand. Explain every difference to the maintainer in private. Nothing goes in this repository
+- [x] T036 [P] [US4] Download and read OSV's full crates.io and Swift lists in `github-infra/tools/version_check/advisories.py`. The run is incomplete if a list is damaged, is more than 10% smaller than last time, or doesn't find its known advisory (`smallvec` 1.6.0 for Rust, an old `swift-nio` for Swift) (verified: unit tests passed; the real lists were read)
+- [x] T037 [P] [US4] Read each app's ignore settings in `github-infra/tools/version_check/ignores.py`. If a file can't be read, ignore nothing and say so (verified: unit tests passed)
+- [x] T038 [US4] Add outside matches to `github-infra/tools/version_check/match.py` and `github-infra/tools/version_check/report.py`, using `data-model.md` for `Finding.Kind` and `Finding.Source`. A GitHub package sharing a vulnerable crate's name is a "possible match" (verified: unit tests passed)
+- [x] T039 [US4] Let `github-infra/tools/version_check/cli.py` say "clear" once every source is read, and extend `github-infra/tools/version_check/tests/test_failures.py` with each advisory failure (verified: unit tests passed, with five advisory failures and a shrinking list)
+- [x] T040 [US4] Run `github-infra/tools/version-check run` on the real apps, and compare the Rust result for each with `cargo deny check advisories` or `cargo audit` run by hand. Explain every difference to the maintainer in private. Nothing goes in this repository (verified: the Rust advisories matched `cargo audit` 0.23.0 exactly; `cargo audit` also lists withdrawn crate versions, which this check doesn't cover)
 - [ ] T041 [US4] **Maintainer**: review, commit and merge `github-infra/tools/version_check/`. The 14 days for SC-004 start with the next scheduled run
 
 **Checkpoint**: The daily report is complete and can be trusted. Decide what to do about anything it finds as
@@ -259,3 +259,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-25 | Tasks | Accepted by the maintainer |
 | 2026-12-25 | Implementation | Phases 1 to 3 (T001 to T020) authorized by the maintainer. Phases 4 onward and the rehearsal aren't |
 | 2026-12-25 | Implementation | Phase 4 (T021 to T033) authorized by the maintainer |
+| 2026-12-25 | Implementation | Phase 5 (T034 to T041) authorized by the maintainer |
