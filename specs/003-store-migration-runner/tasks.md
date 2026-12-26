@@ -83,7 +83,7 @@ the seven acceptance scenarios and every test in the runner contract.
 - [x] T017 [US1] Run every command in section 1 of `specs/003-store-migration-runner/quickstart.md`: formatting, Clippy, both test runs and `cargo +1.91 check --locked`. Fix any failure in `crates/kafkade-store/` (verified: fmt, Clippy with and without `sqlcipher-tests`, 40 tests plain and 41 encrypted, and `cargo +1.91 check --locked` all pass)
 - [x] T018 [US1] Add a Rust job to `.github/workflows/ci.yml` that runs the same commands, with actions pinned by commit as today, and add it to the `needs` list of **CI Pass** without renaming that job (FR-021). The job removed in spec 001's T067 is in the Git history as a starting point. Check the file with actionlint (verified: actionlint passes; not yet run on GitHub)
 - [x] T019 [P] [US1] Add the runner under `Unreleased` in `CHANGELOG.md`, in plain words: the first shared storage code, apps' migrations applied in order, all or nothing, with progress kept in the database itself (verified: `npm run lint:markdown` passes)
-- [ ] T020 [US1] **Maintainer**: review, commit and merge the workspace, `crates/kafkade-store/`, `.github/workflows/ci.yml` and `CHANGELOG.md`. The pull request shows the Rust job, and **CI Pass** waits for it
+- [x] T020 [US1] **Maintainer**: review, commit and merge the workspace, `crates/kafkade-store/`, `.github/workflows/ci.yml` and `CHANGELOG.md`. The pull request shows the Rust job, and **CI Pass** waits for it (verified: merged as #10 on 2026-12-26, with every check passing; `main` requires **CI Pass** from the same day)
 
 **Checkpoint**: SC-001 holds. The runner exists on `main`, and nothing uses it yet.
 

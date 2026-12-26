@@ -1086,6 +1086,28 @@ fn adopt_joins_the_apps_transaction() {
             .schema
             .contains(&"table legacy_history".to_owned())
     );
+
+    // A failing adopt leaves the caller's transaction open, with the caller's own changes.
+    conn.execute_batch("BEGIN IMMEDIATE; CREATE TABLE callers_own (x);")
+        .unwrap();
+    assert!(matches!(
+        A.adopt(&mut conn, 3).unwrap_err(),
+        StoreError::NotAdoptable { .. }
+    ));
+    assert!(
+        !conn.is_autocommit(),
+        "the caller's transaction is still open"
+    );
+    conn.execute_batch("COMMIT").unwrap();
+    assert!(
+        snapshot(&conn)
+            .schema
+            .contains(&"table callers_own".to_owned())
+    );
+    assert_eq!(
+        A.progress(&conn).unwrap(),
+        Progress::At { step: 3, last: 5 }
+    );
 }
 
 #[test]

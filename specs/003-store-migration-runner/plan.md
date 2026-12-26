@@ -211,8 +211,8 @@ No rule is broken, so nothing needs justifying.
   [contracts/app-adoption.md](contracts/app-adoption.md) and tasks T009, T014 and T039 say so. fond rejected letting
   `adopt` accept a known older mark (B) and letting each set choose its mark (C), because both change the runner
   before `v0.1.0` and hold up toku, and P1 already chose a mark derived from the set's name.
-- **Proposed while building, on 2026-12-26; waiting for the maintainer's approval.** An independent review of the build
-  plan (GPT-6.3 Astra) found gaps that changed the design without changing any decision:
+- **Proposed while building, and approved by the maintainer on 2026-12-26.** An independent review of the build plan
+  and code (GPT-6.3 Astra) found gaps that changed the design without changing any decision:
   - `adopt` joins the app's transaction when there is one, so fond and toku can drop `refinery`'s table in the same
     transaction, as [app-adoption.md](contracts/app-adoption.md) section 4 requires. **Decided by the maintainer on
     2026-12-26** through toku's spec 003, P1 (option A: "kafkade-core's `adopt` works inside the caller's transaction").
@@ -220,12 +220,22 @@ No rule is broken, so nothing needs justifying.
     The contract had no error with that meaning.
   - `StoreError` is `#[non_exhaustive]`, so a later release can add an error without breaking apps.
   - A step's statements are checked before they run, because SQLite accepts a `COMMIT` inside a step (R3's correction).
+    A step may not use transaction control, `ATTACH`, `DETACH`, `VACUUM` or `PRAGMA`, and `check` refuses SQL
+    containing NUL. None of fond's or toku's migrations uses any of these.
+  - `migrate`, `migrate_to` and `adopt` refuse a connection whose journal is off, because a failed step couldn't be
+    undone.
+  - The runner always gives back the app's lock wait, and apps with their own busy handler use a timeout instead.
+  - Apps migrate right after opening, before creating temporary tables, which would take a step's changes.
   - Header values are written as signed numbers; SQLite stores an unsigned one above `i32::MAX` as 0, and most set
     names give such a mark.
   [contracts/runner.md](contracts/runner.md) and [data-model.md](data-model.md) describe the result.
+- **Fresh-eyes review on 2026-12-26** (Gemini 4 Neon, after the merge): no blocking issues. It found that the `PRAGMA`
+  check refused names with non-ASCII characters such as `cafépragma`, which SQLite allows, and asked for a test that a
+  failing `adopt` leaves the caller's transaction open. Both fixed, with tests.
 
 ## Approval
 
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-26 | Plan | Accepted by the maintainer, with P1 to P4 as recorded above. Tasks and implementation aren't authorized by this |
+| 2026-12-26 | Change to the plan | The revisions made while building, listed under Revisions, approved by the maintainer |

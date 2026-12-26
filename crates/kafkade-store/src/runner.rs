@@ -295,6 +295,8 @@ fn refusal(message: &str) -> rusqlite::Error {
 
 /// Whether the SQL has the word PRAGMA outside strings, quoted names and comments.
 fn mentions_pragma(sql: &str) -> bool {
+    // Like SQLite, any non-ASCII character is part of a name.
+    let in_name = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '$' || !c.is_ascii();
     let mut chars = sql.char_indices().peekable();
     while let Some((start, c)) = chars.next() {
         let closing = match c {
@@ -325,11 +327,9 @@ fn mentions_pragma(sql: &str) -> bool {
                 }
                 previous = d;
             }
-        } else if c.is_ascii_alphanumeric() || c == '_' || c == '$' {
+        } else if in_name(c) {
             let mut end = start + c.len_utf8();
-            while let Some((i, d)) =
-                chars.next_if(|&(_, d)| d.is_ascii_alphanumeric() || d == '_' || d == '$')
-            {
+            while let Some((i, d)) = chars.next_if(|&(_, d)| in_name(d)) {
                 end = i + d.len_utf8();
             }
             if sql[start..end].eq_ignore_ascii_case("pragma") {
@@ -380,6 +380,10 @@ mod tests {
             "-- PRAGMA in a comment\nCREATE TABLE pragmatic (x); /* PRAGMA */"
         ));
         assert!(!mentions_pragma("CREATE TABLE t (x_pragma INTEGER);"));
+        assert!(!mentions_pragma(
+            "CREATE TABLE cafépragma (x); CREATE TABLE pragmaé (x);"
+        ));
+        assert!(mentions_pragma("CREATE TABLE café (x); PRAGMA x;"));
     }
 
     #[test]
