@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-26
+
+A **rehearsal** release: it practises sending a security fix to every app. The only problem it fixes, KC-2026-001, is pretend.
+
+### Security
+
+- **REHEARSAL, not a real problem:** KC-2026-001 in `kafkade-rehearsal` and `KafkadeKit` 0.0.1 is fixed in 0.0.2. It exists only to practise sending a security fix to every app.
+
 ## [0.0.1] - 2026-12-26
 
 A **rehearsal** release: it practises sending a security fix to every app. It fixes no security problem.

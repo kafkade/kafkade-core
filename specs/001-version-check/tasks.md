@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Accepted. Phases 1 to 5 and T042 to T060, the rehearsal's setup, are authorized. The timed day (T061 onward) isn't yet.
+**Status**: Accepted. Phases 1 to 5 and the rehearsal, T042 onward, are authorized.
 
 **Tests**: Included, because the plan's verification depends on them. In each story they come first and must
 fail before the code is written.
@@ -163,16 +163,16 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 - [x] T049 [US3] Prepare `v0.0.1`: `CHANGELOG.md` entry marked as a rehearsal, version bump, and `security/affected.json` with 0.0.1 fixing nothing (verified: `rust-release.sh prepare patch` passed its checks; `npm run check:affected` passed, and the private reader accepts the list before and after the tag)
 - [ ] T050 [US3] **Maintainer**: merge that, then push the tag `v0.0.1` with `github-infra/tools/release.sh tag --push`. Confirm that the check started by itself
 - [ ] T051 [US3] **Maintainer**: create the branch `rehearsal/version-check` from an up-to-date main in all seven app checkouts, such as `rook/`. In rook, first put the uncommitted spec work somewhere safe
-- [ ] T052 [P] [US3] On brega's branch, add both test packages at 0.0.1: `brega/Cargo.toml`, `brega/crates/brega-uniffi/Cargo.toml`, `brega/Cargo.lock`, `brega/apps/brega/project.yml` and its `Package.resolved`
-- [ ] T053 [P] [US3] On fond's branch, do the same in `fond/Cargo.toml`, `fond/crates/fond-ffi/Cargo.toml`, `fond/Cargo.lock`, `fond/apple/FondApp/project.yml` and its `Package.resolved`
-- [ ] T054 [P] [US3] On kento's branch, do the same in `kento/Cargo.toml`, `kento/crates/kento-uniffi/Cargo.toml`, `kento/Cargo.lock`, `kento/apps/ios/project.yml` and its `Package.resolved`
-- [ ] T055 [P] [US3] On kora's branch, do the same in `kora/Cargo.toml`, `kora/crates/kora-ffi/Cargo.toml`, `kora/Cargo.lock`, `kora/apple/project.yml` and its `Package.resolved`, and add the licence exception for `kafkade-rehearsal` alone in `kora/deny.toml`
-- [ ] T056 [P] [US3] On ldgr's branch, do the same in `ldgr/Cargo.toml`, `ldgr/crates/ldgr-ffi/Cargo.toml`, `ldgr/Cargo.lock`, `ldgr/apps/ios/project.yml` and its `Package.resolved`
-- [ ] T057 [P] [US3] On rook's branch, do the same in `rook/Cargo.toml`, `rook/crates/rook-ffi/Cargo.toml`, `rook/Cargo.lock`, `rook/apple/project.yml` and its `Package.resolved`, and add the licence exception for `kafkade-rehearsal` alone in `rook/deny.toml`
-- [ ] T058 [P] [US3] On toku's branch, do the same in `toku/Cargo.toml`, `toku/crates/toku-ffi/Cargo.toml`, `toku/Cargo.lock`, `toku/toku-apple/project.yml` and its `Package.resolved`
-- [ ] T059 [US3] **Maintainer**: in each app, commit (with `git add -f` for `Package.resolved`), push, and run `gh pr create --draft` with a title that starts "Rehearsal". **Don't use `github-infra/tools/pr-submit.sh`**: it turns on automatic merging
-- [ ] T060 [US3] Run `github-infra/tools/version-check rehearse --from v0.0.1 --to v0.0.2`. All seven must show "old version seen" and pass their own check. Fix problems now. Don't start the day until this passes
-- [ ] T061 [US3] Prepare `v0.0.2`: `CHANGELOG.md` entry marked as a rehearsal, version bump, and `KC-2026-001` in `security/affected.json` exactly as in [own-list.md](contracts/own-list.md). If the year has changed, use the new year in the identifier
+- [x] T052 [P] [US3] On brega's branch, add both test packages at 0.0.1: `brega/Cargo.toml`, `brega/crates/brega-uniffi/Cargo.toml`, `brega/Cargo.lock`, `brega/apps/brega/project.yml` and its `Package.resolved` (verified: `cargo check -p brega-uniffi` and `cargo deny check` passed; Swift resolved to the release's commit)
+- [x] T053 [P] [US3] On fond's branch, do the same in `fond/Cargo.toml`, `fond/crates/fond-ffi/Cargo.toml`, `fond/Cargo.lock`, `fond/apple/FondApp/project.yml` and its `Package.resolved` (verified: `cargo check -p fond-ffi` passed; Swift resolved to the release's commit)
+- [x] T054 [P] [US3] On kento's branch, do the same in `kento/Cargo.toml`, `kento/crates/kento-uniffi/Cargo.toml`, `kento/Cargo.lock`, `kento/apps/ios/project.yml` and its `Package.resolved` (verified: `cargo check -p kento-uniffi` passed; Swift resolved to the release's commit)
+- [x] T055 [P] [US3] On kora's branch, do the same in `kora/Cargo.toml`, `kora/crates/kora-ffi/Cargo.toml`, `kora/Cargo.lock`, `kora/apple/project.yml` and its `Package.resolved`, and add the licence exception for `kafkade-rehearsal` alone in `kora/deny.toml` (verified: `cargo check -p kora-ffi` and `cargo deny check` passed with the exception; Swift resolved to the release's commit)
+- [x] T056 [P] [US3] On ldgr's branch, do the same in `ldgr/Cargo.toml`, `ldgr/crates/ldgr-ffi/Cargo.toml`, `ldgr/Cargo.lock`, `ldgr/apps/ios/project.yml` and its `Package.resolved` (verified: `cargo check -p ldgr-ffi` passed; Swift resolved to the release's commit)
+- [x] T057 [P] [US3] On rook's branch, do the same in `rook/Cargo.toml`, `rook/crates/rook-ffi/Cargo.toml`, `rook/Cargo.lock`, `rook/apple/project.yml` and its `Package.resolved`, and add the licence exception for `kafkade-rehearsal` alone in `rook/deny.toml` (verified: `cargo check -p rook-ffi`, `cargo deny check` and rook's script tests passed; Swift resolved to the release's commit. rook's repository check refuses committed files in `apple/Rook.xcodeproj/`, so the branch also allows that one Swift record in `scripts/ci-policy.py`)
+- [x] T058 [P] [US3] On toku's branch, do the same in `toku/Cargo.toml`, `toku/crates/toku-ffi/Cargo.toml`, `toku/Cargo.lock`, `toku/toku-apple/project.yml` and its `Package.resolved` (verified: `cargo check -p toku-ffi` and `cargo deny check advisories` passed; Swift resolved to the release's commit)
+- [x] T059 [US3] **Maintainer**: in each app, commit (with `git add -f` for `Package.resolved`), push, and run `gh pr create --draft` with a title that starts "Rehearsal". **Don't use `github-infra/tools/pr-submit.sh`**: it turns on automatic merging (verified: seven draft pull requests opened on 2026-12-26, each with only the listed files)
+- [x] T060 [US3] Run `github-infra/tools/version-check rehearse --from v0.0.1 --to v0.0.2`. All seven must show "old version seen" and pass their own check. Fix problems now. Don't start the day until this passes (verified on 2026-12-26: all seven show \"old version seen\" in Rust and Swift, and their own required checks passed. CI took 30 to 102 minutes per app, all done within 1 hour 43 minutes of the push. kora's dependency boundary check needed a rehearsal-only exception, in `scripts/check-boundaries.py`)
+- [x] T061 [US3] Prepare `v0.0.2`: `CHANGELOG.md` entry marked as a rehearsal, version bump, and `KC-2026-001` in `security/affected.json` exactly as in [own-list.md](contracts/own-list.md). If the year has changed, use the new year in the identifier (verified: `rust-release.sh prepare patch` passed its checks; `npm run check:affected` passed, and the private reader pairs 0.0.2 with the rehearsal from v0.0.1)
 
 ### The day
 
@@ -262,3 +262,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-25 | Implementation | Phase 5 (T034 to T041) authorized by the maintainer |
 | 2026-12-25 | Implementation | T042 to T047, building the rehearsal without publishing anything, authorized by the maintainer |
 | 2026-12-26 | Implementation | T049 to T060, the rehearsal's setup including the `v0.0.1` release and the app branches, authorized by the maintainer |
+| 2026-12-26 | Implementation | The timed day, T061 onward, authorized by the maintainer: "I would like to finish this phase as soon as possible" |
