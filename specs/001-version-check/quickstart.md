@@ -39,7 +39,8 @@ packages. The result stays on the Mac.
 2. Run it again. Expect no new comment and no email.
 3. Make one input unreadable in a test run, such as a repository name that doesn't exist. Expect
    "incomplete", no all-clear and no signal to the monitor.
-4. Pause the schedule for 36 hours. Expect the monitor's email. Turn it back on.
+4. Set the monitor's period and grace time to 1 minute, then run `version-check start`. Expect a "down" email a few
+   minutes later. Changing the times alone sends nothing. Set them back to 1 day and 12 hours.
 5. Signed out of GitHub, look for the job, its logs and the issue. Expect "not found" for each.
 
 ## 4. The rehearsal

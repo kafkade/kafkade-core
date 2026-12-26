@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/001-version-check/spec.md`
 
-**Status**: Accepted. Parts 1 to 3 are built, up to task T040; the 36-hour test (T033) is still open.
+**Status**: Accepted. Parts 1 to 3 are built, up to task T041. The rehearsal and the 14-day record remain.
 
 ## Summary
 
@@ -227,6 +227,10 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 - **Approved by the maintainer on 2026-12-25**: until Phase 5 adds outside advisories, every run is "incomplete", so the monitor would
   never hear from it and couldn't warn if it stopped. For now the job signals when it read everything it covers so far.
   The report still says "incomplete". Once Phase 5 is done, this is the same as the accepted rule.
+- **Approved by the maintainer on 2026-12-25**: a short test replaces pausing the job for 36 hours. With the monitor's
+  period and grace time at 1 minute, one signal was sent and then none, and the "down" email arrived. This proves that
+  the warning reaches the maintainer, but not the exact 36 hours, which rest on the monitor's normal settings of 1 day
+  and 12 hours. FR-004 itself doesn't change.
 
 ## Approval
 
@@ -234,3 +238,4 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 | --- | --- | --- |
 | 2026-12-25 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation and the rehearsal releases aren't authorized by this |
 | 2026-12-25 | Change to the plan | Both entries under Revisions, exit code 64 and when to signal the monitor, approved by the maintainer |
+| 2026-12-25 | Change to the plan | A short test of the monitor replaces the 36-hour one, approved by the maintainer |

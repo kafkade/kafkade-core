@@ -1,0 +1,15 @@
+# Only for the security release rehearsal in specs/001-version-check. It is removed afterwards.
+[workspace]
+members = ["crates/kafkade-rehearsal"]
+resolver = "3"
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+repository = "https://github.com/kafkade/kafkade-core"
+rust-version = "1.91"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
