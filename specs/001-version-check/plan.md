@@ -231,6 +231,16 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
   period and grace time at 1 minute, one signal was sent and then none, and the "down" email arrived. This proves that
   the warning reaches the maintainer, but not the exact 36 hours, which rest on the monitor's normal settings of 1 day
   and 12 hours. FR-004 itself doesn't change.
+- **Found during the rehearsal's setup, 2026-12-26, not a change to the plan:** rook's repository check refuses any
+  committed file inside `apple/Rook.xcodeproj/`, where the Swift record has to live. The rehearsal branch allows that
+  one file. Before rook adopts a real release, rook needs the same exception on its main branch, with the maintainer's
+  approval in rook. rook's pull request titles must also start with a type such as `chore:`, so the rehearsal pull
+  requests use `chore: rehearsal of a security release (do not merge)` rather than starting with "Rehearsal".
+- **Also found during setup:** kora's dependency boundary check allows only an approved list of direct dependencies,
+  so its rehearsal branch skips the test package there; real adoption needs kora's approval for the shared crates. And
+  across the seven apps, 12 jobs need a Mac, while the GitHub plan runs at most 5 Mac jobs at once
+  ([GitHub](https://docs.github.com/en/actions/reference/limits)). On the timed day, CI time is set by that queue,
+  not by any one app.
 
 ## Approval
 
