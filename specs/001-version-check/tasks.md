@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Accepted. Phases 1 to 5 and T042 to T047 are authorized. The rehearsal's releases and app branches aren't yet.
+**Status**: Accepted. Phases 1 to 5 and T042 to T060, the rehearsal's setup, are authorized. The timed day (T061 onward) isn't yet.
 
 **Tests**: Included, because the plan's verification depends on them. In each story they come first and must
 fail before the code is written.
@@ -156,11 +156,11 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 - [x] T045 [P] [US3] Create the Rust test package: `Cargo.toml` at version 0.0.0, `Cargo.lock`, `rust-toolchain.toml` and `crates/kafkade-rehearsal/`. One constant and one test, no dependencies, AGPL-3.0-only, and an edition that every app's Rust version accepts (verified: formatting, Clippy and the test passed on Rust 1.100.1; also builds on 1.91, the oldest version an app supports)
 - [x] T046 [P] [US3] Create the Swift test package: `Package.swift` for `KafkadeKit` (iOS 17, macOS 14), `swift/Sources/KafkadeRehearsal/` and `swift/Tests/KafkadeRehearsalTests/`. One constant and one test, no dependencies (verified: `swift test` passed)
 - [x] T047 [US3] Add Rust and Swift jobs to `.github/workflows/ci.yml` with the commands in section 1 of `specs/001-version-check/quickstart.md`, and include both in **CI Pass** (verified: actionlint passed; not yet run on GitHub)
-- [ ] T048 [US3] **Maintainer**: review, commit and merge the test package, `.github/workflows/ci.yml` and `github-infra/tools/version_check/`
+- [x] T048 [US3] **Maintainer**: review, commit and merge the test package, `.github/workflows/ci.yml` and `github-infra/tools/version_check/` (verified: merged on 2026-12-26; every check, including the new Rust and Swift jobs, passed on the pull request)
 
 ### The day before
 
-- [ ] T049 [US3] Prepare `v0.0.1`: `CHANGELOG.md` entry marked as a rehearsal, version bump, and `security/affected.json` with 0.0.1 fixing nothing
+- [x] T049 [US3] Prepare `v0.0.1`: `CHANGELOG.md` entry marked as a rehearsal, version bump, and `security/affected.json` with 0.0.1 fixing nothing (verified: `rust-release.sh prepare patch` passed its checks; `npm run check:affected` passed, and the private reader accepts the list before and after the tag)
 - [ ] T050 [US3] **Maintainer**: merge that, then push the tag `v0.0.1` with `github-infra/tools/release.sh tag --push`. Confirm that the check started by itself
 - [ ] T051 [US3] **Maintainer**: create the branch `rehearsal/version-check` from an up-to-date main in all seven app checkouts, such as `rook/`. In rook, first put the uncommitted spec work somewhere safe
 - [ ] T052 [P] [US3] On brega's branch, add both test packages at 0.0.1: `brega/Cargo.toml`, `brega/crates/brega-uniffi/Cargo.toml`, `brega/Cargo.lock`, `brega/apps/brega/project.yml` and its `Package.resolved`
@@ -261,3 +261,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-25 | Implementation | Phase 4 (T021 to T033) authorized by the maintainer |
 | 2026-12-25 | Implementation | Phase 5 (T034 to T041) authorized by the maintainer |
 | 2026-12-25 | Implementation | T042 to T047, building the rehearsal without publishing anything, authorized by the maintainer |
+| 2026-12-26 | Implementation | T049 to T060, the rehearsal's setup including the `v0.0.1` release and the app branches, authorized by the maintainer |
