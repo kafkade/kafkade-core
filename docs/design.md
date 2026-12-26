@@ -140,6 +140,10 @@ over SQLite's own version number removes that dependency, and lets every app use
 the same `rusqlite` version. Only one copy of SQLite can be in an app, so this
 matters.
 
+**Decided by the maintainer on 2026-12-26:** every app migrates this way, and none uses
+`refinery` or a similar library. A new `rusqlite` version, and the SQLite fixes it brings,
+then never waits for another project.
+
 ## Swift packages
 
 Swift packages can't go on crates.io. Swift Package Manager installs them straight

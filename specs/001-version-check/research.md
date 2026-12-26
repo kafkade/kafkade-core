@@ -91,6 +91,9 @@ no app's results.
 - **What "published" means**: Cargo and Swift can install a version as soon as its tag is pushed, so the 15
   minutes start then.
 
+- **Later change**: every 3 hours from 2026-12-26, after GitHub delayed or skipped the twice-daily runs. See the
+  [plan's Revisions](plan.md#revisions).
+
 ## R9. Noticing that the check has stopped
 
 - **Decision**: An outside monitor; see P1 in the [plan](plan.md#decisions-for-the-maintainer).

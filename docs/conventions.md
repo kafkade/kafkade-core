@@ -117,7 +117,7 @@ allow-git = ["https://github.com/kafkade/kafkade-core"]
 crates.io, and **passed silently** when it came from a GitHub tag.
 
 So until the crates are on crates.io, the [version check](../specs/001-version-check/spec.md)
-is the only warning an app gets. It runs privately, in `kafkade/github-infra`, twice a day
+is the only warning an app gets. It runs privately, in `kafkade/github-infra`, every 3 hours
 and after every release, so that nothing public names an app on an affected version. Moving
 to crates.io fixes this for Rust, and only changes the dependency line. Swift always
 needs the version check.
