@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `/specs/001-version-check/spec.md`
 
-**Status**: Accepted. Parts 1 to 3 are partly built: tasks T001 to T029.
+**Status**: Accepted. Parts 1 to 3 are built, up to task T040; the 36-hour test (T033) is still open.
 
 ## Summary
 
@@ -222,10 +222,9 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 
 ## Revisions
 
-- **Proposed, not yet approved**: the command also has exit code 64, for wrong use such as an unknown app name, so
-  that a typing mistake isn't mistaken for a result. The [contract](contracts/commands-and-report.md) lists only 0, 1
-  and 2.
-- **Proposed, not yet approved**: until Phase 5 adds outside advisories, every run is "incomplete", so the monitor would
+- **Approved by the maintainer on 2026-12-25**: the command also has exit code 64, for wrong use such as an unknown app name, so
+  that a typing mistake isn't mistaken for a result. The [contract](contracts/commands-and-report.md) now lists it.
+- **Approved by the maintainer on 2026-12-25**: until Phase 5 adds outside advisories, every run is "incomplete", so the monitor would
   never hear from it and couldn't warn if it stopped. For now the job signals when it read everything it covers so far.
   The report still says "incomplete". Once Phase 5 is done, this is the same as the accepted rule.
 
@@ -234,3 +233,4 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-25 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation and the rehearsal releases aren't authorized by this |
+| 2026-12-25 | Change to the plan | Both entries under Revisions, exit code 64 and when to signal the monitor, approved by the maintainer |

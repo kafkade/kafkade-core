@@ -17,6 +17,7 @@ What the maintainer uses. All of it is private.
 | 0 | Clear |
 | 1 | Needs attention |
 | 2 | Incomplete |
+| 64 | Wrong use, such as an unknown app name |
 
 `release tag --push`, run in kafkade-core, calls `version-check start --release` after the tag is pushed. If
 that fails, it says so clearly and gives the command to run by hand. It doesn't undo the release.
