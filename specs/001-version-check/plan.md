@@ -10,7 +10,7 @@
 
 A small private program reads the exact Rust and Swift versions from each app's main branch, compares them
 with a public advisory database and with kafkade-core's own list, and keeps one private issue up to date. It
-runs twice a day on GitHub and after every release. An outside monitor warns if it stops.
+runs every 3 hours on GitHub and after every release. An outside monitor warns if it stops.
 
 The work has four parts, each useful alone:
 
@@ -193,7 +193,7 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | Two scheduled runs a day; run history over 14 days | Blocked: needs T071 | Scheduled twice a day. GitHub skipped or delayed every slot at first; the first scheduled run started on 2026-12-26, 4 hours 37 minutes late. Covered meanwhile by the monitor and by runs after each release |
+| FR-001 | Scheduled runs every 3 hours; run history over 14 days | Blocked: needs T071 | Scheduled every 3 hours since 2026-12-26, twice a day before. GitHub skipped or delayed every slot at first; the first scheduled run started on 2026-12-26, 4 hours 37 minutes late. Covered meanwhile by the monitor and by runs after each release |
 | FR-002, SC-002 | QS 4: time from tag to report | Passed | `v0.0.2` tagged at 10:40 Pacific on 2026-12-26; the alert posted the same minute. `v0.0.1` also started the check by itself |
 | FR-003 | Tests: one-app run leaves other findings alone; QS 3 step 1 | Passed | Tests `test_one_app_run` and `test_one_app_run_does_not_reopen_a_closed_issue`; `version-check start` run by hand several times |
 | FR-004 | QS 3 step 4 | Passed | With the monitor at 1 minute, it emailed "down" after the signals stopped, 2026-12-25. The shorter test was approved in place of 36 hours |
@@ -215,7 +215,7 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 | FR-031, FR-033 | QS 4: same commands and list as a real release; every label checked | Passed | The rehearsal used `release tag --push`, the list of affected versions and the normal job, with no public advisory. Every release note, list entry and issue says REHEARSAL |
 | FR-032 | Review the package; its lock file lists one package | Passed | The package had no dependencies, forbade unsafe code and did nothing; its lock file listed one package |
 | FR-034, FR-036, FR-037, SC-006 | QS 4: the rehearsal record | Passed | PASSED on 2026-12-26: released 10:40, all seven apps ready with their own checks by 11:33 Pacific. Private record in the Rehearsal issue |
-| FR-035 | QS 4: search every app's main branch afterwards | Pending: T066 | The drafts were never merged. Closing them, deleting the branches and checking each main branch is T066 |
+| FR-035 | QS 4: search every app's main branch afterwards | Passed | On 2026-12-26 the seven drafts were closed unmerged and their branches deleted; no app's main branch mentions `kafkade-rehearsal` or `KafkadeRehearsal` |
 | FR-038 | Tests: a real and a rehearsal finding together | Passed | Test `test_a_real_problem_is_reported_at_the_same_time_but_apart`; during the rehearsal the real findings stayed in their own issue |
 | SC-001 | Tests: a prepared set with known answers | Passed | The tests' prepared apps with known answers; the comparison with `cargo audit` |
 | SC-004 | 14 days of run history and the monitor's log | Blocked: needs T071 | 14 days of runs from 2026-12-26 |
@@ -241,6 +241,9 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
   across the seven apps, 12 jobs need a Mac, while the GitHub plan runs at most 5 Mac jobs at once
   ([GitHub](https://docs.github.com/en/actions/reference/limits)). On the timed day, CI time is set by that queue,
   not by any one app.
+- **Approved by the maintainer on 2026-12-26:** the job runs every 3 hours, at 17 minutes past, instead of twice a day.
+  GitHub skipped or delayed every scheduled run at first, and the first one came 4 hours 37 minutes late. With 8 slots
+  a day, one dropped or late run doesn't break FR-001. Each run takes under a minute.
 
 ## Approval
 
@@ -249,3 +252,4 @@ When this is built, update [conventions](../../docs/conventions.md) with how to 
 | 2026-12-25 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation and the rehearsal releases aren't authorized by this |
 | 2026-12-25 | Change to the plan | Both entries under Revisions, exit code 64 and when to signal the monitor, approved by the maintainer |
 | 2026-12-25 | Change to the plan | A short test of the monitor replaces the 36-hour one, approved by the maintainer |
+| 2026-12-26 | Change to the plan | The check runs every 3 hours instead of twice a day, approved by the maintainer |

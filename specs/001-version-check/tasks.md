@@ -109,7 +109,7 @@ matches the known answer. Fix them one at a time and each leaves the report.
 - [x] T032 [US2] Do steps 1 to 3 and 5 of section 3 in `specs/001-version-check/quickstart.md`. The maintainer confirms that the email arrived. If a mention from the job doesn't send one, stop and propose a plan revision (verified on 2026-12-25: four runs of 14 to 23 seconds; repeats added no comment; a release that doesn't exist gave \"incomplete\" and no signal; signed-out requests got \"not found\". the maintainer confirmed the email for being assigned to the issue. an email for a mention also arrived, on the first run with public advisories)
 - [x] T033 [US2] **Maintainer**: pause the job's schedule in GitHub for 36 hours, confirm the monitor's email, and turn it back on (section 3, step 4 of `specs/001-version-check/quickstart.md`) (verified on 2026-12-25 by a shorter test, which the maintainer accepted instead: with the period and grace time at 1 minute, the monitor emailed \"down\" after the signals stopped)
 
-**Checkpoint**: The job runs twice a day. It can't say "clear" yet, because outside advisories aren't checked.
+**Checkpoint**: The job runs twice a day (every 3 hours from 2026-12-26). It can't say "clear" yet, because outside advisories aren't checked.
 
 ---
 
@@ -183,7 +183,7 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 ### Afterwards
 
 - [x] T065 [US3] Copy the final record into the private Rehearsal issue through `github-infra/tools/version_check/rehearsal.py`: release time, each app's finish time and every problem. Include how long updating by hand took, for the later update-script spec (verified: the timeline, the 5 minutes of updating by hand, and every finding are in the private record)
-- [ ] T066 [US3] **Maintainer**: close the seven draft pull requests unmerged, delete the `rehearsal/version-check` branches, and restore rook's work. Then search every app's main branch, such as `rook/Cargo.lock`, and confirm the test package isn't there
+- [x] T066 [US3] **Maintainer**: close the seven draft pull requests unmerged, delete the `rehearsal/version-check` branches, and restore rook's work. Then search every app's main branch, such as `rook/Cargo.lock`, and confirm the test package isn't there (verified on 2026-12-26: all seven pull requests closed unmerged, branches deleted on GitHub and locally, and no app's main branch mentions the test package)
 - [x] T067 [US3] Remove `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates/`, `Package.swift`, `swift/` and their jobs in `.github/workflows/ci.yml`. Keep the own list, its job and both tags (verified: removed with both CI jobs; `npm run check:affected`, `npm run lint:markdown` and actionlint pass; the tags keep the package)
 
 **Checkpoint**: The Phase 0 exit criterion for the rehearsal is met, with a private record to show it.

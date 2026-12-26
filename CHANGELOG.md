@@ -8,7 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
-- A version check: twice a day and after every release, the active apps are checked for Rust and Swift package versions with a known security problem, including packages installed from GitHub. Its results stay private.
+- A version check: every 3 hours and after every release, the active apps are checked for Rust and Swift package versions with a known security problem, including packages installed from GitHub. Its results stay private.
 
 ### Removed
 

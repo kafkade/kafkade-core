@@ -10,7 +10,7 @@ Status: proposal, revised 2026-12-25. Phases have exit criteria, not dates.
 | Apps | brega, fond, kento, kora, ldgr, rook and toku now; pildora when its work resumes |
 | Repository | One public repository for Rust and Swift; see [conventions](conventions.md) |
 | Distribution | GitHub release tags first. Rust also goes on crates.io, from 0.x |
-| Licence | AGPL-3.0 everywhere, plus a names policy; see [licensing](licensing.md) |
+| Licence | AGPL-3.0 everywhere, plus a names policy; see [licensing](licensing.md). Every app moves to it now, fond and toku first (decided 2026-12-26) |
 | Encryption at rest | Always on in every app, with no way to turn it off |
 | Unencrypted copies | Allowed when the user chooses to back up or share one |
 | Backup format | age with a passphrase, in every app |
@@ -22,6 +22,7 @@ Status: proposal, revised 2026-12-25. Phases have exit criteria, not dates.
 | How work is run | Spec Kit with the kafkade preset |
 | Inside a backup | A restricted tar archive. In ldgr too, only its passphrase opens it |
 | Key change in ldgr and pildora | Move to a new library |
+| Database migrations | Every app uses the store's own small runner, over SQLite's own version number. No `refinery` |
 
 The [vault format](vault-format.md#decisions) has the details.
 
@@ -37,6 +38,10 @@ replaced:
 | kora | #82 vault, #83 sync, #84 backup, and the shared part of #85 deletion |
 | kento | #259 sync |
 | fond | #240, signing off the current backup format |
+
+**Since 2026-12-26, fond and toku pause all other development** until they migrate their
+databases with `kafkade-store`'s runner
+([spec 003](../specs/003-store-migration-runner/spec.md)). Security fixes still go ahead.
 
 **Keep going**, because the shared design needs the answers:
 
@@ -64,7 +69,8 @@ format should wait for the shared one.
   the [vault format](vault-format.md), approved on 2026-12-25.
 - Prove three unknowns: `KafkadeKit` types work with both UniFFI and toku's C
   interface; Rust and Swift release together from one tag; every app can use one
-  `rusqlite` version.
+  `rusqlite` version. **The second is done:** the rehearsal's releases showed it on
+  2026-12-26. The other two are in [spec 002](../specs/002-binding-sqlite-proofs/spec.md).
 - Get a second-model review of the format. **Done** on 2026-12-25.
 
 **Exit:** the maintainer accepts the format and the changed decisions below, and the rehearsal
