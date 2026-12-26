@@ -1,0 +1,23 @@
+[package]
+name = "kafkade-store"
+description = "Shared storage for the kafkade apps. For now, a runner that applies an app's database migrations."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# No SQLite build feature: each app chooses how SQLite is built, and Cargo combines the choices.
+rusqlite = "0.44"
+
+[dev-dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+[features]
+# Test-only: runs this crate's tests on bundled SQLCipher with an encrypted database. Apps never enable it.
+sqlcipher-tests = ["rusqlite/bundled-sqlcipher-vendored-openssl"]
+
+[lints]
+workspace = true

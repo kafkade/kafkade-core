@@ -26,6 +26,11 @@ Checked on 2026-12-26. The SQLite test ran in a temporary project, since deleted
   `PRAGMA` changes. All can run as all-or-nothing steps.
 - **Decision**: every step runs in one transaction. A step that can't is refused in the app's tests, because SQLite
   reports an error when it runs.
+- **Correction, from the build review on 2026-12-26**: SQLite doesn't always report an error. A `COMMIT` inside a step
+  succeeds and makes the step's earlier statements permanent. So the runner reads each statement before running it and
+  refuses transaction control, `ATTACH`, `DETACH`, `VACUUM` and `PRAGMA` (see the
+  [runner contract](contracts/runner.md#rules)). `PRAGMA journal_mode = OFF` inside a step would let its changes
+  survive a rollback.
 
 ## R4. Two openers at once
 

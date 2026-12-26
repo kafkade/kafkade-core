@@ -8,6 +8,7 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `kafkade-store`, the first shared storage code: it applies an app's database migrations in order, each step all or nothing, and keeps its progress inside the database itself, with no extra table. It works on encrypted and plain databases and never handles keys.
 - A version check: every 3 hours and after every release, the active apps are checked for Rust and Swift package versions with a known security problem, including packages installed from GitHub. Its results stay private.
 
 ### Removed

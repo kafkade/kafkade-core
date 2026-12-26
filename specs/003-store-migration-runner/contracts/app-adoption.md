@@ -31,11 +31,20 @@ The SQL files stay where they are and don't change. Each set lists them in order
 When the app opens a library, before migrating:
 
 1. If the runner says "unmarked, not empty" and `refinery`'s history table exists, read its highest step.
-2. Call `adopt` with that step, and drop `refinery`'s table, in one transaction.
+2. Call `adopt` with that step, and drop `refinery`'s table, in one transaction: begin it with `BEGIN IMMEDIATE`, ask
+   the runner again (another opener may have carried it over first), call `adopt`, drop the table, and commit. `adopt`
+   works inside the caller's transaction ([runner contract](runner.md#rules)).
 3. Then `migrate` as usual.
 
 fond's vault calls its history table `vault_schema_history`; everything else uses `refinery_schema_history`. This code is
 deleted once no test library from before the change can exist.
+
+**fond's own mark.** fond already writes its own `application_id` ("fond" for a vault, "fcli" for a command-line home),
+so the runner would see such a file as another set's and refuse to adopt it. fond's spec decides this (its D5): before
+step 1, fond clears its own mark, so `adopt` sees an unmarked file. The runner's set mark then replaces fond's, and
+`fond-vault` and `fond-cli` become how fond tells the two kinds of file apart. If fond stops between clearing and
+adopting, the file is unmarked with its old history table still there, and the next open carries it over again. The
+runner and its interface don't change.
 
 ## 5. Other code that reads `refinery`
 
