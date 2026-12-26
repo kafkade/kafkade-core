@@ -62,7 +62,7 @@ dependencies = [
 
 [[package]]
 name = "kafkade-store"
-version = "0.0.2"
+version = "0.1.0"
 dependencies = [
  "rusqlite",
 ]

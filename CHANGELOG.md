@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-26
+
+The first release with real code: `kafkade-store` and its migration runner, which fond and toku adopt first. It fixes no security problem.
+
 ### Added
 
 - `kafkade-store`, the first shared storage code: it applies an app's database migrations in order, each step all or nothing, and keeps its progress inside the database itself, with no extra table. It works on encrypted and plain databases and never handles keys.
