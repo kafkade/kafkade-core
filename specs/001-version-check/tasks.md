@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Accepted. Phases 1 to 5 are authorized. Later phases aren't yet.
+**Status**: Accepted. Phases 1 to 5 and T042 to T047 are authorized. The rehearsal's releases and app branches aren't yet.
 
 **Tests**: Included, because the plan's verification depends on them. In each story they come first and must
 fail before the code is written.
@@ -106,8 +106,8 @@ matches the known answer. Fix them one at a time and each leaves the report.
 - [x] T029 [P] [US2] Add `version-check` to `github-infra/tools/install.sh` and explain it in `github-infra/tools/README.md` (verified: install tested in a temporary folder)
 - [x] T030 [US2] **Maintainer**: create the Healthchecks.io account and a check with a 24-hour period and 12 hours of grace, and save its address as the secret `VERSION_CHECK_MONITOR_URL` used by `github-infra/.github/workflows/version-check.yml` (verified: the job's log says the monitor was told, 2026-12-25)
 - [x] T031 [US2] **Maintainer**: review, commit and merge the kafkade-core and `github-infra/tools/version_check/` work so far. The job can't run before this (verified: merged on 2026-12-25)
-- [x] T032 [US2] Do steps 1 to 3 and 5 of section 3 in `specs/001-version-check/quickstart.md`. The maintainer confirms that the email arrived. If a mention from the job doesn't send one, stop and propose a plan revision (verified on 2026-12-25: four runs of 14 to 23 seconds; repeats added no comment; a release that doesn't exist gave \"incomplete\" and no signal; signed-out requests got \"not found\". the maintainer confirmed the email for being assigned to the issue. No app has had a problem, so an email for a mention hasn't been seen yet; the rehearsal will show one)
-- [ ] T033 [US2] **Maintainer**: pause the job's schedule in GitHub for 36 hours, confirm the monitor's email, and turn it back on (section 3, step 4 of `specs/001-version-check/quickstart.md`) (not proven yet: it was paused on 2026-12-25, but turned back on the same day)
+- [x] T032 [US2] Do steps 1 to 3 and 5 of section 3 in `specs/001-version-check/quickstart.md`. The maintainer confirms that the email arrived. If a mention from the job doesn't send one, stop and propose a plan revision (verified on 2026-12-25: four runs of 14 to 23 seconds; repeats added no comment; a release that doesn't exist gave \"incomplete\" and no signal; signed-out requests got \"not found\". the maintainer confirmed the email for being assigned to the issue. an email for a mention also arrived, on the first run with public advisories)
+- [x] T033 [US2] **Maintainer**: pause the job's schedule in GitHub for 36 hours, confirm the monitor's email, and turn it back on (section 3, step 4 of `specs/001-version-check/quickstart.md`) (verified on 2026-12-25 by a shorter test, which the maintainer accepted instead: with the period and grace time at 1 minute, the monitor emailed \"down\" after the signals stopped)
 
 **Checkpoint**: The job runs twice a day. It can't say "clear" yet, because outside advisories aren't checked.
 
@@ -132,7 +132,7 @@ Both are reported.
 - [x] T038 [US4] Add outside matches to `github-infra/tools/version_check/match.py` and `github-infra/tools/version_check/report.py`, using `data-model.md` for `Finding.Kind` and `Finding.Source`. A GitHub package sharing a vulnerable crate's name is a "possible match" (verified: unit tests passed)
 - [x] T039 [US4] Let `github-infra/tools/version_check/cli.py` say "clear" once every source is read, and extend `github-infra/tools/version_check/tests/test_failures.py` with each advisory failure (verified: unit tests passed, with five advisory failures and a shrinking list)
 - [x] T040 [US4] Run `github-infra/tools/version-check run` on the real apps, and compare the Rust result for each with `cargo deny check advisories` or `cargo audit` run by hand. Explain every difference to the maintainer in private. Nothing goes in this repository (verified: the Rust advisories matched `cargo audit` 0.23.0 exactly; `cargo audit` also lists withdrawn crate versions, which this check doesn't cover)
-- [ ] T041 [US4] **Maintainer**: review, commit and merge `github-infra/tools/version_check/`. The 14 days for SC-004 start with the next scheduled run
+- [x] T041 [US4] **Maintainer**: review, commit and merge `github-infra/tools/version_check/`. The 14 days for SC-004 start with the next scheduled run (verified: merged on 2026-12-25; the first run on GitHub gave the same results as a run on the Mac)
 
 **Checkpoint**: The daily report is complete and can be trusted. Decide what to do about anything it finds as
 separate work in each app.
@@ -150,12 +150,12 @@ maintainer's separate go-ahead, after Phases 4 and 5.
 
 ### Build the rehearsal
 
-- [ ] T042 [P] [US3] Test the rehearsal in `github-infra/tools/version_check/tests/test_rehearsal.py`: each step for an app, an app never seen on the old version, Rust updated but not Swift, a failing or unfinished check, a finish after midnight, and a real finding at the same time
-- [ ] T043 [US3] Follow the rehearsal in `github-infra/tools/version_check/rehearsal.py`, using the steps in `data-model.md` and each app's `App entry.Required check`. Read the branch `rehearsal/version-check`. Use the time the required check finished, in the maintainer's time zone
-- [ ] T044 [US3] Add `version-check rehearse --from <tag> --to <tag>` in `github-infra/tools/version_check/cli.py` and its inputs in `github-infra/.github/workflows/version-check.yml`, with its own **Rehearsal** issue. When a release fixes a problem marked `rehearsal`, the normal release start reads the rehearsal branches too, so the real route is what gets tested. It must work before the new tag exists
-- [ ] T045 [P] [US3] Create the Rust test package: `Cargo.toml` at version 0.0.0, `Cargo.lock`, `rust-toolchain.toml` and `crates/kafkade-rehearsal/`. One constant and one test, no dependencies, AGPL-3.0-only, and an edition that every app's Rust version accepts
-- [ ] T046 [P] [US3] Create the Swift test package: `Package.swift` for `KafkadeKit` (iOS 17, macOS 14), `swift/Sources/KafkadeRehearsal/` and `swift/Tests/KafkadeRehearsalTests/`. One constant and one test, no dependencies
-- [ ] T047 [US3] Add Rust and Swift jobs to `.github/workflows/ci.yml` with the commands in section 1 of `specs/001-version-check/quickstart.md`, and include both in **CI Pass**
+- [x] T042 [P] [US3] Test the rehearsal in `github-infra/tools/version_check/tests/test_rehearsal.py`: each step for an app, an app never seen on the old version, Rust updated but not Swift, a failing or unfinished check, a finish after midnight, and a real finding at the same time (verified: failed before the code, pass now)
+- [x] T043 [US3] Follow the rehearsal in `github-infra/tools/version_check/rehearsal.py`, using the steps in `data-model.md` and each app's `App entry.Required check`. Read the branch `rehearsal/version-check`. Use the time the required check finished, in the maintainer's time zone (verified: unit tests passed; not yet run on GitHub)
+- [x] T044 [US3] Add `version-check rehearse --from <tag> --to <tag>` in `github-infra/tools/version_check/cli.py` and its inputs in `github-infra/.github/workflows/version-check.yml`, with its own **Rehearsal** issue. When a release fixes a problem marked `rehearsal`, the normal release start reads the rehearsal branches too, so the real route is what gets tested. It must work before the new tag exists (verified: unit tests passed; not yet run on GitHub)
+- [x] T045 [P] [US3] Create the Rust test package: `Cargo.toml` at version 0.0.0, `Cargo.lock`, `rust-toolchain.toml` and `crates/kafkade-rehearsal/`. One constant and one test, no dependencies, AGPL-3.0-only, and an edition that every app's Rust version accepts (verified: formatting, Clippy and the test passed on Rust 1.100.1; also builds on 1.91, the oldest version an app supports)
+- [x] T046 [P] [US3] Create the Swift test package: `Package.swift` for `KafkadeKit` (iOS 17, macOS 14), `swift/Sources/KafkadeRehearsal/` and `swift/Tests/KafkadeRehearsalTests/`. One constant and one test, no dependencies (verified: `swift test` passed)
+- [x] T047 [US3] Add Rust and Swift jobs to `.github/workflows/ci.yml` with the commands in section 1 of `specs/001-version-check/quickstart.md`, and include both in **CI Pass** (verified: actionlint passed; not yet run on GitHub)
 - [ ] T048 [US3] **Maintainer**: review, commit and merge the test package, `.github/workflows/ci.yml` and `github-infra/tools/version_check/`
 
 ### The day before
@@ -260,3 +260,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-25 | Implementation | Phases 1 to 3 (T001 to T020) authorized by the maintainer. Phases 4 onward and the rehearsal aren't |
 | 2026-12-25 | Implementation | Phase 4 (T021 to T033) authorized by the maintainer |
 | 2026-12-25 | Implementation | Phase 5 (T034 to T041) authorized by the maintainer |
+| 2026-12-25 | Implementation | T042 to T047, building the rehearsal without publishing anything, authorized by the maintainer |
