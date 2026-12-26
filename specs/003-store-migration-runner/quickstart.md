@@ -8,6 +8,7 @@ Nothing here works yet. The interface is in [contracts/runner.md](contracts/runn
 ```bash
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
+cargo clippy --locked --all-targets --features sqlcipher-tests -- -D warnings
 cargo test --locked                         # plain SQLite
 cargo test --locked --features sqlcipher-tests   # the same tests, encrypted
 cargo +1.91 check --locked                  # the oldest Rust an app supports

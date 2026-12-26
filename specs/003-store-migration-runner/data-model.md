@@ -9,21 +9,23 @@
 
 ## States
 
-| `application_id` | `user_version` | Tables | State | What the runner does |
+| `application_id` | `user_version` | Schema in `main` | State | What the runner does |
 | --- | --- | --- | --- | --- |
-| 0 | 0 | none | **Empty** | Marks it, then applies every step |
+| 0 | 0 | no schema objects | **Empty** | Marks it, then applies every step |
 | this set | 1 to last | any | **Behind** or **current** | Applies the missing steps, or nothing |
 | this set | above last | any | **Ahead** | Refuses: a newer app wrote it |
 | another set | any | any | **Another set's file** | Refuses |
-| 0 | 0 | some | **Unmarked, not empty** | Refuses, until the app carries it over (D3) |
+| 0 | 0 | any schema object | **Unmarked, not empty** | Refuses, until the app carries it over (D3) |
 | 0 | above 0 | any | **Unmarked, numbered** | Refuses: something else set the version |
 
 ```text
-Empty ──mark──▶ step 0 ──step 1──▶ … ──step N──▶ current
+Empty ──mark and step 1──▶ step 1 ──step 2──▶ … ──step N──▶ current
+Empty ──mark (a set with no steps)──▶ step 0
 Unmarked, not empty ──app carries it over──▶ step k ──▶ …   (only once, by the app)
 ```
 
-Each arrow is one transaction. A failed step leaves the previous state.
+Each arrow is one transaction. A failed step leaves the previous state; a failed first step leaves the file empty and
+unmarked. A file marked for this set at step 0 is "behind" or "current" like any other step.
 
 ## In the app
 

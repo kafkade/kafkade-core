@@ -193,7 +193,7 @@ Checked on 2026-12-26 against each app's main branch.
 | Surface | Current behavior | Source |
 | --- | --- | --- |
 | kafkade-store | Doesn't exist. This repository has no Rust code | This repository |
-| fond | `refinery` runs two migration sets: 10 steps for the command-line database and 3 for the vault, which keeps its own history table | `crates/fond-store` |
+| fond | `refinery` runs two migration sets: 10 steps for the command-line database and 3 for the vault, which keeps its own history table. Before migrating, fond writes its own `application_id`: `0x666f6e64` ("fond") for a vault and `0x66636c69` ("fcli") for a command-line home. Every vault has it, and so does every command-line home made since fond's vault format v1 (fond#227); older homes have 0. fond's own spec decides how this meets the runner's mark (its D5) | `crates/fond-store`; fond `specs/005-licence-migration-runner/spec.md` |
 | toku | `refinery` runs two migration sets: 27 steps for the library and 10 for the sync server. Tests migrate to older steps. The library check reads `refinery`'s history table | `crates/toku-db`, `crates/toku-sync` |
 | `refinery` | Allows SQLite library versions only up to 0.43; the newest is 0.44 | crates.io; [spec 002](../002-binding-sqlite-proofs/research.md) |
 | Other apps | brega and rook already record migrations in SQLite's own version number. kento, kora and ldgr don't use `refinery` | Each app's code |

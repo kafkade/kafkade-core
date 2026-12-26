@@ -182,10 +182,10 @@ No rule is broken, so nothing needs justifying.
 | FR-008 | `cargo test -p kafkade-store` (`migrate_to` stops at the step; refuses going back) | Pending | |
 | FR-009 | `cargo test -p kafkade-store` (two connections, each step once) | Pending | |
 | FR-010 | `cargo test -p kafkade-store` (error text names set and step, no row values) | Pending | |
-| FR-011 | `cargo test -p kafkade-store --features sqlcipher-tests` | Pending | |
-| FR-012 | Review: no file-opening calls in `crates/kafkade-store/src` | Pending | |
+| FR-011 | `cargo test -p kafkade-store --features sqlcipher-tests` | Passed locally | 41 tests pass on SQLCipher with an encrypted file, 2026-12-26; `cipher_version` proves the engine; a different key can't read the file. CI not yet run |
+| FR-012 | Review: no file-opening calls in `crates/kafkade-store/src` | Passed | Searched `src` for `std::fs`, `File`, `Path`, `Connection::open`, `OpenOptions`, `PRAGMA key`, `println`, `eprintln`, `log::` and `tracing`: none, 2026-12-26 |
 | FR-013 | Each app's fingerprint test fails after a one-character edit to a released step | Pending | |
-| FR-014 | Review: no app names in `crates/kafkade-store` | Pending | |
+| FR-014 | Review: no app names in `crates/kafkade-store` | Passed | Searched the crate for the eight app names, case-insensitive: none, 2026-12-26 |
 | FR-015 | Each app's tests with every set on the runner | Pending | |
 | FR-016 | `cargo tree -i rusqlite` and `cargo tree -i refinery` in fond and toku | Pending | |
 | FR-017 | Each app's test: a library built by `refinery` carries over and keeps its tables | Pending | |
@@ -203,6 +203,26 @@ No rule is broken, so nothing needs justifying.
 | SC-006 | The roadmap's pause on fond and toku is lifted | Pending | |
 
 ## Revisions
+
+- **Recorded at the maintainer's request on 2026-12-26: fond's own file mark.** fond already writes its own
+  `application_id`, which the runner would read as another set's mark. fond's spec decides it inside fond (its D5,
+  option A): fond clears its own mark before `adopt`, and the runner's set mark replaces it. The runner and
+  [contracts/runner.md](contracts/runner.md) don't change. Section 4 of
+  [contracts/app-adoption.md](contracts/app-adoption.md) and tasks T009, T014 and T039 say so. fond rejected letting
+  `adopt` accept a known older mark (B) and letting each set choose its mark (C), because both change the runner
+  before `v0.1.0` and hold up toku, and P1 already chose a mark derived from the set's name.
+- **Proposed while building, on 2026-12-26; waiting for the maintainer's approval.** An independent review of the build
+  plan (GPT-6.3 Astra) found gaps that changed the design without changing any decision:
+  - `adopt` joins the app's transaction when there is one, so fond and toku can drop `refinery`'s table in the same
+    transaction, as [app-adoption.md](contracts/app-adoption.md) section 4 requires. **Decided by the maintainer on
+    2026-12-26** through toku's spec 003, P1 (option A: "kafkade-core's `adopt` works inside the caller's transaction").
+  - A new error, `NotAdoptable { reason }`, for `adopt` on an empty or already marked file or a step outside the set.
+    The contract had no error with that meaning.
+  - `StoreError` is `#[non_exhaustive]`, so a later release can add an error without breaking apps.
+  - A step's statements are checked before they run, because SQLite accepts a `COMMIT` inside a step (R3's correction).
+  - Header values are written as signed numbers; SQLite stores an unsigned one above `i32::MAX` as 0, and most set
+    names give such a mark.
+  [contracts/runner.md](contracts/runner.md) and [data-model.md](data-model.md) describe the result.
 
 ## Approval
 
