@@ -158,7 +158,7 @@ nothing in fond.
 **Independent Test**: The version check reports fond and toku on `v0.1.0`, and nothing unknown.
 
 - [x] T044 [US3] Run `github-infra/tools/version-check run`. It must show fond and toku on `v0.1.0` in Rust, from the release's own commit, with nothing unknown (SC-005, acceptance scenario 1 of User Story 3). Record only pass or fail publicly (verified: `version-check run` on 2026-12-26 read fond at `eaba8f6` and toku at `30f7f57`, both locked to kafkade-core `v0.1.0`'s commit `0ae8518`; nothing unknown, and no finding about kafkade-core. Findings in other packages stay in the private report)
-- [x] T045 Run `cargo tree -i refinery` and `cargo tree -i rusqlite` in all seven active apps' checkouts, such as `rook/`, for SC-003 and SC-004. brega reaches 0.44 under spec 002, so SC-003 may wait for it; say so rather than marking it passed (verified: kento, kora, ldgr, rook, toku and fond are on `rusqlite` 0.44.0 with no `refinery`. brega's `main` is still on 0.43; it moves when it adopts the store (spec 002 proves 0.44 on a branch). SC-004 holds; SC-003 waits for brega)
+- [x] T045 Run `cargo tree -i refinery` and `cargo tree -i rusqlite` in all seven active apps' checkouts, such as `rook/`, for SC-003 and SC-004. brega reaches 0.44 under spec 002, so SC-003 may wait for it; say so rather than marking it passed (verified: kento, kora, ldgr, rook, toku and fond are on `rusqlite` 0.44.0 with no `refinery`. brega moved too, in brega#305, decided by the maintainer on 2026-12-26 rather than waiting for its store adoption. SC-003 and SC-004 hold)
 
 ---
 
@@ -170,7 +170,7 @@ nothing in fond.
 
 ## Phase 9: Verification and documentation
 
-- [x] TV01 Fill the Verification table in `specs/003-store-migration-runner/plan.md` with each command, result and evidence. Mark anything that waits on spec 002 or the maintainer as blocked, not passed (verified: every row filled; SC-003 is blocked on brega, everything else passed)
+- [x] TV01 Fill the Verification table in `specs/003-store-migration-runner/plan.md` with each command, result and evidence. Mark anything that waits on spec 002 or the maintainer as blocked, not passed (verified: every row filled and passed; SC-003 was blocked on brega until brega#305 merged)
 - [x] TV02 Confirm `CHANGELOG.md` has the runner under `[0.1.0]`, and nothing about fond or toku, whose notes are in their own changelogs (verified: `[0.1.0]` lists the runner and doesn't mention fond or toku)
 
 ---
@@ -246,3 +246,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-26 | Implementation | T046 and T047 authorized by the maintainer: "go ahead and start T046 and T047" |
 | 2026-12-26 | SC-006 | fond's pause lifted by the maintainer: "yes go ahead and lift fond's pause" |
 | 2026-12-26 | Implementation | TV01 and TV02 authorized by the maintainer: "yes go ahead with TV01 and TV02" |
+| 2026-12-26 | SC-003 | brega moved to `rusqlite` 0.44 in its own change, by the maintainer's decision: "do A now in brega" |

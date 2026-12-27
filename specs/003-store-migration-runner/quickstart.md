@@ -35,4 +35,5 @@ Then:
 
 ## 4. All apps on one SQLite library
 
-Every active app's `Cargo.lock` shows `rusqlite` 0.44. brega moves as part of spec 002.
+Every active app's `Cargo.lock` shows `rusqlite` 0.44. brega, which never used `refinery`, moves in its own small change,
+as the maintainer decided on 2026-12-26 (spec 002 only proved it on a branch).
