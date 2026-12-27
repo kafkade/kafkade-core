@@ -12,6 +12,13 @@ design, so never describe planned behaviour
 as working. Don't turn a recommendation
 into a decision; the maintainer decides.
 
+Work left by the previous session is the open `Session handoff:` issue, first in the
+roadmap issue. If `.local/HANDOFF.md` exists, read it too: it holds the handoff's private
+details.
+
+Put the answer itself, such as a command or a value, in your final message, and never
+point back to earlier output. When a command is documented, give that one first.
+
 ## Boundaries
 
 - **Share mechanisms and formats. Keep policy in the app.** No app names, schemas,

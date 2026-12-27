@@ -239,9 +239,10 @@ such as kento's or this crate's plain tests, from linking.
 
 ## Revisions
 
-### Proposed: how the read-only check reads (2026-12-27, from T006)
+### Revision 1: how the read-only check reads (2026-12-27, from T006)
 
-**Status**: Proposed, waiting for the maintainer. Nothing is built on it.
+**Status**: Accepted by the maintainer on 2026-12-27 ("accept revision and continue"). Research R3, the data model
+and the contract are updated to match.
 
 T006 found that research R3's read-only check can't check a write-ahead-log library that was closed cleanly, the
 most common case, without leaving files behind ([research R3](research.md#r3-checking-read-only-without-changing-any-file),
@@ -272,3 +273,4 @@ most common case, without leaving files behind ([research R3](research.md#r3-che
 | --- | --- | --- |
 | 2026-12-27 | Decisions | P1 to P3 decided by the maintainer, each as recommended, as recorded above |
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation isn't authorized by this |
+| 2026-12-27 | Revision 1 | Accepted by the maintainer: the read-only check chooses its mode from the files present |

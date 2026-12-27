@@ -21,8 +21,9 @@ from SQLite's source and documentation, not yet run; the first tasks prove it wi
 ## R2: Telling whether the linked SQLite is SQLCipher, and which one
 
 - **Decision**: Before touching the file, on an in-memory connection, `PRAGMA cipher_version` must return a row whose
-  version is at least the minimum (D2). After the key is applied to the file's connection, `PRAGMA cipher_provider`
-  must equal the provider the app named. A build without this package's `sqlcipher` feature refuses the same way.
+  version is at least the minimum (D2). Then that in-memory connection is keyed with a throwaway key, and
+  `PRAGMA cipher_provider` must equal the provider the app named (verified on 2026-12-27: an in-memory connection
+  answers `openssl` once keyed, and nothing before). The file's own connections check it again after keying. A build without this package's `sqlcipher` feature refuses the same way.
 - **Rationale**: Plain SQLite returns no row for `cipher_version` and ignores `PRAGMA key`, which is the failure that
   would write plaintext. `cipher_version` returns text such as `4.21.0 community`; the leading dotted number is
   compared numerically. `cipher_provider` answers only once a key is attached, so it also proves the connection is
@@ -34,9 +35,12 @@ from SQLite's source and documentation, not yet run; the first tasks prove it wi
 
 ## R3: Checking read-only without changing any file
 
-- **Decision**: The read-only check opens with `SQLITE_OPEN_READ_ONLY`, without `SQLITE_OPEN_CREATE`, through a URI
-  with `readonly_shm=1`, applies the key and reads page 1 (`SELECT count(*) FROM sqlite_schema`). Before opening it
-  records which of the library's files exist, with their sizes and SHA-256 hashes; after closing it compares them.
+- **Decision** (revised by the plan's Revision 1, after T006): the read-only check opens with `SQLITE_OPEN_READ_ONLY`,
+  never `SQLITE_OPEN_CREATE`, choosing its mode from the files beside the database: `immutable=1` when there is no
+  `-journal` and no `-wal`; plain read-only when there is a `-journal`; `readonly_shm=1` when there is a `-wal`. It
+  applies the key and reads page 1 (`SELECT count(*) FROM sqlite_schema`). The tests record every file's size and
+  SHA-256 before and after. The first decision, `readonly_shm=1` in every case, is below for the record; T006 showed
+  it leaves files behind for a cleanly closed write-ahead-log library.
 - **Rationale**: `SQLITE_OPEN_READ_ONLY` without `CREATE` can't make the main file (FR-001). `readonly_shm=1` stops
   the connection writing the write-ahead log's index; SQLite then reads the log into private memory if it must
   (SQLite's "read-only databases" rules in `wal.html`, and `readonly_shm` in `os_unix.c` of the bundled source). When
@@ -62,10 +66,10 @@ from SQLite's source and documentation, not yet run; the first tasks prove it wi
   So the decision above doesn't hold for the most common case, a write-ahead-log library closed cleanly: no
   read-only mode except `immutable=1` checks it without leaving files behind, and `immutable=1` is safe only when no
   journal or log is there. The files a plain read-only open leaves behind include a 32 KiB `-shm`, which isn't empty,
-  so "remove them if empty" doesn't apply either. A revision is proposed in the [plan](plan.md#revisions); nothing
-  is built on R3 until the maintainer decides.
-- **Alternatives considered**: `immutable=1` (no locks and no journal checks at all, so a hot journal would be read
-  past and the database could look fine when it isn't); a read-write connection that only reads (SQLite rolls back a
+  so "remove them if empty" doesn't apply either. The plan's Revision 1, accepted, chooses the mode from the files
+  present, as in the decision above.
+- **Alternatives considered**: `immutable=1` in every case (no locks and no journal checks, so a hot journal or a
+  log would be read past; used only when neither exists); a read-write connection that only reads (SQLite rolls back a
   hot journal as soon as it reads, which is the silent repair the design forbids).
 
 ## R4: What "doesn't open" means

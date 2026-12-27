@@ -40,6 +40,9 @@ mod outcome;
 mod runner;
 mod set;
 
+pub use create::create;
 pub use error::StoreError;
+pub use open::open;
+pub use outcome::{KeyCheckState, Library, OpenError, Opened, Provider, Repair, UnsafeEngine};
 pub use runner::Progress;
 pub use set::{Migration, MigrationSet};

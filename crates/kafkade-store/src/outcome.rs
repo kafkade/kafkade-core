@@ -1,1 +1,199 @@
 //! What creating and opening return.
+
+use rusqlite::Connection;
+use std::fmt;
+use std::ops::{Deref, DerefMut};
+use std::path::PathBuf;
+
+/// The crypto provider the app built SQLCipher with. The app names it; anything else is refused.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Provider {
+    /// Apple's CommonCrypto.
+    CommonCrypto,
+    /// OpenSSL.
+    OpenSsl,
+    /// LibTomCrypt.
+    LibTomCrypt,
+}
+
+impl Provider {
+    /// The name SQLCipher reports for this provider in `PRAGMA cipher_provider`.
+    pub(crate) fn sqlcipher_name(self) -> &'static str {
+        match self {
+            Provider::CommonCrypto => "commoncrypto",
+            Provider::OpenSsl => "openssl",
+            Provider::LibTomCrypt => "libtomcrypt",
+        }
+    }
+}
+
+/// Whether `open` may repair a journal. A repair happens only if the key check also matches the key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Repair {
+    /// Report a journal that must be repaired, and change nothing.
+    Refuse,
+    /// Repair it, if the key check matches the key.
+    AllowIfKeyCheckMatches,
+}
+
+/// The state of the key check beside an open library.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum KeyCheckState {
+    /// Made from this key.
+    Matches,
+    /// Missing, unreadable, or made from another key. [`Library::repair_key_check`] may write a new one.
+    NeedsRepair,
+    /// A newer version than this build knows. Kept and left alone; it can't be repaired.
+    Unsupported,
+}
+
+/// An open, writable library. It derefs to its [`rusqlite::Connection`], ready for the migration runner.
+pub struct Library {
+    pub(crate) conn: Connection,
+    pub(crate) db: PathBuf,
+    pub(crate) provider: Provider,
+}
+
+impl Library {
+    /// The connection, for an app that keeps it on its own.
+    pub fn into_connection(self) -> Connection {
+        self.conn
+    }
+}
+
+impl Deref for Library {
+    type Target = Connection;
+
+    fn deref(&self) -> &Connection {
+        &self.conn
+    }
+}
+
+impl DerefMut for Library {
+    fn deref_mut(&mut self) -> &mut Connection {
+        &mut self.conn
+    }
+}
+
+impl fmt::Debug for Library {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Library(..)")
+    }
+}
+
+/// A library that opened.
+#[derive(Debug)]
+pub struct Opened {
+    /// The open, writable library.
+    pub library: Library,
+    /// The state of its key check.
+    pub key_check: KeyCheckState,
+    /// A journal was repaired during this open.
+    pub repaired: bool,
+}
+
+/// Why the database code isn't safe to use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum UnsafeEngine {
+    /// The linked SQLite isn't SQLCipher.
+    NotSqlcipher,
+    /// SQLCipher is older than the minimum this package accepts.
+    TooOld,
+    /// SQLCipher uses another crypto provider than the app named.
+    WrongProvider,
+    /// This package was built without its `sqlcipher` feature, so it can't give SQLCipher a key.
+    KeySupportNotBuilt,
+}
+
+/// Why creating, opening or repairing a key check didn't happen. None of these means "make a new library".
+///
+/// Messages name the result only: never the path, the key, the key check's bytes or the library's content.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum OpenError {
+    /// The database code isn't safe to use. No file was touched.
+    UnsafeEngine(UnsafeEngine),
+    /// There is no database at the path. Nothing was created.
+    NotFound,
+    /// The file is empty, or an unencrypted SQLite database. It is unchanged.
+    NotEncrypted,
+    /// The database doesn't open, and the key check doesn't match the key.
+    ProbablyWrongKey,
+    /// The database doesn't open, though the key check matches. Keep the library.
+    ProbablyDamaged,
+    /// The database doesn't open, and the key check is missing, unreadable or newer.
+    WrongKeyOrDamaged,
+    /// A journal must be repaired before the database can be read. Nothing was changed.
+    NeedsRepair,
+    /// Another connection holds the library.
+    Busy,
+    /// Creating found the database, a journal file or a key check already there. Nothing was changed.
+    AlreadyExists,
+    /// The key check is a newer version than this build knows, so it is left alone.
+    KeyCheckNewer,
+    /// The key check already matches the key, so there is nothing to repair.
+    KeyCheckFine,
+    /// The library passed the read-only check, but can't be opened for writing.
+    CantWrite,
+    /// A file operation failed.
+    File(std::io::ErrorKind),
+    /// SQLite reported another result, as its extended code.
+    Database(i32),
+}
+
+impl fmt::Display for OpenError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            OpenError::UnsafeEngine(UnsafeEngine::NotSqlcipher) => {
+                f.write_str("the database code isn't SQLCipher")
+            }
+            OpenError::UnsafeEngine(UnsafeEngine::TooOld) => {
+                f.write_str("SQLCipher is older than the minimum")
+            }
+            OpenError::UnsafeEngine(UnsafeEngine::WrongProvider) => {
+                f.write_str("SQLCipher uses another crypto provider than expected")
+            }
+            OpenError::UnsafeEngine(UnsafeEngine::KeySupportNotBuilt) => {
+                f.write_str("kafkade-store was built without its sqlcipher feature")
+            }
+            OpenError::NotFound => f.write_str("there is no library here"),
+            OpenError::NotEncrypted => f.write_str("the file isn't an encrypted library"),
+            OpenError::ProbablyWrongKey => {
+                f.write_str("the library doesn't open: probably the wrong key")
+            }
+            OpenError::ProbablyDamaged => f.write_str("the library doesn't open: probably damaged"),
+            OpenError::WrongKeyOrDamaged => {
+                f.write_str("the library doesn't open: the wrong key or damage, unknown which")
+            }
+            OpenError::NeedsRepair => {
+                f.write_str("a journal must be repaired before the library can be read")
+            }
+            OpenError::Busy => f.write_str("another connection holds the library"),
+            OpenError::AlreadyExists => f.write_str("a library is already here"),
+            OpenError::KeyCheckNewer => {
+                f.write_str("the key check is a newer version, so it is left alone")
+            }
+            OpenError::KeyCheckFine => f.write_str("the key check already matches"),
+            OpenError::CantWrite => f.write_str("the library can't be opened for writing"),
+            OpenError::File(kind) => write!(f, "file error: {kind}"),
+            OpenError::Database(code) => write!(f, "database error {code}"),
+        }
+    }
+}
+
+impl std::error::Error for OpenError {}
+
+impl From<std::io::Error> for OpenError {
+    fn from(e: std::io::Error) -> OpenError {
+        OpenError::File(e.kind())
+    }
+}
+
+/// The extended result code of a SQLite error, or `SQLITE_ERROR` when there is none.
+pub(crate) fn code(e: &rusqlite::Error) -> i32 {
+    match e {
+        rusqlite::Error::SqliteFailure(f, _) => f.extended_code.get(),
+        _ => rusqlite::ffi::SQLITE_ERROR,
+    }
+}

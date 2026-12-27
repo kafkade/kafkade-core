@@ -1,0 +1,54 @@
+#![cfg(not(feature = "sqlcipher-tests"))]
+//! Without SQLCipher, every create and open is refused and leaves the folder as it was (row L1, SC-004).
+
+mod common;
+use common::*;
+use kafkade_store::{OpenError, Provider, Repair, UnsafeEngine};
+
+fn refused(result: OpenError) {
+    assert!(
+        matches!(
+            result,
+            OpenError::UnsafeEngine(UnsafeEngine::NotSqlcipher | UnsafeEngine::KeySupportNotBuilt)
+        ),
+        "{result:?}"
+    );
+}
+
+/// Row L1 of the format's "Local library" refusal rows.
+#[test]
+fn l1_creating_without_sqlcipher_is_refused_and_creates_nothing() {
+    let dir = TempDir::new();
+    let err = kafkade_store::create(&dir.db(), &key(1), &app(), Provider::OpenSsl).unwrap_err();
+    refused(err);
+    assert!(snapshot(dir.path()).names().is_empty());
+}
+
+/// Row L1 of the format's "Local library" refusal rows.
+#[test]
+fn l1_opening_without_sqlcipher_is_refused_and_changes_nothing() {
+    let dir = TempDir::new();
+    let err = kafkade_store::open(
+        &dir.db(),
+        &key(1),
+        &app(),
+        Provider::OpenSsl,
+        Repair::Refuse,
+    )
+    .unwrap_err();
+    refused(err);
+    assert!(snapshot(dir.path()).names().is_empty());
+
+    plain_database(&dir.db());
+    let before = snapshot(dir.path());
+    let err = kafkade_store::open(
+        &dir.db(),
+        &key(1),
+        &app(),
+        Provider::OpenSsl,
+        Repair::Refuse,
+    )
+    .unwrap_err();
+    refused(err);
+    assert_eq!(snapshot(dir.path()), before);
+}

@@ -67,6 +67,8 @@ Swift Package Manager downloads the whole repository, so keep large files out.
 - The maintainer makes every release, with `release tag --push`. That also starts the
   private version check, and the tag publishes a GitHub release whose notes are that
   version's section of `CHANGELOG.md`. A tag without a section fails to publish.
+  `gh release list` doesn't show draft releases, so check one with
+  `gh release view vX.Y.Z` before saying it's missing.
 - **Every release adds an entry to [`security/affected.json`](../security/affected.json)**,
   saying which security problems it fixes, which is often none. If a release tag has no
   entry, this repository's CI fails, and the version check reports every run as incomplete.
