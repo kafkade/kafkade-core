@@ -2,7 +2,7 @@
 
 **Branch**: `004-crypt-keys` (no Git branch; agents don't branch) | **Date**: 2026-12-26 | **Spec**: [spec.md](spec.md)
 
-**Status**: Accepted, and implemented on 2026-12-26. Not released yet (spec D3).
+**Status**: Accepted, implemented on 2026-12-26, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable), with safe opening (spec D3).
 
 ## Summary
 
@@ -228,8 +228,8 @@ rule.
 | FR-021 | `recovery_unlock` vectors, C4 and C8 | Passed | `recovery_unlock` vectors: C4, K4, changed `mac`; `header_changes/C8-old-code`, 2026-12-26 |
 | FR-022 | `key_check` vectors | Passed | `key_check` vectors, and `changing_any_byte_is_refused` for the key check, 2026-12-26 |
 | FR-023 | Review: every in-scope row in [contracts/vectors.md](contracts/vectors.md) has a case | Passed | Rows K1 to K6, K9, K10, C1 to C4, C8 and C9 each have at least one case (`covers` field in `v0.json`), 2026-12-26 |
-| FR-024 | The Vectors CI job; `make.py --check`; the regenerated file equals the committed one | Passed locally | `make.py --check vectors/crypt/v0.json`: 147 of 147; regenerating gives identical bytes; the Vectors job is in `ci.yml` and in **CI Pass**'s `needs`. CI run pending the pull request, 2026-12-26 |
-| FR-025 | At the joint release with safe opening (D3): `npm run check:affected` and the changelog | Pending | At the joint release with safe opening (spec D3). Unreleased entries are in `CHANGELOG.md`, 2026-12-26 |
+| FR-024 | The Vectors CI job; `make.py --check`; the regenerated file equals the committed one | Passed | `make.py --check vectors/crypt/v0.json`: 147 of 147; regenerating gives identical bytes; pull request #18's Vectors job and **CI Pass** succeeded, 2026-12-27 |
+| FR-025 | At the joint release with safe opening (D3): `npm run check:affected` and the changelog | Passed | `v0.2.0`: `security/affected.json` entry, `npm run check:affected` passed, changelog section `[0.2.0]`; released as `v0.2.0` on 2026-12-27 (GitHub release, immutable) |
 | FR-026 | Review: nothing outside D1's scope in the crate | Passed | Review: no sealed records, age recovery, `KKEY`, device QR code or pointer in the crate, 2026-12-26 |
 | SC-001 | Both programs pass on the same file | Passed | Python 147 of 147, and `every_vector_agrees` plus the byte-for-byte unit tests in Rust, 2026-12-26 |
 | SC-002 | K2 to K4 vectors compare equal errors | Passed | K2, K3, K4 and changed-`mac` cases all expect `UnlockFailed` and pass, 2026-12-26 |
@@ -237,7 +237,7 @@ rule.
 | SC-004 | Typo test in `properties.rs` | Passed | `the_typo_check_catches_almost_every_real_mistake`: over 1,000,000 distinct mistakes, each tried once, fewer than 10 passed; passed 10 runs in a row after revision 18, 2026-12-27 |
 | SC-005 | Secrecy test in `properties.rs` | Passed | `nothing_secret_appears_in_errors_or_debug_text`, 2026-12-26 |
 | SC-006 | Web build and `scripts/check-crypt-deps.sh` | Passed | Web build and `scripts/check-crypt-deps.sh`, 2026-12-26 |
-| SC-007 | The pull request's CI run, with **CI Pass** | Pending | The pull request's CI run, with **CI Pass**, 2026-12-26 |
+| SC-007 | The pull request's CI run, with **CI Pass** | Passed | Pull request #18: the Rust, Vectors and Dependencies jobs ran and **CI Pass** succeeded, 2026-12-27 |
 | SC-008 | `cargo test -p kafkade-crypt --test lifecycle` | Passed | `a_protected_vault_lives_its_whole_life`, 2026-12-26 |
 
 ## Revisions

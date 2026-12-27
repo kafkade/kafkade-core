@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Implemented on 2026-12-27. Not released yet: it ships in `v0.2.0` (#22)
+**Status**: Implemented on 2026-12-27, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable)
 
 **Input**: User description: "#21: remove `adopt` from kafkade-store's migration runner, before the `v0.2.0` release
 (#22), so one breaking release carries it together with `kafkade-crypt` and safe opening."

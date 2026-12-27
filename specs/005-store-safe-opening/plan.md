@@ -2,8 +2,7 @@
 
 **Branch**: `005-store-safe-opening` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Implemented on 2026-12-27, with Revision 1. Not released yet (spec 004 D3); the pull request's CI run is
-pending.
+**Status**: Implemented on 2026-12-27, with Revision 1, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable).
 
 ## Summary
 
@@ -227,8 +226,8 @@ such as kento's or this crate's plain tests, from linking.
 | FR-018 | `--test refusals` L17, L18; `--test lifecycle` | Passed | `l17`, `l18`, `a_key_check_is_repaired_only_with_the_key_that_opens_the_library`, `lifecycle`, 2026-12-27 |
 | FR-019 | `--lib files::key_check_write` interrupted before and after the rename | Passed | `--lib files::tests::key_check_write`, stopped before and after the rename, 2026-12-27 |
 | FR-020 | Review: every row in the format's "Local library" table has a test named after it | Passed | Every row L1 to L18 in the format has a test named `l<N>_…` (T027), 2026-12-27 |
-| FR-021 | The Rust job runs `cargo test --locked` and `--features sqlcipher-tests`; **CI Pass** needs it | Passed locally | `.github/workflows/ci.yml` runs clippy and tests on both builds, under **CI Pass**; the pull request's run is pending, 2026-12-27 |
-| FR-022 | At the joint release: `npm run check:affected` and the changelog | Pending | At the joint release with `kafkade-crypt` (#22); the Unreleased entry is in `CHANGELOG.md`, 2026-12-27 |
+| FR-021 | The Rust job runs `cargo test --locked` and `--features sqlcipher-tests`; **CI Pass** needs it | Passed | Pull request #31: **CI Pass** succeeded, with clippy and tests on both builds, 2026-12-27 |
+| FR-022 | At the joint release: `npm run check:affected` and the changelog | Passed | `security/affected.json` entry for 0.2.0, `npm run check:affected` passed, changelog section `[0.2.0]`; released as `v0.2.0` on 2026-12-27 (GitHub release, immutable) |
 | SC-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals`: 19 passed, 2026-12-27 |
 | SC-002 | The same: every row hashes every file before and after | Passed | The same run: snapshots before and after in every non-opening case, 2026-12-27 |
 | SC-003 | Review: `create` and `repair_key_check` are the only writers of a database or `.kchk`; no deletion of either | Passed | Review: only `create` and `repair_key_check` write a database or `.kchk`; nothing deletes either, 2026-12-27 |
@@ -236,7 +235,7 @@ such as kento's or this crate's plain tests, from linking.
 | SC-005 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib create::interrupted` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib create::interrupted`: passed, 2026-12-27 |
 | SC-006 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test secrecy` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test secrecy`: 3 passed, 2026-12-27 |
 | SC-007 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test lifecycle` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test lifecycle`: `a_library_lives_its_whole_life` passed, 2026-12-27 |
-| SC-008 | The pull request's CI run, with **CI Pass**; the `v0.2.0` release | Pending | Every check passes locally (TV01); the pull request's CI run and the `v0.2.0` release are pending, 2026-12-27 |
+| SC-008 | The pull request's CI run, with **CI Pass**; the `v0.2.0` release | Passed | Pull request #31's **CI Pass** succeeded; released as `v0.2.0` on 2026-12-27 (GitHub release, immutable) |
 
 ## Revisions
 

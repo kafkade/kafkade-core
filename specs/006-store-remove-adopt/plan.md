@@ -2,7 +2,7 @@
 
 **Branch**: `006-store-remove-adopt` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Implemented on 2026-12-27. Not released yet: it ships in `v0.2.0` (#22).
+**Status**: Implemented on 2026-12-27, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable).
 
 ## Summary
 
@@ -116,12 +116,12 @@ No rule is broken, so nothing needs justifying.
 | FR-004 | `cargo test --locked -p kafkade-store`, plain and with `--features sqlcipher-tests`: every test not about `adopt` passes unchanged | Passed | Plain 37 and SQLCipher 38 runner tests passed; the only names missing from the baseline are the three `adopt_*` tests; the rest of `kafkade-store`'s tests pass, 2026-12-27 |
 | FR-005 | `git diff` of `tests/runner.rs`: only `adopt` tests and lines removed | Passed | The diff of `tests/runner.rs` removes the three `adopt_*` tests, `AdoptCase`, and only the `adopt` lines of three others; confirmed by the independent review, 2026-12-27 |
 | FR-006 | Review: the crate's docs, `CHANGELOG.md` and spec 003's notes | Passed | `CHANGELOG.md` Unreleased "Removed"; spec 003's `plan.md`, `contracts/runner.md` and `contracts/app-adoption.md` point here, 2026-12-27 |
-| FR-007 | At the `v0.2.0` release (#22) | Pending | At the `v0.2.0` release (#22), 2026-12-27 |
+| FR-007 | At the `v0.2.0` release (#22) | Passed | Changelog section `[0.2.0]`, "Removed"; released as `v0.2.0` on 2026-12-27 (GitHub release, immutable) |
 | SC-001 | The two searches above | Passed | Both searches found nothing in the source, 2026-12-27 |
 | SC-002 | The two test runs above | Passed | Both test runs passed, 2026-12-27 |
 | SC-003 | `an_unmarked_database_with_tables_is_refused` (its helper compares the file before and after) | Passed | `an_unmarked_database_with_tables_is_refused` passed; its helper compares the file before and after, 2026-12-27 |
 | SC-004 | The throwaway build of toku and fond in [quickstart.md](quickstart.md) | Passed | toku `eddce71` and fond `d88d448` in throwaway clones: `cargo check --workspace` passed with `kafkade-store` built from this checkout, 2026-12-27 |
-| SC-005 | The changelog; the pull request's CI run, with **CI Pass** | Pending | The changelog entry exists and every check passes locally; the pull request's CI run is pending, 2026-12-27 |
+| SC-005 | The changelog; the pull request's CI run, with **CI Pass** | Passed | Pull request #32: **CI Pass** succeeded, 2026-12-27 |
 
 ## Revisions
 
