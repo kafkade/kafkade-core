@@ -237,6 +237,8 @@ No rule is broken, so nothing needs justifying.
   now refused by the runner's normal checks, like any file that isn't the set's. The runner itself doesn't change in
   this revision. No app calls `adopt` once the carry-over is gone; removing it changes the interface apps use, so it
   needs its own spec.
+- **`adopt` removed on 2026-12-27** by [spec 006](../006-store-remove-adopt/spec.md), before `v0.2.0`, with
+  `NotAdoptable`. An unmarked database with tables is still refused with `UnmarkedNotEmpty`.
 
 ## Approval
 

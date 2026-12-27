@@ -22,6 +22,7 @@ impl MigrationSet {
     pub fn migrate(&self, conn: &mut rusqlite::Connection) -> Result<Progress, StoreError>;
     /// Applies missing steps up to and including `step`.
     pub fn migrate_to(&self, conn: &mut rusqlite::Connection, step: u32) -> Result<Progress, StoreError>;
+    /// Removed before `v0.2.0` by spec 006.
     /// For an unmarked database with tables: records that it is already at `step`.
     /// Used only to carry over a library made another way (D3). Inside the app's own
     /// transaction it joins it, so the app can drop its old history in the same transaction.
@@ -42,7 +43,7 @@ pub enum StoreError {
     Ahead { found: u32, known: u32 },
     UnmarkedNotEmpty,
     UnmarkedNumbered { found: u32 },
-    NotAdoptable { reason: &'static str },
+    NotAdoptable { reason: &'static str },   // removed before v0.2.0 by spec 006
     ReadOnly,
     StepFailed { set: &'static str, step: u32, name: &'static str, cause: rusqlite::Error },
     Database(rusqlite::Error),
@@ -55,6 +56,8 @@ pub enum StoreError {
 - `migrate` and `migrate_to` apply each step in its own immediate transaction, setting `user_version` in the same
   transaction. They read progress again after taking the lock.
 - `migrate_to` with a step below the database's progress returns `Ahead`. It never undoes a step.
+- (`adopt` and `NotAdoptable` were removed before `v0.2.0` by [spec 006](../../006-store-remove-adopt/spec.md). Every
+  rule and test below that names `adopt` is kept as the record, and no longer applies to it.)
 - `adopt` works only on an unmarked database with tables, and only to a step between 1 and the set's last. Otherwise it
   returns `NotAdoptable`, `AnotherSet` or `UnmarkedNumbered`.
 - **`adopt` works inside a transaction the caller already holds.** If the connection is inside the caller's
