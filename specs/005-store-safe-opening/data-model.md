@@ -20,14 +20,15 @@ The journal mode is the app's choice. A library is "present" when `<name>` exist
 
 ## What opening decides
 
-Inputs: whether `<name>` exists; its first 16 bytes; whether page 1 reads with the key; the key check's state; any
+Inputs: whether `<name>` exists; its first 16 bytes; whether `-journal` or `-wal` exists, which chooses the
+read-only mode (plan Revision 1); whether page 1 reads with the key; the key check's state; any
 "must write first" answer from SQLite.
 
 ```text
 SQLCipher missing, too old, wrong provider       -> UnsafeEngine        (before any file)
 <name> missing                                   -> NotFound
 <name> empty, or plain SQLite header             -> NotEncrypted
-SQLite must write before reading
+SQLite must write before reading (SQLITE_READONLY_ROLLBACK, _RECOVERY, _CANTINIT, or SQLITE_CANTOPEN with a -wal)
     repair allowed and key check Matches         -> repair, then continue as "opens" with repaired = true
     otherwise                                    -> NeedsRepair
 another connection holds it                      -> Busy

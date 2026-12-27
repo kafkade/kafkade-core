@@ -1,6 +1,7 @@
 # Shared code design
 
-Status: proposal, revised 2026-12-25. Nothing here is built.
+Status: proposal, revised 2026-12-25. Built so far: `kafkade-store`'s migration runner and safe
+opening, and `kafkade-crypt`'s Phase 1 keys. The rest is design.
 
 ## Why now
 
@@ -131,6 +132,9 @@ a C interface and the others use UniFFI.
   from a damaged file. It is a hint, not proof. If it is missing or doubtful, say
   so, and **never create, reset or replace a library because of it**.
 - If a journal must be repaired first, say so instead of repairing silently.
+
+Built as [spec 005](../specs/005-store-safe-opening/spec.md), not yet released. The key check's name
+and the cases that must be refused are in the [vault format](vault-format.md#local-library).
 
 ### Why include migrations
 

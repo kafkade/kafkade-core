@@ -7,10 +7,18 @@ The only agent-instruction file. `CLAUDE.md` just imports it.
 Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md),
 [docs/vault-format.md](docs/vault-format.md) and
 [docs/conventions.md](docs/conventions.md). Only `kafkade-store`'s migration runner, released
-in 0.1.0, and `kafkade-crypt`'s Phase 1 keys, not yet released, are built; everything else is
+in 0.1.0, and `kafkade-crypt`'s Phase 1 keys and `kafkade-store`'s safe opening, not yet released,
+are built; everything else is
 design, so never describe planned behaviour
 as working. Don't turn a recommendation
 into a decision; the maintainer decides.
+
+Work left by the previous session is the open `Session handoff:` issue, first in the
+roadmap issue. If `.local/HANDOFF.md` exists, read it too: it holds the handoff's private
+details.
+
+Put the answer itself, such as a command or a value, in your final message, and never
+point back to earlier output. When a command is documented, give that one first.
 
 ## Boundaries
 

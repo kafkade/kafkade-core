@@ -4,13 +4,13 @@
 
 **Created**: 2026-12-27
 
-**Status**: Accepted
+**Status**: Implemented on 2026-12-27. Not released yet: it ships with `kafkade-crypt` as `v0.2.0`
 
 **Input**: User description: "Start #19: run /speckit-specify for kafkade-store's safe opening of an
 encrypted library (design.md "Safe opening", vault-format.md "Local library"), to be released with
 kafkade-crypt as v0.2.0 (spec 004 D3)."
 
-Nothing here is built. A requirement that rests on a decision names it, such as (D1). The
+Built on 2026-12-27; see the [plan](plan.md#verification). A requirement that rests on a decision names it, such as (D1). The
 [vault format](../../docs/vault-format.md#local-library) is the contract, and the
 [design](../../docs/design.md#safe-opening) has the rules for opening: this spec links to them and
 doesn't restate them. Where they disagree, they win and this spec is wrong. Two things this spec

@@ -1,7 +1,38 @@
-//! Shared storage for the kafkade apps.
+//! Shared storage for the kafkade apps: safe opening of an encrypted library, and a runner for
+//! an app's migrations.
 //!
-//! For now this is one piece: a runner that applies an app's numbered SQL migrations to a
-//! database the app has already opened and unlocked. Each step runs as one all-or-nothing
+//! # Opening
+//!
+//! A library is a SQLCipher 4 database with a raw 32-byte key, and a key check beside it named
+//! after the database with `.kchk` added
+//! ([vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md#local-library)).
+//! [`create`] makes one; [`open`] opens one and never creates anything. Both refuse, before
+//! touching any file, unless the linked SQLite is SQLCipher, at least 4.21.0, and using the
+//! crypto provider the app names. `open` checks read-only first, gives SQLCipher the key through
+//! its key call rather than SQL text, reads page 1, and compares the key check; only then does it
+//! open for writing. Every result other than [`Opened`] leaves the files as they were, and no
+//! result creates, resets or replaces a library.
+//!
+//! An app that encrypts turns on this crate's `sqlcipher` feature together with its own
+//! `rusqlite` SQLCipher feature. Without it, `create` and `open` always refuse.
+//!
+//! ```no_run
+//! use kafkade_crypt::{AppId, DatabaseKey};
+//! use kafkade_store::{OpenError, Provider, Repair};
+//!
+//! # fn run(key: &DatabaseKey) -> Result<(), OpenError> {
+//! let app = AppId::new("example-app").expect("a valid id");
+//! let path = std::path::Path::new("library.db");
+//! let opened = kafkade_store::open(path, key, &app, Provider::CommonCrypto, Repair::Refuse)?;
+//! let mut library = opened.library;
+//! # let _ = &mut library;
+//! # Ok(()) }
+//! ```
+//!
+//! # Migrations
+//!
+//! A runner applies an app's numbered SQL migrations to a database the app has already opened
+//! and unlocked, such as a [`Library`]. Each step runs as one all-or-nothing
 //! transaction. Progress lives in the database's own header: `user_version` holds the last step
 //! applied, and `application_id` marks which migration set the file belongs to, so no extra
 //! table is added.
@@ -40,6 +71,9 @@ mod outcome;
 mod runner;
 mod set;
 
+pub use create::create;
 pub use error::StoreError;
+pub use open::open;
+pub use outcome::{KeyCheckState, Library, OpenError, Opened, Provider, Repair, UnsafeEngine};
 pub use runner::Progress;
 pub use set::{Migration, MigrationSet};

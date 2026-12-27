@@ -71,7 +71,7 @@ or content (FR-005). Each variant maps to refusal rows in [refusal-rows.md](refu
 | `ProbablyWrongKey` | Doesn't open, and the key check doesn't match | L7 |
 | `ProbablyDamaged` | Doesn't open, though the key check matches. Keep the library | L8 |
 | `WrongKeyOrDamaged` | Doesn't open, and the key check is missing, unreadable or newer | L9 |
-| `NeedsRepair` | A journal must be repaired first. Unchanged | L12, L14 |
+| `NeedsRepair` | A rollback journal must be rolled back, or a log's index rebuilt, before reading. Unchanged | L12, L14 |
 | `Busy` | Another connection holds the library | L15 |
 | `AlreadyExists` | `create` found the database, a journal file or a key check | L16 |
 | `KeyCheckNewer` | `repair_key_check` refused: the key check is a newer version | L17 |

@@ -2,7 +2,8 @@
 
 **Branch**: `005-store-safe-opening` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Accepted. P1 to P3 decided.
+**Status**: Implemented on 2026-12-27, with Revision 1. Not released yet (spec 004 D3); the pull request's CI run is
+pending.
 
 ## Summary
 
@@ -206,38 +207,66 @@ such as kento's or this crate's plain tests, from linking.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `--test refusals`: L4 leaves the folder as it was; review: no `SQLITE_OPEN_CREATE` outside `create.rs` | Pending | |
-| FR-002 | `--test refusals` L1 to L3; `--test plain_build` | Pending | |
-| FR-003 | Review of `key.rs`: the key reaches `sqlite3_key_v2` only, in wiping memory; search for `PRAGMA key` in `crates/kafkade-store/src` finds nothing | Pending | |
-| FR-004 | Review: no setting changes SQLCipher's defaults; `--test refusals` L5, L6 | Pending | |
-| FR-005 | `--test secrecy` | Pending | |
-| FR-006 | `--test refusals` (hashes before and after for every row except L13); review: no `remove_file` on the database, a journal or `.kchk` | Pending | |
-| FR-007 | Search of `crates/kafkade-store` for the eight app names; review of the interface against [contracts/store.md](contracts/store.md) | Pending | |
-| FR-008 | `--test refusals` L16, once for each of the five files | Pending | |
-| FR-009 | `--test lifecycle`: a new library's key check matches | Pending | |
-| FR-010 | `--lib create::interrupted` | Pending | |
-| FR-011 | `--test refusals` L7 to L9, L12, L15 compare hashes and leftover files | Pending | |
-| FR-012 | `--test refusals` L4, L7 to L11 | Pending | |
-| FR-013 | Review of `open.rs`: the writable connection is made only after the read-only check returns "opens" | Pending | |
-| FR-014 | `--test refusals` L5, L6 | Pending | |
-| FR-015 | `--test refusals` L15 | Pending | |
-| FR-016 | `--test refusals` L12, with a rollback journal and, if it can be made, a write-ahead log | Pending | |
-| FR-017 | `--test refusals` L13, L14 | Pending | |
-| FR-018 | `--test refusals` L17, L18; `--test lifecycle` | Pending | |
-| FR-019 | `--lib files::key_check_write` interrupted before and after the rename | Pending | |
-| FR-020 | Review: every row in the format's "Local library" table has a test named after it | Pending | |
-| FR-021 | The Rust job runs `cargo test --locked` and `--features sqlcipher-tests`; **CI Pass** needs it | Pending | |
-| FR-022 | At the joint release: `npm run check:affected` and the changelog | Pending | |
-| SC-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals` | Pending | |
-| SC-002 | The same: every row hashes every file before and after | Pending | |
-| SC-003 | Review: `create` and `repair_key_check` are the only writers of a database or `.kchk`; no deletion of either | Pending | |
-| SC-004 | `cargo test --locked -p kafkade-store --test plain_build` | Pending | |
-| SC-005 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib create::interrupted` | Pending | |
-| SC-006 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test secrecy` | Pending | |
-| SC-007 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test lifecycle` | Pending | |
-| SC-008 | The pull request's CI run, with **CI Pass**; the `v0.2.0` release | Pending | |
+| FR-001 | `--test refusals`: L4 leaves the folder as it was; review: no `SQLITE_OPEN_CREATE` outside `create.rs` | Passed | `l4_no_database_is_not_found_and_nothing_is_created`; review: `SQLITE_OPEN_CREATE` only in `create.rs`, 2026-12-27 |
+| FR-002 | `--test refusals` L1 to L3; `--test plain_build` | Passed | `l3_another_provider_is_refused_before_any_file_is_touched`, `plain_build.rs` (L1), `engine::tests::l2_…`; the checks run on an in-memory connection, 2026-12-27 |
+| FR-003 | Review of `key.rs`: the key reaches `sqlite3_key_v2` only, in wiping memory; search for `PRAGMA key` in `crates/kafkade-store/src` finds nothing | Passed | Review: `key.rs` passes the raw-key text, built in `Zeroizing` memory, to `sqlite3_key_v2`; no `PRAGMA key` in `crates/kafkade-store/src`, 2026-12-27 |
+| FR-004 | Review: no setting changes SQLCipher's defaults; `--test refusals` L5, L6 | Passed | Review: no setting changes SQLCipher's defaults; `l5_…`, `l6_…` refuse empty and unencrypted files, 2026-12-27 |
+| FR-005 | `--test secrecy` | Passed | `--test secrecy`: 3 tests, including two that prove the check catches a leak, 2026-12-27 |
+| FR-006 | `--test refusals` (hashes before and after for every row except L13); review: no `remove_file` on the database, a journal or `.kchk` | Passed | Every refusal test compares snapshots; review: `remove_file` only on `.creating-*` and `.kchk.tmp-*` names, 2026-12-27 |
+| FR-007 | Search of `crates/kafkade-store` for the eight app names; review of the interface against [contracts/store.md](contracts/store.md) | Passed | No app names in `crates/kafkade-store` (case-insensitive search); interface as in contracts/store.md, with `Library` defined in `outcome.rs`, 2026-12-27 |
+| FR-008 | `--test refusals` L16, once for each of the five files | Passed | `l16_creating_where_anything_of_a_library_exists_is_refused`, for each of the five files, 2026-12-27 |
+| FR-009 | `--test lifecycle`: a new library's key check matches | Passed | `a_new_library_is_encrypted_empty_and_matches_its_key_check`; `lifecycle`, 2026-12-27 |
+| FR-010 | `--lib create::interrupted` | Passed | `--lib create::interrupted`, stopped after each of five steps, 2026-12-27 |
+| FR-011 | `--test refusals` L7 to L9, L12, L15 compare hashes and leftover files | Passed | `refusals`: every non-opening row compares hashes and leftover files; `readonly_probe` pins the read-only modes (plan Revision 1), 2026-12-27 |
+| FR-012 | `--test refusals` L4, L7 to L11 | Passed | `l4`, `l7` to `l11`, 2026-12-27 |
+| FR-013 | Review of `open.rs`: the writable connection is made only after the read-only check returns "opens" | Passed | Review of `open.rs`: `open_writable` runs only after `read_only_check` returns, 2026-12-27 |
+| FR-014 | `--test refusals` L5, L6 | Passed | `l5`, `l6`, 2026-12-27 |
+| FR-015 | `--test refusals` L15 | Passed | `l15`, in both journal modes, 2026-12-27 |
+| FR-016 | `--test refusals` L12, with a rollback journal and, if it can be made, a write-ahead log | Passed | `l12`, with a hot rollback journal and a log without its index, 2026-12-27 |
+| FR-017 | `--test refusals` L13, L14 | Passed | `l13`, `l14`, 2026-12-27 |
+| FR-018 | `--test refusals` L17, L18; `--test lifecycle` | Passed | `l17`, `l18`, `a_key_check_is_repaired_only_with_the_key_that_opens_the_library`, `lifecycle`, 2026-12-27 |
+| FR-019 | `--lib files::key_check_write` interrupted before and after the rename | Passed | `--lib files::tests::key_check_write`, stopped before and after the rename, 2026-12-27 |
+| FR-020 | Review: every row in the format's "Local library" table has a test named after it | Passed | Every row L1 to L18 in the format has a test named `l<N>_…` (T027), 2026-12-27 |
+| FR-021 | The Rust job runs `cargo test --locked` and `--features sqlcipher-tests`; **CI Pass** needs it | Passed locally | `.github/workflows/ci.yml` runs clippy and tests on both builds, under **CI Pass**; the pull request's run is pending, 2026-12-27 |
+| FR-022 | At the joint release: `npm run check:affected` and the changelog | Pending | At the joint release with `kafkade-crypt` (#22); the Unreleased entry is in `CHANGELOG.md`, 2026-12-27 |
+| SC-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals`: 19 passed, 2026-12-27 |
+| SC-002 | The same: every row hashes every file before and after | Passed | The same run: snapshots before and after in every non-opening case, 2026-12-27 |
+| SC-003 | Review: `create` and `repair_key_check` are the only writers of a database or `.kchk`; no deletion of either | Passed | Review: only `create` and `repair_key_check` write a database or `.kchk`; nothing deletes either, 2026-12-27 |
+| SC-004 | `cargo test --locked -p kafkade-store --test plain_build` | Passed | `cargo test --locked -p kafkade-store --test plain_build`: 2 passed, folder left empty, 2026-12-27 |
+| SC-005 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib create::interrupted` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib create::interrupted`: passed, 2026-12-27 |
+| SC-006 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test secrecy` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test secrecy`: 3 passed, 2026-12-27 |
+| SC-007 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test lifecycle` | Passed | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test lifecycle`: `a_library_lives_its_whole_life` passed, 2026-12-27 |
+| SC-008 | The pull request's CI run, with **CI Pass**; the `v0.2.0` release | Pending | Every check passes locally (TV01); the pull request's CI run and the `v0.2.0` release are pending, 2026-12-27 |
 
 ## Revisions
+
+### Revision 1: how the read-only check reads (2026-12-27, from T006)
+
+**Status**: Accepted by the maintainer on 2026-12-27 ("accept revision and continue"). Research R3, the data model
+and the contract are updated to match.
+
+T006 found that research R3's read-only check can't check a write-ahead-log library that was closed cleanly, the
+most common case, without leaving files behind ([research R3](research.md#r3-checking-read-only-without-changing-any-file),
+"Verified"). The proposal chooses the read-only mode from the files that are there, before opening:
+
+| Files beside the database | How the check reads | Why |
+| --- | --- | --- |
+| No `-journal` and no `-wal` | `immutable=1`: no locks, no journal, no side files | Nothing can be pending, so the database file alone is the whole library. Verified: opens with nothing changed, and a wrong key gives `SQLITE_NOTADB` |
+| A `-journal` | Plain read-only | A hot journal gives `SQLITE_READONLY_ROLLBACK` (needs repair) with nothing changed; a journal that isn't hot reads normally |
+| A `-wal` | Read-only with `readonly_shm=1` | A usable index reads the log's frames with nothing changed; without one, `SQLITE_CANTOPEN` (needs repair) with nothing changed |
+
+- **What it costs**: `immutable=1` ignores locks. If another app process starts writing between the check of the
+  files and the read of page 1, that one open could report "doesn't open" for a library that is fine, or read page 1
+  as it was. It never changes a file, and the writable open that follows takes locks normally, so a busy library is
+  still reported as busy there. Another process writing at that moment means the app runs twice, as with an
+  extension.
+- **What changes in the documents**: research R3's decision, the data model's "What opening decides" (`SQLITE_CANTOPEN`
+  in the `-wal` case means "needs repair"), and the contract's note on `NeedsRepair`. No change to the spec, the
+  format, the refusal rows or the tasks.
+- **Alternatives**: removing the side files a plain read-only open leaves behind (they include a 32 KiB `-shm` that
+  another connection may be using, so it can't be done safely); skipping the read-only check for write-ahead-log
+  libraries (against the design's "check read-only first"); asking apps to use rollback journals (takes the journal
+  mode away from the app).
 
 ## Approval
 
@@ -245,3 +274,4 @@ such as kento's or this crate's plain tests, from linking.
 | --- | --- | --- |
 | 2026-12-27 | Decisions | P1 to P3 decided by the maintainer, each as recommended, as recorded above |
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation isn't authorized by this |
+| 2026-12-27 | Revision 1 | Accepted by the maintainer: the read-only check chooses its mode from the files present |

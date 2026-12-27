@@ -112,7 +112,9 @@ pub fn plain_database(db: &Path) {
         .expect("make a table");
 }
 
+// Not every test file uses the builders.
 #[cfg(feature = "sqlcipher-tests")]
+#[allow(unused_imports)]
 pub use sqlcipher::*;
 
 #[cfg(feature = "sqlcipher-tests")]
@@ -143,7 +145,9 @@ mod sqlcipher {
             Journal::WriteAhead => "WAL",
         };
         let set: String = conn
-            .query_row(&format!("PRAGMA journal_mode = {mode}"), [], |row| row.get(0))
+            .query_row(&format!("PRAGMA journal_mode = {mode}"), [], |row| {
+                row.get(0)
+            })
             .expect("set the journal mode");
         assert_eq!(set.to_ascii_uppercase(), mode);
         conn.execute_batch(
@@ -191,6 +195,19 @@ mod sqlcipher {
         fs::copy(&source, db).expect("copy the database");
         fs::copy(&journal, beside(db, "-journal")).expect("copy the journal");
         conn.execute_batch("ROLLBACK;").expect("roll back");
+    }
+
+    /// Makes a write-ahead-log library at `db` whose last note is only in the log, without the log's index, as if
+    /// the app stopped before closing.
+    pub fn library_with_log_to_recover(db: &Path, key: &DatabaseKey) {
+        let work = TempDir::new();
+        library(&work.db(), key, Journal::WriteAhead);
+        let writer = keyed(&work.db(), key);
+        writer
+            .execute_batch("PRAGMA wal_autocheckpoint = 0; INSERT INTO note (body) VALUES ('only in the log');")
+            .expect("write to the log");
+        fs::copy(work.db(), db).expect("copy the database");
+        fs::copy(beside(&work.db(), "-wal"), beside(db, "-wal")).expect("copy the log");
     }
 
     /// Holds the library with an exclusive lock until dropped.

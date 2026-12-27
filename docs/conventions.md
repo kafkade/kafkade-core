@@ -67,6 +67,8 @@ Swift Package Manager downloads the whole repository, so keep large files out.
 - The maintainer makes every release, with `release tag --push`. That also starts the
   private version check, and the tag publishes a GitHub release whose notes are that
   version's section of `CHANGELOG.md`. A tag without a section fails to publish.
+  `gh release list` doesn't show draft releases, so check one with
+  `gh release view vX.Y.Z` before saying it's missing.
 - **Every release adds an entry to [`security/affected.json`](../security/affected.json)**,
   saying which security problems it fixes, which is often none. If a release tag has no
   entry, this repository's CI fails, and the version check reports every run as incomplete.
@@ -89,6 +91,15 @@ packages:
   KafkadeKit:
     url: https://github.com/kafkade/kafkade-core
     exactVersion: 0.1.0
+```
+
+An app that encrypts its library also turns on `kafkade-store`'s `sqlcipher` feature, next to its
+own `rusqlite` SQLCipher build, and names the matching provider when it opens:
+
+```toml
+[dependencies]
+kafkade-store = { workspace = true, features = ["sqlcipher"] }
+rusqlite = { workspace = true, features = ["bundled-sqlcipher"] }
 ```
 
 Rules:

@@ -1,0 +1,352 @@
+#![cfg(feature = "sqlcipher-tests")]
+//! One test for each row of the vault format's "Local library" refusal rows. Each builds its case from made-up data,
+//! checks the exact result, and compares every file before and after unless the row changes files.
+//!
+//! - L1 is tested in `plain_build.rs`: it needs a build without SQLCipher.
+//! - L2 is tested by `engine.rs`'s unit tests: this build's SQLCipher is the minimum, and an older one can't be linked.
+
+mod common;
+use common::*;
+use kafkade_crypt::{AppId, DatabaseKey};
+use kafkade_store::{KeyCheckState, OpenError, Opened, Provider, Repair, UnsafeEngine};
+use std::fs;
+use std::path::Path;
+
+/// The provider this repository's SQLCipher test build uses.
+const PROVIDER: Provider = Provider::OpenSsl;
+
+fn open(db: &Path, key: &DatabaseKey) -> Result<Opened, OpenError> {
+    kafkade_store::open(db, key, &app(), PROVIDER, Repair::Refuse)
+}
+
+fn open_as(db: &Path, key: &DatabaseKey, app: &AppId, repair: Repair) -> Result<Opened, OpenError> {
+    kafkade_store::open(db, key, app, PROVIDER, repair)
+}
+
+/// Opening fails with `expected`, and no file in the folder changed.
+fn refused_unchanged(
+    dir: &TempDir,
+    expected: OpenError,
+    attempt: impl FnOnce() -> Result<Opened, OpenError>,
+) {
+    let before = snapshot(dir.path());
+    let err = attempt().expect_err("must not open");
+    assert_eq!(err, expected);
+    assert_eq!(snapshot(dir.path()), before, "files changed");
+}
+
+/// Writes a key check whose version byte is newer than this build knows.
+fn newer_key_check(db: &Path) {
+    let path = beside(db, ".kchk");
+    let mut bytes = fs::read(&path).expect("a key check");
+    bytes[4] = 1;
+    fs::write(&path, bytes).expect("write the key check");
+}
+
+#[test]
+fn the_right_key_and_a_matching_key_check_open_a_writable_library() {
+    for journal in [Journal::Rollback, Journal::WriteAhead] {
+        let dir = TempDir::new();
+        library_with_check(&dir.db(), &key(1), &app(), journal);
+        let opened = open(&dir.db(), &key(1)).expect("opens");
+        assert_eq!(opened.key_check, KeyCheckState::Matches);
+        assert!(!opened.repaired);
+        let notes: i64 = opened
+            .library
+            .query_row("SELECT count(*) FROM note", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(notes, 10);
+        opened
+            .library
+            .execute("INSERT INTO note (body) VALUES ('written')", [])
+            .expect("writable");
+        drop(opened);
+        assert_eq!(common::notes(&dir.db(), &key(1)), 11);
+    }
+}
+
+#[test]
+fn l3_another_provider_is_refused_before_any_file_is_touched() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::WriteAhead);
+    for other in [Provider::CommonCrypto, Provider::LibTomCrypt] {
+        refused_unchanged(
+            &dir,
+            OpenError::UnsafeEngine(UnsafeEngine::WrongProvider),
+            || kafkade_store::open(&dir.db(), &key(1), &app(), other, Repair::Refuse),
+        );
+    }
+    let empty = TempDir::new();
+    let err =
+        kafkade_store::create(&empty.db(), &key(1), &app(), Provider::CommonCrypto).unwrap_err();
+    assert_eq!(err, OpenError::UnsafeEngine(UnsafeEngine::WrongProvider));
+    assert!(snapshot(empty.path()).names().is_empty());
+}
+
+#[test]
+fn l4_no_database_is_not_found_and_nothing_is_created() {
+    let dir = TempDir::new();
+    refused_unchanged(&dir, OpenError::NotFound, || open(&dir.db(), &key(1)));
+    write_key_check(&dir.db(), &key(1), &app());
+    refused_unchanged(&dir, OpenError::NotFound, || open(&dir.db(), &key(1)));
+    fs::write(beside(&dir.db(), "-journal"), b"made-up journal").unwrap();
+    refused_unchanged(&dir, OpenError::NotFound, || open(&dir.db(), &key(1)));
+    assert!(!dir.db().exists());
+}
+
+#[test]
+fn l5_an_empty_file_is_not_an_encrypted_library() {
+    let dir = TempDir::new();
+    fs::write(dir.db(), b"").unwrap();
+    write_key_check(&dir.db(), &key(1), &app());
+    refused_unchanged(&dir, OpenError::NotEncrypted, || open(&dir.db(), &key(1)));
+}
+
+#[test]
+fn l6_an_unencrypted_database_is_not_an_encrypted_library() {
+    let dir = TempDir::new();
+    plain_database(&dir.db());
+    refused_unchanged(&dir, OpenError::NotEncrypted, || open(&dir.db(), &key(1)));
+}
+
+#[test]
+fn l7_a_wrong_key_with_a_key_check_that_doesnt_match_is_probably_the_wrong_key() {
+    for journal in [Journal::Rollback, Journal::WriteAhead] {
+        let dir = TempDir::new();
+        library_with_check(&dir.db(), &key(1), &app(), journal);
+        refused_unchanged(&dir, OpenError::ProbablyWrongKey, || {
+            open(&dir.db(), &key(2))
+        });
+    }
+}
+
+#[test]
+fn l8_a_changed_page_one_with_a_matching_key_check_is_probably_damaged() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::Rollback);
+    flip_bit(&dir.db(), 1000);
+    refused_unchanged(&dir, OpenError::ProbablyDamaged, || {
+        open(&dir.db(), &key(1))
+    });
+}
+
+#[test]
+fn l9_a_database_that_doesnt_open_without_a_usable_key_check_is_unknown() {
+    let missing = TempDir::new();
+    library(&missing.db(), &key(1), Journal::WriteAhead);
+    refused_unchanged(&missing, OpenError::WrongKeyOrDamaged, || {
+        open(&missing.db(), &key(2))
+    });
+
+    let unreadable = TempDir::new();
+    library(&unreadable.db(), &key(1), Journal::Rollback);
+    fs::write(beside(&unreadable.db(), ".kchk"), b"not a key check").unwrap();
+    refused_unchanged(&unreadable, OpenError::WrongKeyOrDamaged, || {
+        open(&unreadable.db(), &key(2))
+    });
+
+    let newer = TempDir::new();
+    library_with_check(&newer.db(), &key(1), &app(), Journal::Rollback);
+    newer_key_check(&newer.db());
+    refused_unchanged(&newer, OpenError::WrongKeyOrDamaged, || {
+        open(&newer.db(), &key(2))
+    });
+}
+
+#[test]
+fn l10_a_database_that_opens_with_a_doubtful_key_check_opens_and_says_so() {
+    let missing = TempDir::new();
+    library(&missing.db(), &key(1), Journal::WriteAhead);
+    let opened = open(&missing.db(), &key(1)).expect("opens");
+    assert_eq!(opened.key_check, KeyCheckState::NeedsRepair);
+    drop(opened);
+    assert!(
+        !beside(&missing.db(), ".kchk").exists(),
+        "opening never writes a key check"
+    );
+
+    let unreadable = TempDir::new();
+    library(&unreadable.db(), &key(1), Journal::Rollback);
+    fs::write(beside(&unreadable.db(), ".kchk"), b"not a key check").unwrap();
+    assert_eq!(
+        open(&unreadable.db(), &key(1)).expect("opens").key_check,
+        KeyCheckState::NeedsRepair
+    );
+
+    let other_app = TempDir::new();
+    library_with_check(
+        &other_app.db(),
+        &key(1),
+        &common::other_app(),
+        Journal::Rollback,
+    );
+    assert_eq!(
+        open(&other_app.db(), &key(1)).expect("opens").key_check,
+        KeyCheckState::NeedsRepair
+    );
+}
+
+#[test]
+fn l11_a_database_that_opens_with_a_newer_key_check_leaves_it_alone() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::Rollback);
+    newer_key_check(&dir.db());
+    let check = fs::read(beside(&dir.db(), ".kchk")).unwrap();
+    let opened = open(&dir.db(), &key(1)).expect("opens");
+    assert_eq!(opened.key_check, KeyCheckState::Unsupported);
+    drop(opened);
+    assert_eq!(fs::read(beside(&dir.db(), ".kchk")).unwrap(), check);
+}
+
+#[test]
+fn l15_a_library_another_connection_holds_is_busy() {
+    for journal in [Journal::Rollback, Journal::WriteAhead] {
+        let dir = TempDir::new();
+        library_with_check(&dir.db(), &key(1), &app(), journal);
+        let holder = hold(&dir.db(), &key(1));
+        refused_unchanged(&dir, OpenError::Busy, || open(&dir.db(), &key(1)));
+        drop(holder);
+        assert!(open(&dir.db(), &key(1)).is_ok());
+    }
+}
+
+#[test]
+fn the_key_check_is_for_this_app_only() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::Rollback);
+    let opened = open_as(&dir.db(), &key(1), &common::other_app(), Repair::Refuse).expect("opens");
+    assert_eq!(opened.key_check, KeyCheckState::NeedsRepair);
+}
+
+#[test]
+fn l16_creating_where_anything_of_a_library_exists_is_refused() {
+    for suffix in ["", "-journal", "-wal", "-shm", ".kchk"] {
+        let dir = TempDir::new();
+        fs::write(beside(&dir.db(), suffix), b"made-up").unwrap();
+        let before = snapshot(dir.path());
+        let err = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER).unwrap_err();
+        assert_eq!(err, OpenError::AlreadyExists, "with {suffix:?}");
+        assert_eq!(
+            snapshot(dir.path()),
+            before,
+            "files changed with {suffix:?}"
+        );
+    }
+}
+
+/// The two kinds of journal that must be repaired, and the number of notes SQLite's recovery leaves in each: a
+/// half-written transaction is undone, and a committed one in the log is kept.
+/// Builds a library whose journal must be repaired.
+type MakeJournal = fn(&Path, &DatabaseKey);
+
+fn journals_to_repair() -> [(&'static str, MakeJournal, i64); 2] {
+    [
+        ("hot rollback journal", library_with_hot_journal, 10),
+        ("log without its index", library_with_log_to_recover, 11),
+    ]
+}
+
+#[test]
+fn l12_a_journal_that_must_be_repaired_is_reported_and_left_alone() {
+    for (what, make, _) in journals_to_repair() {
+        let dir = TempDir::new();
+        make(&dir.db(), &key(1));
+        write_key_check(&dir.db(), &key(1), &app());
+        let before = snapshot(dir.path());
+        assert_eq!(
+            open(&dir.db(), &key(1)).unwrap_err(),
+            OpenError::NeedsRepair,
+            "{what}"
+        );
+        assert_eq!(snapshot(dir.path()), before, "{what}: files changed");
+    }
+}
+
+#[test]
+fn l13_a_journal_is_repaired_when_allowed_and_the_key_check_matches() {
+    for (what, make, notes) in journals_to_repair() {
+        let dir = TempDir::new();
+        make(&dir.db(), &key(1));
+        write_key_check(&dir.db(), &key(1), &app());
+        let opened =
+            open_as(&dir.db(), &key(1), &app(), Repair::AllowIfKeyCheckMatches).expect(what);
+        assert!(opened.repaired, "{what}");
+        assert_eq!(opened.key_check, KeyCheckState::Matches, "{what}");
+        let found: i64 = opened
+            .library
+            .query_row("SELECT count(*) FROM note", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(found, notes, "{what}");
+    }
+}
+
+#[test]
+fn l14_a_journal_isnt_repaired_unless_the_key_check_matches() {
+    for (_, make, _) in journals_to_repair() {
+        let missing = TempDir::new();
+        make(&missing.db(), &key(1));
+        refused_unchanged(&missing, OpenError::NeedsRepair, || {
+            open_as(
+                &missing.db(),
+                &key(1),
+                &app(),
+                Repair::AllowIfKeyCheckMatches,
+            )
+        });
+
+        let other = TempDir::new();
+        make(&other.db(), &key(1));
+        write_key_check(&other.db(), &key(2), &app());
+        refused_unchanged(&other, OpenError::NeedsRepair, || {
+            open_as(&other.db(), &key(1), &app(), Repair::AllowIfKeyCheckMatches)
+        });
+    }
+}
+
+#[test]
+fn l17_a_newer_key_check_is_never_repaired() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::Rollback);
+    newer_key_check(&dir.db());
+    let opened = open(&dir.db(), &key(1)).expect("opens");
+    let before = snapshot(dir.path());
+    assert_eq!(
+        opened
+            .library
+            .repair_key_check(&key(1), &app())
+            .unwrap_err(),
+        OpenError::KeyCheckNewer
+    );
+    assert_eq!(snapshot(dir.path()), before);
+}
+
+#[test]
+fn l18_a_key_check_that_matches_isnt_repaired() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::Rollback);
+    let opened = open(&dir.db(), &key(1)).expect("opens");
+    let before = snapshot(dir.path());
+    assert_eq!(
+        opened
+            .library
+            .repair_key_check(&key(1), &app())
+            .unwrap_err(),
+        OpenError::KeyCheckFine
+    );
+    assert_eq!(snapshot(dir.path()), before);
+}
+
+#[test]
+fn a_key_check_is_repaired_only_with_the_key_that_opens_the_library() {
+    let dir = TempDir::new();
+    library(&dir.db(), &key(1), Journal::Rollback);
+    let opened = open(&dir.db(), &key(1)).expect("opens");
+    assert_eq!(
+        opened
+            .library
+            .repair_key_check(&key(2), &app())
+            .unwrap_err(),
+        OpenError::ProbablyWrongKey
+    );
+    assert!(!beside(&dir.db(), ".kchk").exists());
+}
