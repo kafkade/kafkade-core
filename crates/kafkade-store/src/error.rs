@@ -13,12 +13,10 @@ pub enum StoreError {
     AnotherSet,
     /// The database is further along than this app knows, or than the requested step.
     Ahead { found: u32, known: u32 },
-    /// The database has schema objects but no set's mark. The app may carry it over with `adopt`.
+    /// The database has schema objects but no set's mark.
     UnmarkedNotEmpty,
     /// The database has a version number but no set's mark: something else set it.
     UnmarkedNumbered { found: u32 },
-    /// `adopt` can't apply to this database or step.
-    NotAdoptable { reason: &'static str },
     /// The connection can't write.
     ReadOnly,
     /// A step failed. The database is as it was after the step before.
@@ -47,7 +45,6 @@ impl fmt::Display for StoreError {
                 f,
                 "the database is numbered {found} but belongs to no migration set"
             ),
-            Self::NotAdoptable { reason } => write!(f, "can't adopt the database: {reason}"),
             Self::ReadOnly => f.write_str("the database connection is read-only"),
             Self::StepFailed {
                 set, step, name, ..

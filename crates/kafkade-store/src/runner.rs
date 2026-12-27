@@ -37,7 +37,6 @@ struct Header {
     mark: u32,
     version: u32,
     has_objects: bool,
-    has_tables: bool,
 }
 
 impl MigrationSet {
@@ -73,38 +72,6 @@ impl MigrationSet {
         with_lock_wait(conn, |conn| {
             refuse_unsafe_connection(conn)?;
             self.apply_up_to(conn, step)
-        })
-    }
-
-    /// Records that an unmarked database with tables is already at `step`, without running any
-    /// step. Only for carrying over a database made another way.
-    ///
-    /// Works inside a transaction the caller already holds: it marks the file in a savepoint and
-    /// never commits or rolls back the caller's transaction, so the caller can change other things,
-    /// such as dropping an old history table, in the same transaction. Begin it with
-    /// `BEGIN IMMEDIATE`. With no transaction open, `adopt` uses its own.
-    pub fn adopt(&self, conn: &mut Connection, step: u32) -> Result<Progress, StoreError> {
-        self.check()?;
-        if step == 0 || step > self.last() {
-            return Err(StoreError::NotAdoptable {
-                reason: "the step is outside the set",
-            });
-        }
-        with_lock_wait(conn, |conn| {
-            refuse_unsafe_connection(conn)?;
-            if conn.is_autocommit() {
-                let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-                self.mark_adopted(&tx, step)?;
-                tx.commit()?;
-            } else {
-                let savepoint = conn.savepoint()?;
-                self.mark_adopted(&savepoint, step)?;
-                savepoint.commit()?;
-            }
-            Ok(Progress::At {
-                step,
-                last: self.last(),
-            })
         })
     }
 
@@ -169,28 +136,6 @@ impl MigrationSet {
             }
         }
     }
-
-    fn mark_adopted(&self, conn: &Connection, step: u32) -> Result<(), StoreError> {
-        let header = read_header(conn)?;
-        match (header.mark, header.version) {
-            (0, 0) if !header.has_objects => Err(StoreError::NotAdoptable {
-                reason: "the database is empty",
-            }),
-            (0, 0) if !header.has_tables => Err(StoreError::NotAdoptable {
-                reason: "the database has no tables",
-            }),
-            (0, 0) => {
-                write_header_value(conn, "application_id", self.mark())?;
-                write_header_value(conn, "user_version", step)?;
-                Ok(())
-            }
-            (0, found) => Err(StoreError::UnmarkedNumbered { found }),
-            (mark, _) if mark == self.mark() => Err(StoreError::NotAdoptable {
-                reason: "the database is already marked for this set",
-            }),
-            _ => Err(StoreError::AnotherSet),
-        }
-    }
 }
 
 /// Reads both header values of the main database, and whether it has schema objects. Callers
@@ -199,19 +144,15 @@ fn read_header(conn: &Connection) -> rusqlite::Result<Header> {
     // SQLite stores both as signed 32-bit numbers; keep their bits.
     let mark: i32 = conn.query_row("PRAGMA main.application_id", [], |row| row.get(0))?;
     let version: i32 = conn.query_row("PRAGMA main.user_version", [], |row| row.get(0))?;
-    let (has_objects, has_tables) = conn.query_row(
-        "SELECT
-            EXISTS (SELECT 1 FROM main.sqlite_schema WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\'),
-            EXISTS (SELECT 1 FROM main.sqlite_schema
-                    WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\')",
+    let has_objects = conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM main.sqlite_schema WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\')",
         [],
-        |row| Ok((row.get(0)?, row.get(1)?)),
+        |row| row.get(0),
     )?;
     Ok(Header {
         mark: mark.cast_unsigned(),
         version: version.cast_unsigned(),
         has_objects,
-        has_tables,
     })
 }
 

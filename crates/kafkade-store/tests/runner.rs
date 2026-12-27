@@ -657,11 +657,6 @@ fn a_connection_without_a_journal_is_refused() {
         StoreError::Database(_)
     ));
     assert_eq!(snapshot(&conn), snapshot(&TempDb::new().open()));
-    conn.execute_batch("CREATE TABLE t (x);").unwrap();
-    assert!(matches!(
-        A.adopt(&mut conn, 1).unwrap_err(),
-        StoreError::Database(_)
-    ));
 }
 
 #[test]
@@ -763,10 +758,6 @@ fn progress_works_on_a_read_only_connection_and_migrating_is_refused() {
     );
     assert!(matches!(
         A.migrate(&mut conn).unwrap_err(),
-        StoreError::ReadOnly
-    ));
-    assert!(matches!(
-        A.adopt(&mut conn, 2).unwrap_err(),
         StoreError::ReadOnly
     ));
     assert_eq!(snapshot(&conn), before);
@@ -1013,152 +1004,8 @@ fn check_refuses_badly_numbered_sets_before_anything_runs() {
             set.migrate_to(&mut conn, 1).unwrap_err(),
             StoreError::InvalidSet { .. }
         ));
-        assert!(matches!(
-            set.adopt(&mut conn, 1).unwrap_err(),
-            StoreError::InvalidSet { .. }
-        ));
         assert_eq!(snapshot(&conn), before);
     }
     A.check().unwrap();
     EMPTY_SET.check().unwrap();
-}
-
-// ---------------------------------------------------------------------------------------------
-// adopt
-
-/// How to prepare the file, the step to adopt, and the expected refusal.
-type AdoptCase = (fn(&Connection), u32, fn(&StoreError) -> bool);
-
-fn made_another_way(conn: &Connection) {
-    for migration in &A_STEPS[..3] {
-        conn.execute_batch(migration.sql).unwrap();
-    }
-    conn.execute_batch(
-        "CREATE TABLE legacy_history (version INTEGER); INSERT INTO legacy_history VALUES (3);",
-    )
-    .unwrap();
-}
-
-#[test]
-fn adopt_carries_over_a_database_made_another_way() {
-    let db = TempDb::new();
-    let mut conn = db.open();
-    made_another_way(&conn);
-    assert!(matches!(
-        A.progress(&conn).unwrap_err(),
-        StoreError::UnmarkedNotEmpty
-    ));
-    assert_eq!(
-        A.adopt(&mut conn, 3).unwrap(),
-        Progress::At { step: 3, last: 5 }
-    );
-    assert_eq!(counter_rows(&conn), [1, 2, 3], "adopt runs no step");
-    assert_eq!(
-        A.migrate(&mut conn).unwrap(),
-        Progress::At { step: 5, last: 5 }
-    );
-    assert_eq!(counter_rows(&conn), [1, 2, 3, 4, 5]);
-}
-
-#[test]
-fn adopt_joins_the_apps_transaction() {
-    let db = TempDb::new();
-    let mut conn = db.open();
-    made_another_way(&conn);
-    let before = snapshot(&conn);
-
-    conn.execute_batch("BEGIN IMMEDIATE").unwrap();
-    A.adopt(&mut conn, 3).unwrap();
-    conn.execute_batch("DROP TABLE legacy_history; ROLLBACK")
-        .unwrap();
-    assert_eq!(snapshot(&conn), before, "rolled back together");
-
-    conn.execute_batch("BEGIN IMMEDIATE").unwrap();
-    A.adopt(&mut conn, 3).unwrap();
-    conn.execute_batch("DROP TABLE legacy_history; COMMIT")
-        .unwrap();
-    assert_eq!(
-        A.progress(&conn).unwrap(),
-        Progress::At { step: 3, last: 5 }
-    );
-    assert!(
-        !snapshot(&conn)
-            .schema
-            .contains(&"table legacy_history".to_owned())
-    );
-
-    // A failing adopt leaves the caller's transaction open, with the caller's own changes.
-    conn.execute_batch("BEGIN IMMEDIATE; CREATE TABLE callers_own (x);")
-        .unwrap();
-    assert!(matches!(
-        A.adopt(&mut conn, 3).unwrap_err(),
-        StoreError::NotAdoptable { .. }
-    ));
-    assert!(
-        !conn.is_autocommit(),
-        "the caller's transaction is still open"
-    );
-    conn.execute_batch("COMMIT").unwrap();
-    assert!(
-        snapshot(&conn)
-            .schema
-            .contains(&"table callers_own".to_owned())
-    );
-    assert_eq!(
-        A.progress(&conn).unwrap(),
-        Progress::At { step: 3, last: 5 }
-    );
-}
-
-#[test]
-fn adopt_refuses_what_it_cant_carry_over() {
-    let refusals: [AdoptCase; 7] = [
-        (|_| {}, 3, |e| matches!(e, StoreError::NotAdoptable { .. })),
-        (
-            |c| c.execute_batch("CREATE VIEW v AS SELECT 1;").unwrap(),
-            3,
-            |e| matches!(e, StoreError::NotAdoptable { .. }),
-        ),
-        (made_another_way, 0, |e| {
-            matches!(e, StoreError::NotAdoptable { .. })
-        }),
-        (made_another_way, 6, |e| {
-            matches!(e, StoreError::NotAdoptable { .. })
-        }),
-        (
-            |c| {
-                c.execute_batch("CREATE TABLE t (x); PRAGMA user_version = 2;")
-                    .unwrap()
-            },
-            3,
-            |e| matches!(e, StoreError::UnmarkedNumbered { found: 2 }),
-        ),
-        (
-            |c| {
-                let mut c = Connection::open(c.path().unwrap()).unwrap();
-                unlock(&c);
-                A.migrate_to(&mut c, 3).unwrap();
-            },
-            3,
-            |e| matches!(e, StoreError::NotAdoptable { .. }),
-        ),
-        (
-            |c| {
-                let mut c = Connection::open(c.path().unwrap()).unwrap();
-                unlock(&c);
-                B.migrate(&mut c).unwrap();
-            },
-            1,
-            |e| matches!(e, StoreError::AnotherSet),
-        ),
-    ];
-    for (prepare, adopt_step, expected) in refusals {
-        let db = TempDb::new();
-        let mut conn = db.open();
-        prepare(&conn);
-        let before = snapshot(&conn);
-        let error = A.adopt(&mut conn, adopt_step).unwrap_err();
-        assert!(expected(&error), "unexpected error: {error:?}");
-        assert_eq!(snapshot(&conn), before);
-    }
 }

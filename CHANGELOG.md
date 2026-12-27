@@ -18,6 +18,10 @@ All notable changes are recorded here. The format follows
 - Vault format, version 0: it now states the widths of the fields in key derivations and in the key header slots' associated data, which it had left to the layouts. No byte changes.
 - Vault format, version 0: the key check is a file beside the database, named after it with `.kchk` added, and a new "Local library" table lists the cases opening a library must refuse (L1 to L18). No byte changes.
 
+### Removed
+
+- `kafkade-store`'s `MigrationSet::adopt` and its error, `StoreError::NotAdoptable`. They existed to carry over test libraries made with `refinery`, which no app needs, and no app used them. An unmarked database that already has tables is still refused with `UnmarkedNotEmpty`, changing nothing.
+
 ## [0.1.0] - 2026-12-26
 
 The first release with real code: `kafkade-store` and its migration runner, which fond and toku adopt first. It fixes no security problem.

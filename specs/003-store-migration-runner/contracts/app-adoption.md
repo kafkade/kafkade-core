@@ -28,6 +28,8 @@ The SQL files stay where they are and don't change. Each set lists them in order
 
 ## 4. Carrying over (D3)
 
+> D3 was reversed, and `adopt` was removed before `v0.2.0` by [spec 006](../../006-store-remove-adopt/spec.md). This section is kept as the record.
+
 When the app opens a library, before migrating:
 
 1. If the runner says "unmarked, not empty" and `refinery`'s history table exists, read its highest step.
