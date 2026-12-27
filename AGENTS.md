@@ -7,7 +7,8 @@ The only agent-instruction file. `CLAUDE.md` just imports it.
 Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md),
 [docs/vault-format.md](docs/vault-format.md) and
 [docs/conventions.md](docs/conventions.md). Only `kafkade-store`'s migration runner, released
-in 0.1.0, and `kafkade-crypt`'s Phase 1 keys, not yet released, are built; everything else is
+in 0.1.0, and `kafkade-crypt`'s Phase 1 keys and `kafkade-store`'s safe opening, not yet released,
+are built; everything else is
 design, so never describe planned behaviour
 as working. Don't turn a recommendation
 into a decision; the maintainer decides.

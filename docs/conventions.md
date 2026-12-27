@@ -93,6 +93,15 @@ packages:
     exactVersion: 0.1.0
 ```
 
+An app that encrypts its library also turns on `kafkade-store`'s `sqlcipher` feature, next to its
+own `rusqlite` SQLCipher build, and names the matching provider when it opens:
+
+```toml
+[dependencies]
+kafkade-store = { workspace = true, features = ["sqlcipher"] }
+rusqlite = { workspace = true, features = ["bundled-sqlcipher"] }
+```
+
 Rules:
 
 - **Always use a release tag**, never a branch. Commit `Cargo.lock` and
