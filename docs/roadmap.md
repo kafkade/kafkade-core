@@ -39,10 +39,9 @@ replaced:
 | kento | #259 sync |
 | fond | #240, signing off the current backup format |
 
-**Since 2026-12-26, fond pauses all other development** until it migrates its databases
-with `kafkade-store`'s runner ([spec 003](../specs/003-store-migration-runner/spec.md)).
-Security fixes still go ahead. toku's pause was lifted on 2026-12-26, after it moved to the
-common licence and adopted the runner from `v0.1.0`.
+fond and toku paused other development on 2026-12-26 until they adopted `kafkade-store`'s
+migration runner ([spec 003](../specs/003-store-migration-runner/spec.md)). Both moved to the
+common licence and adopted it from `v0.1.0`, and both pauses were lifted on 2026-12-26.
 
 **Keep going**, because the shared design needs the answers:
 
@@ -70,8 +69,11 @@ format should wait for the shared one.
   the [vault format](vault-format.md), approved on 2026-12-25.
 - Prove three unknowns: `KafkadeKit` types work with both UniFFI and toku's C
   interface; Rust and Swift release together from one tag; every app can use one
-  `rusqlite` version. **The second is done:** the rehearsal's releases showed it on
-  2026-12-26. The other two are in [spec 002](../specs/002-binding-sqlite-proofs/spec.md).
+  `rusqlite` version. **All three are done**, on 2026-12-26
+  ([spec 002](../specs/002-binding-sqlite-proofs/plan.md#results)): the prototype types crossed
+  both bindings unchanged, the rehearsal released Rust and Swift from one tag, and all seven
+  apps pass on `rusqlite` 0.44. The maintainer kept KafkadeKit's planned shape and chose 0.44
+  for the store.
 - Get a second-model review of the format. **Done** on 2026-12-25.
 
 **Exit:** the maintainer accepts the format and the changed decisions below, and the rehearsal

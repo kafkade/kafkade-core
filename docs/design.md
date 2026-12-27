@@ -134,10 +134,10 @@ a C interface and the others use UniFFI.
 
 ### Why include migrations
 
-`refinery`, the migration library in fond and toku, limits which `rusqlite` version
-they can use, which can hold back a SQLCipher update. A small runner
+`refinery`, the migration library fond and toku used, limited which `rusqlite` version
+they could use, which can hold back a SQLCipher update. A small runner
 over SQLite's own version number removes that dependency, and lets every app use
-the same `rusqlite` version. Only one copy of SQLite can be in an app, so this
+the same `rusqlite` version. Both apps moved to `kafkade-store`'s runner in 0.1.0. Only one copy of SQLite can be in an app, so this
 matters.
 
 **Decided by the maintainer on 2026-12-26:** every app migrates this way, and none uses
