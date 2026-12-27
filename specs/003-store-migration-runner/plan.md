@@ -197,10 +197,10 @@ No rule is broken, so nothing needs justifying.
 | FR-023 | Each app's `Cargo.toml` points to the `v0.1.0` tag; its source allow-list names only kafkade-core | Passed | Both `Cargo.toml` files use `tag = "v0.1.0"`; both `deny.toml` files deny unknown Git sources, require tags and allow only kafkade-core, checked by `cargo deny ... sources` in CI |
 | SC-001 | Both `cargo test` runs above | Passed | Both `cargo test` runs above, on plain SQLite and on SQLCipher |
 | SC-002 | Same as FR-019 | Passed | Same as FR-019 |
-| SC-003 | `cargo tree -i rusqlite` in all seven active apps shows 0.44 | Blocked: brega | On 2026-12-26 kento, kora, ldgr, rook, toku and fond are on `rusqlite` 0.44.0. brega's `main` is on 0.43 until it adopts the store; spec 002 proves 0.44 there on a branch |
+| SC-003 | `cargo tree -i rusqlite` in all seven active apps shows 0.44 | Passed | On 2026-12-26 all seven active apps' `main` has `rusqlite` 0.44.0 in `Cargo.lock`. brega moved last, in brega#305, which passed every required check |
 | SC-004 | `cargo tree -i refinery` in all seven active apps finds nothing | Passed | No `refinery` in any active app's `Cargo.lock` on 2026-12-26 |
 | SC-005 | `version-check run` shows fond and toku on `v0.1.0`, nothing unknown | Passed | `version-check run` on 2026-12-26 read fond and toku locked to `v0.1.0`'s commit `0ae8518`, with nothing unknown and no finding about kafkade-core |
-| SC-006 | The roadmap's pause on fond and toku is lifted | Passed | The maintainer lifted toku's pause after toku#350 and toku#351, and fond's after fond#271 and fond#272, both on 2026-12-26. SC-003 still waits for brega, which the maintainer accepted |
+| SC-006 | The roadmap's pause on fond and toku is lifted | Passed | The maintainer lifted toku's pause after toku#350 and toku#351, and fond's after fond#271 and fond#272, both on 2026-12-26. brega moved to 0.44 the same day, so SC-003 holds too |
 
 ## Revisions
 
