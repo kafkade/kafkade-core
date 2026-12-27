@@ -133,7 +133,7 @@ a C interface and the others use UniFFI.
   so, and **never create, reset or replace a library because of it**.
 - If a journal must be repaired first, say so instead of repairing silently.
 
-Built as [spec 005](../specs/005-store-safe-opening/spec.md), not yet released. The key check's name
+Built as [spec 005](../specs/005-store-safe-opening/spec.md), released in 0.2.0. The key check's name
 and the cases that must be refused are in the [vault format](vault-format.md#local-library).
 
 ### Why include migrations

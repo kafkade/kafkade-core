@@ -9,7 +9,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
-kafkade-crypt = { path = "../kafkade-crypt", version = "0.1.0" }
+kafkade-crypt.workspace = true
 # No SQLite build feature: each app chooses how SQLite is built, and Cargo combines the choices.
 rusqlite = "0.44"
 zeroize = "1.9"
