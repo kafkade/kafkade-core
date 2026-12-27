@@ -70,7 +70,7 @@ this spec.
 - [x] T010 Run the repository's checks: `cargo +1.91 check --locked`, `scripts/check-crypt-deps.sh`, `cargo deny check`, `npm run check:affected` (verified: `cargo +1.91 check --locked`, `scripts/check-crypt-deps.sh`, `cargo deny check`, `npm run check:affected`, both test runs and `make.py --check` passed)
 - [x] TV01 Fill the plan's Verification table with each command, result and evidence; mark CI and the release as pending (verified: the plan's Verification table is filled; CI and the release are pending; the review by Grok 4.7 is recorded in the plan's Revisions)
 - [x] TV02 Set the spec's and plan's status to "Implemented", not released (verified: spec and plan set to "Implemented", not released)
-- [ ] TV03 **Maintainer**: review, commit and open the pull request; then #22 can release `v0.2.0`
+- [x] TV03 **Maintainer**: review, commit and open the pull request; then #22 can release `v0.2.0` (verified: #32 merged with **CI Pass** succeeding; released as `v0.2.0` on 2026-12-27 (GitHub release, immutable))
 
 ---
 

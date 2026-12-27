@@ -177,7 +177,7 @@ refused.
 - [X] T039 [P] Update `docs/conventions.md` (layout: `crates/kafkade-crypt/` and `vectors/` now exist), `README.md` if it lists the crates, and `AGENTS.md`'s Checks section with the new Python and dependency checks (verified: README, AGENTS.md and docs/conventions.md updated; markdown lint passes)
 - [X] T040 [P] Add an Unreleased "Added" entry to `CHANGELOG.md` for `kafkade-crypt`'s keys: what it does, that it isn't released alone (spec D3), and that its formats are version 0, for test data only (verified: two Unreleased Added entries)
 - [X] T041 Run every command in [quickstart.md](quickstart.md), plus `cargo test --locked --features sqlcipher-tests`, `cargo +1.91 check --locked`, `npm run lint:markdown` and `npm run check:affected`, and fill each FR and SC row of the plan's [Verification](plan.md#verification) table with the command, result and evidence. FR-025 stays Pending until the joint release (verified: every row filled; FR-025 and SC-007 wait for the joint release and the pull request's CI run)
-- [ ] T042 Maintainer: review, commit and open the pull request; confirm the Rust, Vectors and Dependencies jobs ran and **CI Pass** waited for them (SC-007). No release: `kafkade-crypt` ships with `kafkade-store`'s safe opening (spec D3)
+- [x] T042 Maintainer: review, commit and open the pull request; confirm the Rust, Vectors and Dependencies jobs ran and **CI Pass** waited for them (SC-007). No release: `kafkade-crypt` ships with `kafkade-store`'s safe opening (spec D3) (verified: #18 merged with **CI Pass** succeeding; released in `v0.2.0` with safe opening, 2026-12-27)
 
 ---
 

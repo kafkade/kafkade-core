@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Accepted
+**Status**: Released in `v0.2.0` on 2026-12-27
 
 **Input**: User description: "After (1) is done start with Phase 1's first spec, kafkade-crypt."
 
