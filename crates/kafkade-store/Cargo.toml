@@ -1,6 +1,6 @@
 [package]
 name = "kafkade-store"
-description = "Shared storage for the kafkade apps. For now, a runner that applies an app's database migrations."
+description = "Shared storage for the kafkade apps: safe opening of an encrypted SQLCipher library, and a runner that applies an app's database migrations."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,15 +9,23 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+kafkade-crypt = { path = "../kafkade-crypt", version = "0.1.0" }
 # No SQLite build feature: each app chooses how SQLite is built, and Cargo combines the choices.
 rusqlite = "0.44"
+zeroize = "1.9"
 
 [dev-dependencies]
 rusqlite = { version = "0.44", features = ["bundled"] }
+sha2 = "0.11"
 
 [features]
+# Turned on by an app that builds SQLite as SQLCipher, together with its own rusqlite SQLCipher feature. It compiles
+# the call that gives SQLCipher the key. Without it, creating and opening a library are always refused.
+sqlcipher = []
 # Test-only: runs this crate's tests on bundled SQLCipher with an encrypted database. Apps never enable it.
-sqlcipher-tests = ["rusqlite/bundled-sqlcipher-vendored-openssl"]
+sqlcipher-tests = ["sqlcipher", "rusqlite/bundled-sqlcipher-vendored-openssl"]
 
-[lints]
-workspace = true
+# Not the workspace's lints: the workspace forbids unsafe code, and `forbid` can't be lifted for the one module that
+# gives SQLCipher the key (spec 005, plan P1). Everything else in this crate still refuses unsafe code.
+[lints.rust]
+unsafe_code = "deny"
