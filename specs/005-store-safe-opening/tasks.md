@@ -5,7 +5,8 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Draft, for the maintainer's acceptance. Implementation isn't authorized yet.
+**Status**: Accepted by the maintainer on 2026-12-27, and implementation authorized the same day ("accept tasks and
+/speckit-implement").
 
 **Tests**: Included. The spec requires them: every refusal row is a test (FR-020, D3), and SC-001 to SC-007 are
 test results. In each story, the tests are written first and must fail before the code is written.
@@ -39,7 +40,7 @@ opening. User Story 5 closes the proof.
 **Purpose**: The format says what must be refused, and the crate builds with its new features, still with no
 opening code.
 
-- [ ] T001 Add the key check's file name to "Local library", and a new "Local library" section with rows L1 to L18 to "Records that must be refused", in `docs/vault-format.md`, worded exactly as in [contracts/refusal-rows.md](contracts/refusal-rows.md) (spec D1, D3)
+- [x] T001 Add the key check's file name to "Local library", and a new "Local library" section with rows L1 to L18 to "Records that must be refused", in `docs/vault-format.md`, worded exactly as in [contracts/refusal-rows.md](contracts/refusal-rows.md) (spec D1, D3) (verified: added to `docs/vault-format.md` "Local library" and a new "Local library" section under "Records that must be refused", matching contracts/refusal-rows.md; `npm run lint:markdown` passed)
 - [ ] T002 **Maintainer**: read T001's wording in `docs/vault-format.md`. Agents stop here until the maintainer accepts it or asks for changes
 - [ ] T003 In `crates/kafkade-store/Cargo.toml`: add `kafkade-crypt` (path `../kafkade-crypt`, the workspace version) and `zeroize = "1.9"`; add features `sqlcipher = []` and `sqlcipher-tests = ["sqlcipher", "rusqlite/bundled-sqlcipher-vendored-openssl"]`; add `sha2` to the dev-dependencies; replace `[lints] workspace = true` with `[lints.rust] unsafe_code = "deny"` (plan P1, P2; research R10). Update the description to mention opening. Run `cargo check --locked` after letting Cargo update `Cargo.lock` once with `cargo check`
 - [ ] T004 In `crates/kafkade-store/src/lib.rs`: change `#![forbid(unsafe_code)]` to `#![deny(unsafe_code)]`, and declare the new modules `outcome`, `engine`, `key`, `files`, `open` and `create`, each empty for now (plan P1)
