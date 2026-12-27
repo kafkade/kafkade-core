@@ -65,7 +65,7 @@ jobs:
   rust:
     name: Rust
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,15 +77,80 @@ jobs:
       - run: cargo test --locked
       - name: Test on SQLCipher with an encrypted database
         run: cargo test --locked --features sqlcipher-tests
+      - name: Refusals come before any password hashing (timing, run alone)
+        run: cargo test --locked -p kafkade-crypt --test timing -- --ignored
       - name: Check the oldest Rust an app supports
         run: |
           rustup toolchain install 1.91 --profile minimal
           cargo +1.91 check --locked
+      - name: Build kafkade-crypt for the web
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked -p kafkade-crypt --target wasm32-unknown-unknown --features wasm-js
+      - name: Check kafkade-crypt's dependencies
+        run: scripts/check-crypt-deps.sh
+      - name: No file, network, clock or output calls in kafkade-crypt
+        run: |
+          if grep -rnE 'std::(fs|net|env|process|time)|println!|eprintln!|dbg!' crates/kafkade-crypt/src; then
+            exit 1
+          fi
+
+  vectors:
+    name: Vectors
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only actions/checkout is allowed here, so Python comes the same way as Node: a pinned build, checked by hash.
+      - name: Install pinned Python
+        env:
+          PYTHON_BUILD: cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only.tar.gz
+          PYTHON_RELEASE: "20261215"
+          PYTHON_SHA256: f047c0214cc4e037b2189b0d48be9e499bb51d8342fe981d4584b2e1414f9740
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/python.tar.gz" \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/${PYTHON_RELEASE}/${PYTHON_BUILD/+/%2B}"
+          echo "${PYTHON_SHA256}  $RUNNER_TEMP/python.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/python.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+      - run: python3 --version
+      - run: python3 -m pip install --require-hashes -r vectors/requirements.txt
+      - name: The second program makes the same vectors
+        run: |
+          python3 vectors/crypt/make.py > "$RUNNER_TEMP/v0.json"
+          diff -u vectors/crypt/v0.json "$RUNNER_TEMP/v0.json"
+      - name: The second program confirms every case
+        run: python3 vectors/crypt/make.py --check vectors/crypt/v0.json
+
+  dependencies:
+    name: Dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - name: Install pinned cargo-deny
+        env:
+          DENY_VERSION: 0.22.3
+          DENY_SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+        run: |
+          name="cargo-deny-${DENY_VERSION}-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$name.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${DENY_VERSION}/$name.tar.gz"
+          echo "${DENY_SHA256}  $RUNNER_TEMP/$name.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - run: cargo deny --version
+      - run: cargo deny check
 
   ci-pass:
     name: CI Pass
     if: always()
-    needs: [markdown, affected-versions, rust]
+    needs: [markdown, affected-versions, rust, vectors, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

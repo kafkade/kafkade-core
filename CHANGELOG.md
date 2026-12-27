@@ -6,9 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `kafkade-crypt`, the shared key code, for what Phase 1 needs: the vault format's key derivation, library ids and database keys, the Protected key header with its password and recovery slots, the 30-character recovery code and the key check beside a database. Its formats are version 0, for test data only. It ships with `kafkade-store`'s safe opening, not alone.
+- Test vectors for those keys in `vectors/crypt/`, made by a separate Python program and checked by the Rust tests, including every case the format says must be refused.
+
 ### Changed
 
 - Vault format, version 0: a key header's `created_ms` is the time that revision was made, so a new password or code sets it again. The format didn't say before.
+- Vault format, version 0: it now states the widths of the fields in key derivations and in the key header slots' associated data, which it had left to the layouts. No byte changes.
 
 ## [0.1.0] - 2026-12-26
 

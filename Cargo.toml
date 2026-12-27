@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/kafkade-store"]
+members = ["crates/kafkade-crypt", "crates/kafkade-store"]
 resolver = "3"
 
 [workspace.package]
@@ -12,3 +12,10 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# Argon2id is slow without optimization. Tests run it at the format's real settings, so build it optimized even there.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

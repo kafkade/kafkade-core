@@ -72,7 +72,8 @@ Checked on 2026-12-26. Versions are the newest stable releases on crates.io and 
 
 ## R6: Building for the web
 
-- **Decision**: CI runs `cargo check -p kafkade-crypt --target wasm32-unknown-unknown --features getrandom/wasm_js`.
+- **Decision**: CI runs `cargo check -p kafkade-crypt --target wasm32-unknown-unknown --features wasm-js`, a package feature that turns on
+  `getrandom/wasm_js` (plan revision 6).
 - **Rationale**: The design says `kafkade-crypt` builds for the web ([design](../../docs/design.md#rust-packages)), and
   ldgr has a web client. No `std::time` call is made, since it fails on that target: the app passes the time in.
 - **Alternatives considered**: a full `wasm-pack` test run (slower, needs a browser; deferred until an app uses it on

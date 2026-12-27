@@ -1,0 +1,1831 @@
+{
+ "format": "kafkade-crypt test vectors",
+ "format_version": 0,
+ "note": "Made by vectors/crypt/make.py. All data is made up. Contract: specs/004-crypt-keys/contracts/vectors.md",
+ "cases": [
+  {
+   "id": "derive/database-test-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/database",
+    "app_id": "test-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "d9fb0a4cd3ba3552ded43e12b13cec6437cd870739ac579fcdf40d8647d5e986"
+   }
+  },
+  {
+   "id": "derive/database-other-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/database",
+    "app_id": "other-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "5ccb4928e2b46f42dd5c8f31db618d50266a2b60d4393b31a22b9472953cbe78"
+   }
+  },
+  {
+   "id": "derive/key-check-test-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/key-check",
+    "app_id": "test-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "bdddf0273df88d33bed0d4e28e288a8c50166f9ac1e96224a169ddc5f24d0401"
+   }
+  },
+  {
+   "id": "derive/key-check-other-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/key-check",
+    "app_id": "other-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "ed0e050f7cb18b49290c8ee0d897e1f2ff28ecde4cc487357b8b39cd0bf4728f"
+   }
+  },
+  {
+   "id": "derive/header-mac-test-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/header-mac",
+    "app_id": "test-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "83958ac773e5d1984cfbb557c63f1fa2349fcff0c34c140de6e5b1aa4ec393b7"
+   }
+  },
+  {
+   "id": "derive/header-mac-other-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/header-mac",
+    "app_id": "other-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "cd94dd89628cd2da7d94225e64c9c1f44fe4a3d8e309f560e6875ab07af3823a"
+   }
+  },
+  {
+   "id": "derive/password-wrap-test-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/password-wrap",
+    "app_id": "test-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "47aa5fbbb6a18abb3b56d9c66dd9066ced7f3b211847a3d32cdde0537a2a2a8a"
+   }
+  },
+  {
+   "id": "derive/password-wrap-other-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/password-wrap",
+    "app_id": "other-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "98b8e1655d8975a1a6acdda1dc808adaf6d4c2a890b3ef03fece80a7f47ba876"
+   }
+  },
+  {
+   "id": "derive/recovery-wrap-test-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/recovery-wrap",
+    "app_id": "test-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "6f0abf355f59413e6f8a72b68047848ed76e6ed658cca06c8eab3512c978af11"
+   }
+  },
+  {
+   "id": "derive/recovery-wrap-other-app",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "5e35320464ed8ad883608885120cce11",
+    "label": "kafkade/v1/recovery-wrap",
+    "app_id": "other-app",
+    "extra": "00000001"
+   },
+   "expect": {
+    "out": "3efedd19745361070e1d0ca4a6091f778496a2e51c75a10ef6338df6ccae992f"
+   }
+  },
+  {
+   "id": "derive/empty-salt-and-extra",
+   "op": "derive",
+   "input": {
+    "key": "5f55743a4e6a4b486abb007a546266ca79a5e9e176726caf881a1f9daed29314",
+    "salt": "",
+    "label": "kafkade/v1/key-check",
+    "app_id": "test-app",
+    "extra": ""
+   },
+   "expect": {
+    "out": "fb8e907227e413cd1cefd818cae0317936538c4d957af55a1da52fc6b1470d80"
+   }
+  },
+  {
+   "id": "app_id/shortest",
+   "op": "app_id",
+   "input": {
+    "app_id": "a"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "app_id/longest",
+   "op": "app_id",
+   "input": {
+    "app_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "app_id/digits-and-dash",
+   "op": "app_id",
+   "input": {
+    "app_id": "app-2"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "app_id/empty",
+   "op": "app_id",
+   "input": {
+    "app_id": ""
+   },
+   "expect": {
+    "error": "InvalidAppId"
+   }
+  },
+  {
+   "id": "app_id/too-long",
+   "op": "app_id",
+   "input": {
+    "app_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "error": "InvalidAppId"
+   }
+  },
+  {
+   "id": "app_id/capital",
+   "op": "app_id",
+   "input": {
+    "app_id": "Test-app"
+   },
+   "expect": {
+    "error": "InvalidAppId"
+   }
+  },
+  {
+   "id": "app_id/space",
+   "op": "app_id",
+   "input": {
+    "app_id": "test app"
+   },
+   "expect": {
+    "error": "InvalidAppId"
+   }
+  },
+  {
+   "id": "app_id/underscore",
+   "op": "app_id",
+   "input": {
+    "app_id": "test_app"
+   },
+   "expect": {
+    "error": "InvalidAppId"
+   }
+  },
+  {
+   "id": "database_key/protected",
+   "op": "database_key",
+   "input": {
+    "app_id": "test-app",
+    "library_id": "8671eb67ffd21f3c4d62f70506cd9ea9",
+    "vault_key": "38ea805ee34c8ba58309d0285a5f55686ebb120e4ddc20e12cef71d745ac56af"
+   },
+   "expect": {
+    "database_key": "c9215aa503250be4ae5514a6c50da64db9d0c3eadfa3584c5c4e0de74a9a832a"
+   }
+  },
+  {
+   "id": "database_key/protected-other-app",
+   "op": "database_key",
+   "input": {
+    "app_id": "other-app",
+    "library_id": "8671eb67ffd21f3c4d62f70506cd9ea9",
+    "vault_key": "38ea805ee34c8ba58309d0285a5f55686ebb120e4ddc20e12cef71d745ac56af"
+   },
+   "expect": {
+    "database_key": "9744d2820822c272aeaea5c2b50dcbf0b0896fd09647e70dab049d207bf3b0e5"
+   }
+  },
+  {
+   "id": "key_check/make",
+   "op": "key_check_make",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c"
+   },
+   "random": "cac6fcc871d514b8b543232ce042e783",
+   "expect": {
+    "key_check": "4b43484b00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa63"
+   }
+  },
+  {
+   "id": "key_check/matches",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa63"
+   },
+   "expect": {
+    "result": "Matches"
+   }
+  },
+  {
+   "id": "key_check/another-key",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "6353b5c256c2a98faefc48b98920264eef7192029d96a4d68ccc17cef4be328d",
+    "key_check": "4b43484b00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa63"
+   },
+   "expect": {
+    "result": "DoesntMatch"
+   }
+  },
+  {
+   "id": "key_check/another-app",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "other-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa63"
+   },
+   "expect": {
+    "result": "DoesntMatch"
+   }
+  },
+  {
+   "id": "key_check/wrong-marker",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484c00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa63"
+   },
+   "expect": {
+    "result": "Unreadable"
+   }
+  },
+  {
+   "id": "key_check/short",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa"
+   },
+   "expect": {
+    "result": "Unreadable"
+   }
+  },
+  {
+   "id": "key_check/extra-byte",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b00cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa6300"
+   },
+   "expect": {
+    "result": "Unreadable"
+   }
+  },
+  {
+   "id": "key_check/version-1",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b01cac6fcc871d514b8b543232ce042e78323d56e8abd8b1b64db2d95530c8b9c6c85ee9ebb388581ad3002d2f57b3faa63"
+   },
+   "expect": {
+    "result": "Unsupported"
+   }
+  },
+  {
+   "id": "key_check/version-1-short",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b01ca"
+   },
+   "expect": {
+    "result": "Unsupported"
+   }
+  },
+  {
+   "id": "key_check/only-marker",
+   "op": "key_check_compare",
+   "input": {
+    "app_id": "test-app",
+    "key": "17a33ee2e47ae8675a63cfb91962d6034426b8ffe26e6f6acde44f17415f7d3c",
+    "key_check": "4b43484b"
+   },
+   "expect": {
+    "result": "Unreadable"
+   }
+  },
+  {
+   "id": "recovery_code/generate",
+   "op": "code_generate",
+   "input": {},
+   "random": "f0ffff44f109ab73ee1017da7fad652d",
+   "expect": {
+    "display": "7GZZZ-M9W89-NDSYW-40QV9-ZTTS9-D7PM8",
+    "qr": "KAFKADE:R:7GZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   }
+  },
+  {
+   "id": "recovery_code/zeros",
+   "op": "code_generate",
+   "input": {},
+   "random": "00000000000000000000000000000000",
+   "expect": {
+    "display": "00000-00000-00000-00000-00000-0CJ38",
+    "qr": "KAFKADE:R:00000000000000000000000000CJ38"
+   }
+  },
+  {
+   "id": "recovery_code/ones",
+   "op": "code_generate",
+   "input": {},
+   "random": "ffffffffffffffffffffffffffffffff",
+   "expect": {
+    "display": "7ZZZZ-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ-Z5322",
+    "qr": "KAFKADE:R:7ZZZZZZZZZZZZZZZZZZZZZZZZZ5322"
+   }
+  },
+  {
+   "id": "recovery_code/typed-display",
+   "op": "code_read_typed",
+   "input": {
+    "text": "7GZZZ-M9W89-NDSYW-40QV9-ZTTS9-D7PM8"
+   },
+   "expect": {
+    "secret": "f0ffff44f109ab73ee1017da7fad652d"
+   }
+  },
+  {
+   "id": "recovery_code/typed-no-dashes",
+   "op": "code_read_typed",
+   "input": {
+    "text": "7GZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "secret": "f0ffff44f109ab73ee1017da7fad652d"
+   }
+  },
+  {
+   "id": "recovery_code/typed-small-letters",
+   "op": "code_read_typed",
+   "input": {
+    "text": "7gzzz-m9w89-ndsyw-40qv9-ztts9-d7pm8"
+   },
+   "expect": {
+    "secret": "f0ffff44f109ab73ee1017da7fad652d"
+   }
+  },
+  {
+   "id": "recovery_code/typed-spaces",
+   "op": "code_read_typed",
+   "input": {
+    "text": "7GZZZ M9W89 NDSYW 40QV9 ZTTS9 D7PM8"
+   },
+   "expect": {
+    "secret": "f0ffff44f109ab73ee1017da7fad652d"
+   }
+  },
+  {
+   "id": "recovery_code/typed-letter-o-for-zero",
+   "op": "code_read_typed",
+   "input": {
+    "text": "O4C92-PG6Y5-413JP-YGVMN-4VQJE-BEODH"
+   },
+   "expect": {
+    "secret": "046245681bc520472b7a1ba549bbc9cb"
+   }
+  },
+  {
+   "id": "recovery_code/typed-letter-i-for-one",
+   "op": "code_read_typed",
+   "input": {
+    "text": "5AD0E-VVXQM-DQX3Z-6KT2N-TA944-MIPGZ"
+   },
+   "expect": {
+    "secret": "aa681dbdf6f46dfa3f9a7a1574a49094"
+   }
+  },
+  {
+   "id": "recovery_code/typed-letter-l-for-one",
+   "op": "code_read_typed",
+   "input": {
+    "text": "5AD0E-VVXQM-DQX3Z-6KT2N-TA944-MlPGZ"
+   },
+   "expect": {
+    "secret": "aa681dbdf6f46dfa3f9a7a1574a49094"
+   }
+  },
+  {
+   "id": "recovery_code/C1-substitution-1",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "70ZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-substitution-2",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7G0ZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-substitution-3",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZ0ZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-substitution-4",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZZ0M9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-substitution-5",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZZZ09W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-substitution-6",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZZZM0W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-swap-1",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7ZGZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-swap-4",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZZMZ9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-swap-5",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZZZ9MW89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C1-swap-6",
+   "op": "code_read_typed",
+   "covers": "C1",
+   "input": {
+    "text": "7GZZZMW989NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "recovery_code/C2-too-short",
+   "op": "code_read_typed",
+   "covers": "C2",
+   "input": {
+    "text": "7GZZZM9W89NDSYW40QV9ZTTS9D7PM"
+   },
+   "expect": {
+    "error": "CheckTheCode"
+   }
+  },
+  {
+   "id": "recovery_code/C2-too-long",
+   "op": "code_read_typed",
+   "covers": "C2",
+   "input": {
+    "text": "7GZZZM9W89NDSYW40QV9ZTTS9D7PM80"
+   },
+   "expect": {
+    "error": "CheckTheCode"
+   }
+  },
+  {
+   "id": "recovery_code/C2-letter-u",
+   "op": "code_read_typed",
+   "covers": "C2",
+   "input": {
+    "text": "UGZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "CheckTheCode"
+   }
+  },
+  {
+   "id": "recovery_code/C2-other-character",
+   "op": "code_read_typed",
+   "covers": "C2",
+   "input": {
+    "text": "*GZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "CheckTheCode"
+   }
+  },
+  {
+   "id": "recovery_code/C3-version-1",
+   "op": "code_read_typed",
+   "covers": "C3",
+   "input": {
+    "text": "FGZZZM9W89NDSYW40QV9ZTTS9DHBF4"
+   },
+   "expect": {
+    "error": "NewerAppNeeded"
+   }
+  },
+  {
+   "id": "recovery_code/C3-version-2",
+   "op": "code_read_typed",
+   "covers": "C3",
+   "input": {
+    "text": "QGZZZM9W89NDSYW40QV9ZTTS9DWAMT"
+   },
+   "expect": {
+    "error": "NewerAppNeeded"
+   }
+  },
+  {
+   "id": "recovery_code/C3-version-3",
+   "op": "code_read_typed",
+   "covers": "C3",
+   "input": {
+    "text": "ZGZZZM9W89NDSYW40QV9ZTTS9DYMQS"
+   },
+   "expect": {
+    "error": "NewerAppNeeded"
+   }
+  },
+  {
+   "id": "recovery_code/qr-exact",
+   "op": "code_read_qr",
+   "input": {
+    "text": "KAFKADE:R:7GZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "secret": "f0ffff44f109ab73ee1017da7fad652d"
+   }
+  },
+  {
+   "id": "recovery_code/C9-other-prefix",
+   "op": "code_read_qr",
+   "covers": "C9",
+   "input": {
+    "text": "KAFKADE:K:7GZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "NotARecoveryCode"
+   }
+  },
+  {
+   "id": "recovery_code/C9-small-letters",
+   "op": "code_read_qr",
+   "covers": "C9",
+   "input": {
+    "text": "kafkade:r:7gzzzm9w89ndsyw40qv9ztts9d7pm8"
+   },
+   "expect": {
+    "error": "NotARecoveryCode"
+   }
+  },
+  {
+   "id": "recovery_code/C9-extra-character",
+   "op": "code_read_qr",
+   "covers": "C9",
+   "input": {
+    "text": "KAFKADE:R:7GZZZM9W89NDSYW40QV9ZTTS9D7PM80"
+   },
+   "expect": {
+    "error": "NotARecoveryCode"
+   }
+  },
+  {
+   "id": "recovery_code/C9-too-short",
+   "op": "code_read_qr",
+   "covers": "C9",
+   "input": {
+    "text": "KAFKADE:R:7GZZZM9W89NDSYW40QV9ZTTS9D7PM"
+   },
+   "expect": {
+    "error": "NotARecoveryCode"
+   }
+  },
+  {
+   "id": "recovery_code/C9-dashes",
+   "op": "code_read_qr",
+   "covers": "C9",
+   "input": {
+    "text": "KAFKADE:R:7GZZZ-M9W89-NDSYW-40QV9-ZTTS9-D7PM8"
+   },
+   "expect": {
+    "error": "NotARecoveryCode"
+   }
+  },
+  {
+   "id": "recovery_code/C9-letter-o",
+   "op": "code_read_qr",
+   "covers": "C9",
+   "input": {
+    "text": "KAFKADE:R:OGZZZM9W89NDSYW40QV9ZTTS9D7PM8"
+   },
+   "expect": {
+    "error": "NotARecoveryCode"
+   }
+  },
+  {
+   "id": "passwords/new-12-characters",
+   "op": "new_password",
+   "input": {
+    "password": "aaaaaaaaaaaa"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "passwords/new-11-characters",
+   "op": "new_password",
+   "input": {
+    "password": "aaaaaaaaaaa"
+   },
+   "expect": {
+    "error": "PasswordTooShort"
+   }
+  },
+  {
+   "id": "passwords/new-1024-bytes",
+   "op": "new_password",
+   "input": {
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "passwords/new-1025-bytes",
+   "op": "new_password",
+   "input": {
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "error": "PasswordTooLong"
+   }
+  },
+  {
+   "id": "passwords/new-12-after-nfc",
+   "op": "new_password",
+   "input": {
+    "password": "éééééééééééé"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "passwords/new-11-after-nfc-from-22",
+   "op": "new_password",
+   "input": {
+    "password": "ééééééééééé"
+   },
+   "expect": {
+    "error": "PasswordTooShort"
+   }
+  },
+  {
+   "id": "passwords/new-1024-after-nfc",
+   "op": "new_password",
+   "input": {
+    "password": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "passwords/new-over-1024-before-nfc",
+   "op": "new_password",
+   "input": {
+    "password": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "passwords/unlock-short-is-fine",
+   "op": "password",
+   "input": {
+    "password": "short"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "passwords/unlock-1025-bytes",
+   "op": "password",
+   "input": {
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "error": "PasswordTooLong"
+   }
+  },
+  {
+   "id": "settings/lowest",
+   "op": "settings",
+   "input": {
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "settings/highest",
+   "op": "settings",
+   "input": {
+    "m_kib": 262144,
+    "t": 10,
+    "p": 4
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "settings/m-low",
+   "op": "settings",
+   "covers": "K1",
+   "input": {
+    "m_kib": 131071,
+    "t": 3,
+    "p": 1
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "settings/m-high",
+   "op": "settings",
+   "covers": "K1",
+   "input": {
+    "m_kib": 262145,
+    "t": 3,
+    "p": 1
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "settings/t-low",
+   "op": "settings",
+   "covers": "K1",
+   "input": {
+    "m_kib": 131072,
+    "t": 2,
+    "p": 1
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "settings/t-high",
+   "op": "settings",
+   "covers": "K1",
+   "input": {
+    "m_kib": 131072,
+    "t": 11,
+    "p": 1
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "settings/p-low",
+   "op": "settings",
+   "covers": "K1",
+   "input": {
+    "m_kib": 131072,
+    "t": 3,
+    "p": 0
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "settings/p-high",
+   "op": "settings",
+   "covers": "K1",
+   "input": {
+    "m_kib": 131072,
+    "t": 3,
+    "p": 5
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "key_header/create-lowest",
+   "op": "create_vault",
+   "input": {
+    "app_id": "test-app",
+    "password": "made-up passphrase 1",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "created_ms": 1798000000000
+   },
+   "random": "8d294db954529e413c5607fc2df729ff4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b612770707455307ba81d9e8fc14922e478795616e7aaa499c1c89b46179dc12372fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b06efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca2",
+   "expect": {
+    "library_id": "8d294db954529e413c5607fc2df729ff",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-4921M",
+    "complete": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "recovery_only": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "database_key": "497b616686bfb6c241c6c5bac435e71d8ddb7936c68bc2e602c67448551cf953"
+   }
+  },
+  {
+   "id": "key_header/create-four-lanes",
+   "op": "create_vault",
+   "input": {
+    "app_id": "test-app",
+    "password": "made-up passphrase 1",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 4,
+    "created_ms": 1798000000001
+   },
+   "random": "6ecf994f1b2855ca89a170e4c71d4a6897a99d51c40d29d7a7b0ab66ad2b9a4ceccb779b7191cc341dabd3babd789fbdf9ca6563ceec92fcefd8c2a555d53c0a2b1c3b86469749e7a83ef09e0cf4dde7eed8da29c6b072ff1799d4689ec2078b521097e55b1fe3665188651d838619014d1257b5a3f07b8341e7be88c3c99e4b17bfe58421ce3d4a2eaa30f4247255cdca79d89c4587edd2b353e95599dc32cc",
+   "expect": {
+    "library_id": "6ecf994f1b2855ca89a170e4c71d4a68",
+    "vault_key": "97a99d51c40d29d7a7b0ab66ad2b9a4ceccb779b7191cc341dabd3babd789fbd",
+    "code": "7SS9J-P7KQC-JBYEZ-P62MN-AXAF0-A2DZG",
+    "complete": "4b484452000208746573742d6170706ecf994f1b2855ca89a170e4c71d4a6800000001000000012b1c3b86469749e7a83ef09e0cf4dde700000000000000000000000000000000000001a2a126bc0100000001e19c303b1936915739bcd850b73dc1e4facc7b2464dc7a2b0811240ecc5f019e01000200000000000300000004eed8da29c6b072ff1799d4689ec2078b521097e55b1fe3665188651d838619014d1257b5a3f07b8341e7be88c3c99e4b17bfe58421ce3d4a96265a3827a5b7e21d9ae844f45312d1da53ddf9a1da8862e3acc97ced258802be9e0a71aebea60771bddc18f66d0557000000012eaa30f4247255cdca79d89c4587edd2b353e95599dc32cc8b878f61c70143b2d18edc9e618763eb69e8b98d608fd7c162a75a3f13d2763a63c7ca9328e0f77049e6d5a283a78940286a876d26e705f8a39ed5a65311432d97251cdfd8f6ca5f63888a1fb3b42743",
+    "recovery_only": "4b484452000208746573742d6170706ecf994f1b2855ca89a170e4c71d4a6800000001000000012b1c3b86469749e7a83ef09e0cf4dde700000000000000000000000000000000000001a2a126bc0100000001e19c303b1936915739bcd850b73dc1e4facc7b2464dc7a2b0811240ecc5f019e00000000012eaa30f4247255cdca79d89c4587edd2b353e95599dc32cc8b878f61c70143b2d18edc9e618763eb69e8b98d608fd7c162a75a3f13d2763a63c7ca9328e0f77049e6d5a283a78940286a876d26e705f8a39ed5a65311432d97251cdfd8f6ca5f63888a1fb3b42743",
+    "database_key": "52e03ec8cffb50d1d211f4a16474f2c1a73db9d63a09db36f0a26eac369ad057"
+   }
+  },
+  {
+   "id": "key_header/create-composed-password",
+   "op": "create_vault",
+   "input": {
+    "app_id": "test-app",
+    "password": "café made-up passphrase",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "created_ms": 1798000000002
+   },
+   "random": "66168ccef2999a8dc581d40945f360a49b95f0762601dc56131fc6e2597ef5c592dd72672598c8f0d47534dc57dafb2f5059885a91a8229408ee7c61f44027d779480d5cbb1ec84951a91c684c612ccf5a6cce5b0fd5e5015f974c0fb77049d91413b8d93774fe7ab2ae732e76cee88b7b79a87b152af6ee4f7a83cde5e5755e20e4db9ee82dbd6af97ae65f7252c2b00507df0b036308c36d13afad5dd73266",
+   "expect": {
+    "library_id": "66168ccef2999a8dc581d40945f360a4",
+    "vault_key": "9b95f0762601dc56131fc6e2597ef5c592dd72672598c8f0d47534dc57dafb2f",
+    "code": "2GB64-5N4D8-4AA0H-VKWC7-T409Y-QV3MR",
+    "complete": "4b484452000208746573742d61707066168ccef2999a8dc581d40945f360a4000000010000000179480d5cbb1ec84951a91c684c612ccf00000000000000000000000000000000000001a2a126bc0200000001d1eb29ff86dd67feea392b56ec968fd723c031b3ba7101eeb1c28ee105186d59010002000000000003000000015a6cce5b0fd5e5015f974c0fb77049d91413b8d93774fe7ab2ae732e76cee88b7b79a87b152af6ee4f7a83cde5e5755e20e4db9ee82dbd6afe70afc82c28f769f50a565d5e264df3f085c043c9cd5ecd401d915354cec1a807d764926115c3b6162132641d53ebe600000001f97ae65f7252c2b00507df0b036308c36d13afad5dd73266db86dac026dac04215bfc4afd4bb174fffe7a7e58e1197a3a22f91ce0fd699d028172c3d71d9b56b376c37315ce37dce127b04b8de19275513cb1c1feb7acc18582fda1103804e8b799d486e1e1105fc",
+    "recovery_only": "4b484452000208746573742d61707066168ccef2999a8dc581d40945f360a4000000010000000179480d5cbb1ec84951a91c684c612ccf00000000000000000000000000000000000001a2a126bc0200000001d1eb29ff86dd67feea392b56ec968fd723c031b3ba7101eeb1c28ee105186d590000000001f97ae65f7252c2b00507df0b036308c36d13afad5dd73266db86dac026dac04215bfc4afd4bb174fffe7a7e58e1197a3a22f91ce0fd699d028172c3d71d9b56b376c37315ce37dce127b04b8de19275513cb1c1feb7acc18582fda1103804e8b799d486e1e1105fc",
+    "database_key": "4067eb70263d68f8784433e72f789c7576afb441203cb24388c415904407d523"
+   }
+  },
+  {
+   "id": "key_header/create-other-library",
+   "op": "create_vault",
+   "input": {
+    "app_id": "test-app",
+    "password": "made-up passphrase 1",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "created_ms": 1798000000003
+   },
+   "random": "51083ac984b111cb7a654d9861ab59acabacdfbce5c9d0cab1171be461fb7a87237d2fcea3e7879009ac3b081470123bb7d74a00864eec2647a5cc72663f98d14683d7f7c69cf897f520ff30417f5d12a058cd0fd44eae7be1f4b64be217899bb7971da07dbd7e43db18539b3d17197c496c58215ae907a7827d0ee9139823589c7e9beb664cc95f61d1c70c26487e7f28658ad812252f92dbab5f14e0788315",
+   "expect": {
+    "library_id": "51083ac984b111cb7a654d9861ab59ac",
+    "vault_key": "abacdfbce5c9d0cab1171be461fb7a87237d2fcea3e7879009ac3b081470123b",
+    "code": "5QTX5-011JE-XGK4F-9ECE9-K3Z66-HX3ZE",
+    "complete": "4b484452000208746573742d61707051083ac984b111cb7a654d9861ab59ac00000001000000014683d7f7c69cf897f520ff30417f5d1200000000000000000000000000000000000001a2a126bc0300000001ec25cca533b1556ed810c899019bd34bbe7b4340a70483e8b47792dbf0c0b08001000200000000000300000001a058cd0fd44eae7be1f4b64be217899bb7971da07dbd7e43db18539b3d17197c496c58215ae907a7827d0ee9139823589c7e9beb664cc95f0cf858f177d02ef7634c82089a06fad784691834cfa8442b75cd1997847b41813257115d3e8cd418c5045c23b531d0f10000000161d1c70c26487e7f28658ad812252f92dbab5f14e0788315af81f77c2baddbd4730cad2138f74923c351a7554ef6ddd3f11686a051582e79121d743753a1fe332dff84c16ff92e2a7b8bd726e88616d03af386c39c958376fa3179ec000e25cf042336e7e5391c20",
+    "recovery_only": "4b484452000208746573742d61707051083ac984b111cb7a654d9861ab59ac00000001000000014683d7f7c69cf897f520ff30417f5d1200000000000000000000000000000000000001a2a126bc0300000001ec25cca533b1556ed810c899019bd34bbe7b4340a70483e8b47792dbf0c0b080000000000161d1c70c26487e7f28658ad812252f92dbab5f14e0788315af81f77c2baddbd4730cad2138f74923c351a7554ef6ddd3f11686a051582e79121d743753a1fe332dff84c16ff92e2a7b8bd726e88616d03af386c39c958376fa3179ec000e25cf042336e7e5391c20",
+    "database_key": "2be70aa02a680c1252045ada1ef9dd79c77b4281ad263ccdfb397e0d4bc64b0a"
+   }
+  },
+  {
+   "id": "key_header/create-other-app",
+   "op": "create_vault",
+   "input": {
+    "app_id": "other-app",
+    "password": "made-up passphrase 1",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "created_ms": 1798000000004
+   },
+   "random": "70a8e77b7034d18e1228a9ed180114582a8ca77dd43faa5f5b922452bdc69a0d4da4ff344cdc6f900fa2696d28c129c1ae7b0c59a9b4aca05b44444bb43670d3bcf06151ce14f226a39ba42457ee641047452625ed77d8405fbe16398edf2e14c4c022ead5d23930b7b1c218067186c45129f702e28ec578503c2c3afda676fa8cba8e7660c4ce301137adf0d1b92855198481cbe7d0dc85a4362fc9e54bac14",
+   "expect": {
+    "library_id": "70a8e77b7034d18e1228a9ed18011458",
+    "vault_key": "2a8ca77dd43faa5f5b922452bdc69a0d4da4ff344cdc6f900fa2696d28c129c1",
+    "code": "5EFC6-5KADM-NJG5P-H249E-T3CW6-K2FRS",
+    "complete": "4b4844520002096f746865722d61707070a8e77b7034d18e1228a9ed180114580000000100000001bcf06151ce14f226a39ba42457ee641000000000000000000000000000000000000001a2a126bc0400000001ae9cae9ca613b70726dae454f208a660e033f4fe88aa29b66853a43fe858ea660100020000000000030000000147452625ed77d8405fbe16398edf2e14c4c022ead5d23930b7b1c218067186c45129f702e28ec578503c2c3afda676fa8cba8e7660c4ce3025c4c5c1373325c26b56691b1b5665070b71d81ea28906c0cd13e6a08519b525bbe5cdbfcd4f62d93bef5d4f5965a046000000011137adf0d1b92855198481cbe7d0dc85a4362fc9e54bac142db448a981a05ff60ea803a699dee15a007c306eb0aa65cd403bae9eb1c1f457623c840c65ca7170de24d8501b8c9b402bf5ec964f10ae4f31a3d10b20ac56a00c6c176acb56ab061ca3cd7dbde41c1a",
+    "recovery_only": "4b4844520002096f746865722d61707070a8e77b7034d18e1228a9ed180114580000000100000001bcf06151ce14f226a39ba42457ee641000000000000000000000000000000000000001a2a126bc0400000001ae9cae9ca613b70726dae454f208a660e033f4fe88aa29b66853a43fe858ea6600000000011137adf0d1b92855198481cbe7d0dc85a4362fc9e54bac142db448a981a05ff60ea803a699dee15a007c306eb0aa65cd403bae9eb1c1f457623c840c65ca7170de24d8501b8c9b402bf5ec964f10ae4f31a3d10b20ac56a00c6c176acb56ab061ca3cd7dbde41c1a",
+    "database_key": "da6d815db42e69a43eec7671bf4b34ea951a5a26f130f7fc8bab64ec63fc5647"
+   }
+  },
+  {
+   "id": "key_header/read-complete",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "library_id": "8d294db954529e413c5607fc2df729ff",
+    "revision": 1,
+    "commit": "78795616e7aaa499c1c89b46179dc123",
+    "complete": true
+   }
+  },
+  {
+   "id": "key_header/read-recovery-only",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "library_id": "8d294db954529e413c5607fc2df729ff",
+    "revision": 1,
+    "commit": "78795616e7aaa499c1c89b46179dc123",
+    "complete": false
+   }
+  },
+  {
+   "id": "key_header/read-cloud",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": true
+   },
+   "expect": {
+    "library_id": "8d294db954529e413c5607fc2df729ff",
+    "revision": 1,
+    "commit": "78795616e7aaa499c1c89b46179dc123",
+    "complete": false
+   }
+  },
+  {
+   "id": "key_header/unlock-lowest",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "key_header/unlock-four-lanes",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170706ecf994f1b2855ca89a170e4c71d4a6800000001000000012b1c3b86469749e7a83ef09e0cf4dde700000000000000000000000000000000000001a2a126bc0100000001e19c303b1936915739bcd850b73dc1e4facc7b2464dc7a2b0811240ecc5f019e01000200000000000300000004eed8da29c6b072ff1799d4689ec2078b521097e55b1fe3665188651d838619014d1257b5a3f07b8341e7be88c3c99e4b17bfe58421ce3d4a96265a3827a5b7e21d9ae844f45312d1da53ddf9a1da8862e3acc97ced258802be9e0a71aebea60771bddc18f66d0557000000012eaa30f4247255cdca79d89c4587edd2b353e95599dc32cc8b878f61c70143b2d18edc9e618763eb69e8b98d608fd7c162a75a3f13d2763a63c7ca9328e0f77049e6d5a283a78940286a876d26e705f8a39ed5a65311432d97251cdfd8f6ca5f63888a1fb3b42743",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "vault_key": "97a99d51c40d29d7a7b0ab66ad2b9a4ceccb779b7191cc341dabd3babd789fbd"
+   }
+  },
+  {
+   "id": "key_header/unlock-decomposed-password",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d61707066168ccef2999a8dc581d40945f360a4000000010000000179480d5cbb1ec84951a91c684c612ccf00000000000000000000000000000000000001a2a126bc0200000001d1eb29ff86dd67feea392b56ec968fd723c031b3ba7101eeb1c28ee105186d59010002000000000003000000015a6cce5b0fd5e5015f974c0fb77049d91413b8d93774fe7ab2ae732e76cee88b7b79a87b152af6ee4f7a83cde5e5755e20e4db9ee82dbd6afe70afc82c28f769f50a565d5e264df3f085c043c9cd5ecd401d915354cec1a807d764926115c3b6162132641d53ebe600000001f97ae65f7252c2b00507df0b036308c36d13afad5dd73266db86dac026dac04215bfc4afd4bb174fffe7a7e58e1197a3a22f91ce0fd699d028172c3d71d9b56b376c37315ce37dce127b04b8de19275513cb1c1feb7acc18582fda1103804e8b799d486e1e1105fc",
+    "password": "café made-up passphrase"
+   },
+   "expect": {
+    "vault_key": "9b95f0762601dc56131fc6e2597ef5c592dd72672598c8f0d47534dc57dafb2f"
+   }
+  },
+  {
+   "id": "key_header/unlock-K2-wrong-password",
+   "op": "unlock_password",
+   "covers": "K2",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 2"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-K3-contents-changed",
+   "op": "unlock_password",
+   "covers": "K3",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000173fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-K3-hash-changed",
+   "op": "unlock_password",
+   "covers": "K3",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e001302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-K4-slot-from-another-library",
+   "op": "unlock_password",
+   "covers": "K4",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001ec25cca533b1556ed810c899019bd34bbe7b4340a70483e8b47792dbf0c0b08001000200000000000300000001a058cd0fd44eae7be1f4b64be217899bb7971da07dbd7e43db18539b3d17197c496c58215ae907a7827d0ee9139823589c7e9beb664cc95f0cf858f177d02ef7634c82089a06fad784691834cfa8442b75cd1997847b41813257115d3e8cd418c5045c23b531d0f100000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-K4-made-at-changed",
+   "op": "unlock_password",
+   "covers": "K4",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000002e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-mac-changed",
+   "op": "unlock_password",
+   "covers": "K2",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c7",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-revision-changed",
+   "op": "unlock_password",
+   "covers": "K2",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000778795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "key_header/unlock-recovery-only",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "NeedsCompleteHeader"
+   }
+  },
+  {
+   "id": "key_header/unlock-K1-m-kib-too-low",
+   "op": "unlock_password",
+   "covers": "K1",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe94010001ffff000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "key_header/unlock-K1-t-too-high",
+   "op": "unlock_password",
+   "covers": "K1",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe9401000200000000000b0000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "key_header/unlock-K1-p-too-high",
+   "op": "unlock_password",
+   "covers": "K1",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000572fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "SettingsOutOfLimits"
+   }
+  },
+  {
+   "id": "key_header/unlock-another-app",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b4844520002096f746865722d61707070a8e77b7034d18e1228a9ed180114580000000100000001bcf06151ce14f226a39ba42457ee641000000000000000000000000000000000000001a2a126bc0400000001ae9cae9ca613b70726dae454f208a660e033f4fe88aa29b66853a43fe858ea660100020000000000030000000147452625ed77d8405fbe16398edf2e14c4c022ead5d23930b7b1c218067186c45129f702e28ec578503c2c3afda676fa8cba8e7660c4ce3025c4c5c1373325c26b56691b1b5665070b71d81ea28906c0cd13e6a08519b525bbe5cdbfcd4f62d93bef5d4f5965a046000000011137adf0d1b92855198481cbe7d0dc85a4362fc9e54bac142db448a981a05ff60ea803a699dee15a007c306eb0aa65cd403bae9eb1c1f457623c840c65ca7170de24d8501b8c9b402bf5ec964f10ae4f31a3d10b20ac56a00c6c176acb56ab061ca3cd7dbde41c1a",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "NotThisApp"
+   }
+  },
+  {
+   "id": "key_header/unlock-password-too-long",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "password": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expect": {
+    "error": "PasswordTooLong"
+   }
+  },
+  {
+   "id": "key_header/read-K6-complete-from-cloud",
+   "op": "read",
+   "covers": "K6",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": true
+   },
+   "expect": {
+    "error": "PasswordInCloudForm"
+   }
+  },
+  {
+   "id": "key_header/read-K10-version-1",
+   "op": "read",
+   "covers": "K10",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452010208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unsupported"
+   }
+  },
+  {
+   "id": "key_header/read-K10-version-1-short",
+   "op": "read",
+   "covers": "K10",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452010208746573742d6170708d294db954",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unsupported"
+   }
+  },
+  {
+   "id": "key_header/read-wrong-marker",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484453000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "key_header/read-policy-1",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000108746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "NotThisApp"
+   }
+  },
+  {
+   "id": "key_header/read-another-app",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b4844520002096f746865722d61707070a8e77b7034d18e1228a9ed180114580000000100000001bcf06151ce14f226a39ba42457ee641000000000000000000000000000000000000001a2a126bc0400000001ae9cae9ca613b70726dae454f208a660e033f4fe88aa29b66853a43fe858ea660100020000000000030000000147452625ed77d8405fbe16398edf2e14c4c022ead5d23930b7b1c218067186c45129f702e28ec578503c2c3afda676fa8cba8e7660c4ce3025c4c5c1373325c26b56691b1b5665070b71d81ea28906c0cd13e6a08519b525bbe5cdbfcd4f62d93bef5d4f5965a046000000011137adf0d1b92855198481cbe7d0dc85a4362fc9e54bac142db448a981a05ff60ea803a699dee15a007c306eb0aa65cd403bae9eb1c1f457623c840c65ca7170de24d8501b8c9b402bf5ec964f10ae4f31a3d10b20ac56a00c6c176acb56ab061ca3cd7dbde41c1a",
+    "cloud": false
+   },
+   "expect": {
+    "error": "NotThisApp"
+   }
+  },
+  {
+   "id": "key_header/read-present-2",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940200020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "key_header/read-extra-byte",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c600",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "key_header/read-one-byte-short",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "key_header/read-key-version-2",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000020000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "key_header/read-revision-0",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000078795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "key_header/read-revision-1-with-a-parent",
+   "op": "read",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc1239d33599cf49af19d3bb7d7ea8e6562bd000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "cloud": false
+   },
+   "expect": {
+    "error": "Unreadable"
+   }
+  },
+  {
+   "id": "recovery_unlock/complete",
+   "op": "unlock_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-4921M"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "recovery_unlock/recovery-only",
+   "op": "unlock_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "code": "314xr-70x2n-61xtg-7cyhz-0mj8q-4921m"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "recovery_unlock/C4-another-library",
+   "op": "unlock_code",
+   "covers": "C4",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "code": "5QTX5-011JE-XGK4F-9ECE9-K3Z66-HX3ZE"
+   },
+   "expect": {
+    "error": "CodeDoesntOpen"
+   }
+  },
+  {
+   "id": "recovery_unlock/K4-recovery-slot-changed",
+   "op": "unlock_code",
+   "covers": "K4",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35d565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-4921M"
+   },
+   "expect": {
+    "error": "CodeDoesntOpen"
+   }
+  },
+  {
+   "id": "recovery_unlock/mac-changed",
+   "op": "unlock_code",
+   "covers": "C4",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c7",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-4921M"
+   },
+   "expect": {
+    "error": "CodeDoesntOpen"
+   }
+  },
+  {
+   "id": "recovery_unlock/typing-error",
+   "op": "unlock_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-49210"
+   },
+   "expect": {
+    "error": "TypingError"
+   }
+  },
+  {
+   "id": "header_changes/new-password",
+   "op": "with_new_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "password": "made-up passphrase 2",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "changed_ms": 1798000001000
+   },
+   "random": "e8008a60a533a71e6ceacd15e3b0b18bf3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73",
+   "expect": {
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61"
+   }
+  },
+  {
+   "id": "header_changes/unlock-new-password",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "password": "made-up passphrase 2"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "header_changes/old-password-fails",
+   "op": "unlock_password",
+   "covers": "K2",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "password": "made-up passphrase 1"
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "header_changes/old-code-still-opens",
+   "op": "unlock_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-4921M"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "header_changes/new-code",
+   "op": "with_new_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "changed_ms": 1798000002000
+   },
+   "random": "a5733d5b8b4cf9851addf8fdb9233c1a101eacf906c52b73a2b8f7e47d5c1b81b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712",
+   "expect": {
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000003101eacf906c52b73a2b8f7e47d5c1b81e8008a60a533a71e6ceacd15e3b0b18b000001a2a126c3d000000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000003b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712f9a90d20aa566ffaa490cd7ef308a1d548b69dd3a02bdf36137c921ac96f90a471b4bfaa1685a44c9da21ec3920ca79e380ca3c930702e73eb7a3104e716e52335cac41097f0eb76129bbde2193eb710",
+    "code": "55ECY-NQ2TC-Z62HN-QFRZP-WJ6F0-TVWX7"
+   }
+  },
+  {
+   "id": "header_changes/new-code-opens",
+   "op": "unlock_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000003101eacf906c52b73a2b8f7e47d5c1b81e8008a60a533a71e6ceacd15e3b0b18b000001a2a126c3d000000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000003b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712f9a90d20aa566ffaa490cd7ef308a1d548b69dd3a02bdf36137c921ac96f90a471b4bfaa1685a44c9da21ec3920ca79e380ca3c930702e73eb7a3104e716e52335cac41097f0eb76129bbde2193eb710",
+    "code": "55ECY-NQ2TC-Z62HN-QFRZP-WJ6F0-TVWX7"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "header_changes/C8-old-code",
+   "op": "unlock_code",
+   "covers": "C8",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000003101eacf906c52b73a2b8f7e47d5c1b81e8008a60a533a71e6ceacd15e3b0b18b000001a2a126c3d000000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000003b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712f9a90d20aa566ffaa490cd7ef308a1d548b69dd3a02bdf36137c921ac96f90a471b4bfaa1685a44c9da21ec3920ca79e380ca3c930702e73eb7a3104e716e52335cac41097f0eb76129bbde2193eb710",
+    "code": "314XR-70X2N-61XTG-7CYHZ-0MJ8Q-4921M"
+   },
+   "expect": {
+    "error": "CodeDoesntOpen"
+   }
+  },
+  {
+   "id": "header_changes/password-kept",
+   "op": "unlock_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000003101eacf906c52b73a2b8f7e47d5c1b81e8008a60a533a71e6ceacd15e3b0b18b000001a2a126c3d000000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000003b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712f9a90d20aa566ffaa490cd7ef308a1d548b69dd3a02bdf36137c921ac96f90a471b4bfaa1685a44c9da21ec3920ca79e380ca3c930702e73eb7a3104e716e52335cac41097f0eb76129bbde2193eb710",
+    "password": "made-up passphrase 2"
+   },
+   "expect": {
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b"
+   }
+  },
+  {
+   "id": "header_changes/from-recovery-only",
+   "op": "with_new_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "password": "made-up passphrase 2",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "changed_ms": 1798000003000
+   },
+   "random": "782fb2b1c6f166b577240c299aa1351cffe7ef86f05dc4677294ea2815bd0959f95ae4fdd4d759a267af144ad6e3482c242f64f9c116b83f8b46a27e1ffd056ff4ac8a0bf841dee8",
+   "expect": {
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002782fb2b1c6f166b577240c299aa1351c78795616e7aaa499c1c89b46179dc123000001a2a126c7b80000000275ebc3225c7402acf4a73868c01d227bae314d95fa7824d50946ffe0a8a6f98401000200000000000300000001ffe7ef86f05dc4677294ea2815bd0959f95ae4fdd4d759a267af144ad6e3482c242f64f9c116b83f8b46a27e1ffd056ff4ac8a0bf841dee8393ac25b997032901b493a9ccfe6bd007267227c91399d3eb903dccad334f47a93af8ee52f83118ce13f8aa57ab8007b00000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386633f2cc3e9b261abcee80edbe65fc6203a9536554deacf7673c5b89e85f69f6f"
+   }
+  },
+  {
+   "id": "header_changes/new-code-from-recovery-only",
+   "op": "with_new_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940000000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "changed_ms": 1798000004000
+   },
+   "expect": {
+    "error": "NeedsCompleteHeader"
+   }
+  },
+  {
+   "id": "header_changes/wrong-vault-key",
+   "op": "with_new_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "vault_key": "abacdfbce5c9d0cab1171be461fb7a87237d2fcea3e7879009ac3b081470123b",
+    "password": "made-up passphrase 2",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "changed_ms": 1798000005000
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "header_changes/wrong-vault-key-code",
+   "op": "with_new_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "vault_key": "abacdfbce5c9d0cab1171be461fb7a87237d2fcea3e7879009ac3b081470123b",
+    "changed_ms": 1798000006000
+   },
+   "expect": {
+    "error": "UnlockFailed"
+   }
+  },
+  {
+   "id": "header_changes/new-password-too-short",
+   "op": "with_new_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "password": "aaaaaaaaaaa",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "changed_ms": 1798000007000
+   },
+   "expect": {
+    "error": "PasswordTooShort"
+   }
+  },
+  {
+   "id": "header_changes/at-the-last-revision",
+   "op": "with_new_password",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff00000001ffffffff78795616e7aaa499c1c89b46179dc1235ab9401f6bc4fcdf6f1232ec8c8c02cf000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c83638690aee04603fcddfff2d90396240690e905b750fa61a733c2efd4501d4298fdd3",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "password": "made-up passphrase 2",
+    "m_kib": 131072,
+    "t": 3,
+    "p": 1,
+    "changed_ms": 1798000008000
+   },
+   "expect": {
+    "error": "LimitReached"
+   }
+  },
+  {
+   "id": "header_changes/code-at-the-last-revision",
+   "op": "with_new_code",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff00000001ffffffff78795616e7aaa499c1c89b46179dc1235ab9401f6bc4fcdf6f1232ec8c8c02cf000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c83638690aee04603fcddfff2d90396240690e905b750fa61a733c2efd4501d4298fdd3",
+    "vault_key": "4b42e23dc6c1ccd1b5606ea8f5994074337568405f83975dccc50471187c179b",
+    "changed_ms": 1798000009000
+   },
+   "expect": {
+    "error": "LimitReached"
+   }
+  },
+  {
+   "id": "header_changes/same",
+   "op": "check_not_older",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "revision": 2,
+    "commit": "e8008a60a533a71e6ceacd15e3b0b18b"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "header_changes/newer",
+   "op": "check_not_older",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000003101eacf906c52b73a2b8f7e47d5c1b81e8008a60a533a71e6ceacd15e3b0b18b000001a2a126c3d000000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000003b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712f9a90d20aa566ffaa490cd7ef308a1d548b69dd3a02bdf36137c921ac96f90a471b4bfaa1685a44c9da21ec3920ca79e380ca3c930702e73eb7a3104e716e52335cac41097f0eb76129bbde2193eb710",
+    "revision": 2,
+    "commit": "e8008a60a533a71e6ceacd15e3b0b18b"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "header_changes/K5-older",
+   "op": "check_not_older",
+   "covers": "K5",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6",
+    "revision": 2,
+    "commit": "e8008a60a533a71e6ceacd15e3b0b18b"
+   },
+   "expect": {
+    "error": "RolledBack"
+   }
+  },
+  {
+   "id": "header_changes/K5-same-revision-other-commit",
+   "op": "check_not_older",
+   "covers": "K5",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "revision": 2,
+    "commit": "78795616e7aaa499c1c89b46179dc123"
+   },
+   "expect": {
+    "error": "RolledBack"
+   }
+  },
+  {
+   "id": "header_changes/on-current",
+   "op": "check_builds_on",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "current": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6"
+   },
+   "expect": {
+    "ok": true
+   }
+  },
+  {
+   "id": "header_changes/K9-on-older",
+   "op": "check_builds_on",
+   "covers": "K9",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000003101eacf906c52b73a2b8f7e47d5c1b81e8008a60a533a71e6ceacd15e3b0b18b000001a2a126c3d000000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000003b56f2da26a8fa05bdffc0d02d1e789f163fe7612b8a08712f9a90d20aa566ffaa490cd7ef308a1d548b69dd3a02bdf36137c921ac96f90a471b4bfaa1685a44c9da21ec3920ca79e380ca3c930702e73eb7a3104e716e52335cac41097f0eb76129bbde2193eb710",
+    "current": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff000000010000000178795616e7aaa499c1c89b46179dc12300000000000000000000000000000000000001a2a126bc0000000001e101302272cfbce8ef48017799c68c1627177743fa3db81228f615007defbe940100020000000000030000000172fc72724ec47d98a1220ad8299e5a0cc905d49664488a8ccfca3ecce3afff5944dc5150c36074ef3fc19a2975bbdf093c18b7620bce8b060dbe8bf562cf3b16200a35bf69f6b406e110faeb85137476211499cc099a10e067152317258216db1f13122fe36bf8c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c8363866791b9af7fe935e86362bd0c61058e650a4c02980f97c6e81b3f44b517af44c6"
+   },
+   "expect": {
+    "error": "NotCurrent"
+   }
+  },
+  {
+   "id": "header_changes/K9-other-library",
+   "op": "check_builds_on",
+   "covers": "K9",
+   "input": {
+    "app_id": "test-app",
+    "header": "4b484452000208746573742d6170708d294db954529e413c5607fc2df729ff0000000100000002e8008a60a533a71e6ceacd15e3b0b18b78795616e7aaa499c1c89b46179dc123000001a2a126bfe800000002a619af1d708f77fecc1a97f6ecd1243c77126e34598a3ac30a417258150bea5a01000200000000000300000001f3bcb71acae60d2c464bde771a6ec597777e073568045d6324ae2fd4c5528853cda042c764da236458660ac660e4af27c3ff04bd7bcc2b73f788466011b4a549f0b2a9c1eecf172ef040aeb5c928557dc005b28df11a14f2662881caf1ef6ad885f113987b4cd3c300000001efd4c48f97377ef911e26e38396b9e89ae5c9107fa126ca224b35c565eb189da103369567de118e743d8949d013c03bd9f41464fc7730b10af93a3097db59e90ed977f8a5c836386ca329b31cc39379b8b6368d511e6153a966e39c0e519de758b6d167ea495ed61",
+    "current": "4b484452000208746573742d61707051083ac984b111cb7a654d9861ab59ac00000001000000014683d7f7c69cf897f520ff30417f5d1200000000000000000000000000000000000001a2a126bc0300000001ec25cca533b1556ed810c899019bd34bbe7b4340a70483e8b47792dbf0c0b08001000200000000000300000001a058cd0fd44eae7be1f4b64be217899bb7971da07dbd7e43db18539b3d17197c496c58215ae907a7827d0ee9139823589c7e9beb664cc95f0cf858f177d02ef7634c82089a06fad784691834cfa8442b75cd1997847b41813257115d3e8cd418c5045c23b531d0f10000000161d1c70c26487e7f28658ad812252f92dbab5f14e0788315af81f77c2baddbd4730cad2138f74923c351a7554ef6ddd3f11686a051582e79121d743753a1fe332dff84c16ff92e2a7b8bd726e88616d03af386c39c958376fa3179ec000e25cf042336e7e5391c20"
+   },
+   "expect": {
+    "error": "NotCurrent"
+   }
+  }
+ ]
+}

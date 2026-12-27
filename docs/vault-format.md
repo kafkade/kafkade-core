@@ -106,7 +106,8 @@ derive(key, salt, label, extra) =
     HKDF-SHA256(ikm = key, salt = salt, info = lp(label) ‖ lp(app_id) ‖ extra, length = 32)
 ```
 
-`app_id` is always included, so two apps can never derive the same key.
+`app_id` is always included, so two apps can never derive the same key. Where `extra` names a field, it
+has the width its layout gives it; a bare `key_version` is `key_version u32`. "empty" means no bytes.
 
 ## Quantum computers and AI
 
@@ -284,6 +285,10 @@ wrapped  = XChaCha20-Poly1305(wrap key, nonce, aad, vault key)
 aad      = lp("kafkade/v1/recovery-slot") ‖ version ‖ policy ‖ lp(app_id) ‖ library_id
          ‖ key_version ‖ made_at
 ```
+
+In both slots' associated data, each field has its width from the header layout above: `version` and
+`policy` are `u8`; `key_version`, `made_at`, `m_kib`, `t` and `p` are `u32`. `wrapped` is the 32-byte
+ciphertext followed by the 16-byte tag.
 
 A Protected library never changes its key in place, so it has no need for a public key
 here. The code is needed only when it is made or used.
@@ -1202,3 +1207,4 @@ nothing on real devices.
 | 2026-12-25 | Second-model review | Two reviewers, each covering one half. GPT-6.3 Astra: completeness, consistency and crash recovery. It declined to assess the cryptography. Gemini 4 Neon: safety of the design. All blocking findings were corrected. Both ended with nothing blocking. It was a review by AI models, not an outside audit |
 | 2026-12-25 | Format accepted as a whole | Approved by the maintainer, at version 0. Changes from here need the maintainer's approval |
 | 2026-12-26 | Key header `created_ms` | Clarified as the time each revision was made, approved by the maintainer ([spec 004](../specs/004-crypt-keys/plan.md) Q1) |
+| 2026-12-27 | Field widths | Clarified: fields in `derive`'s `extra` and in the slots' associated data keep their layout widths, `key_version` is `u32`, and "empty" is no bytes. Approved by the maintainer ([spec 004](../specs/004-crypt-keys/plan.md) revision 4). The format's bytes don't change |
