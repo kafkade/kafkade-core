@@ -38,7 +38,7 @@ credentials, or maintainer access as blocked rather than passed.
 
 ### V. Git and tracker boundaries
 
-Follow the Git policy in `AGENTS.md`. Unless it says otherwise, agents leave
+Follow the Git Policy in `AGENTS.md`. Unless it says otherwise, agents leave
 every change uncommitted for maintainer review and don't create or change
 branches, commits, pull requests, issues, or milestones without explicit
 authorization.
@@ -54,7 +54,7 @@ policy in `AGENTS.md`.
 - Boundaries
 - Public repository
 - Checks
-- Git
+- Git Policy
 
 ## Governance
 
@@ -63,4 +63,4 @@ Change this file only when the list of principle sections or the product
 truth documents change, and bump its version: MINOR when a section is added
 or removed, PATCH for wording.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
+**Version**: 1.0.1 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-27
