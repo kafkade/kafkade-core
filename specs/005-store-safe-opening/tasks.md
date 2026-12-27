@@ -180,7 +180,7 @@ with a matching key check and without one.
 
 - [x] TV01 Run every command in [quickstart.md](quickstart.md) and the repository's checks (`cargo fmt --check`, both clippy runs, `cargo test --locked` plain and with `--features sqlcipher-tests`, `cargo +1.91 check --locked`, `scripts/check-crypt-deps.sh`, `cargo deny check`, `npm run lint:markdown`, `npm run check:affected`), and fill the plan's Verification table with each command, result and evidence. Mark CI and the release as pending (verified: every command passed on 2026-12-27, including `make.py --check`; the plan's Verification table is filled, with CI and the release pending)
 - [x] TV02 Update directly related documentation and the changelog's Unreleased section (T032, T033), and set the spec's and plan's status to "Implemented" only when every row but the release passes (verified: spec and plan set to "Implemented", not released)
-- [ ] TV03 Update issue #19's checklist only as far as the evidence supports, and only if the maintainer asks
+- [x] TV03 Update issue #19's checklist only as far as the evidence supports, and only if the maintainer asks (verified: the maintainer asked on 2026-12-27; #19 has no checkboxes, so a [progress comment](https://github.com/kafkade/kafkade-core/issues/19#issuecomment-8128912851) maps each of its points to the evidence. The issue stays open until the release)
 - [ ] TV04 **Maintainer**: review, commit and open the pull request; then release `v0.2.0` with `kafkade-crypt` (#22), with its entry in `security/affected.json` (FR-022)
 
 ---
