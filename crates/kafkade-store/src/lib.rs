@@ -28,9 +28,15 @@
 //! # Ok(()) }
 //! ```
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
+mod create;
+mod engine;
 mod error;
+mod files;
+mod key;
+mod open;
+mod outcome;
 mod runner;
 mod set;
 
