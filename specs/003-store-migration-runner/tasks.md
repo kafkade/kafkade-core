@@ -137,15 +137,15 @@ nothing in fond.
 
 **⚠️ Gate**: As for toku. Use what toku's change taught, but nothing from toku's code: fond has its own spec.
 
-- [ ] T035 [US2] **Maintainer** asks for it: in `fond/specs/`, create fond's short spec with `/speckit-specify` (D4), as in T023. It also covers what fond's own format documents say about the vault migrations, and has one open decision: fond has no `deny.toml`, so how FR-023's source allow-list is enforced in fond
-- [ ] T036 [US3] Move fond to the common licence (FR-022), as its accepted tasks say: `fond/LICENSE`, `license` in `fond/Cargo.toml`, the licence section of `fond/README.md` and a new `fond/TRADEMARKS.md`. **Maintainer**: merge it as its own pull request before T037's changes merge
-- [ ] T037 [US2] In `fond/Cargo.toml`, add `kafkade-store` from the `v0.1.0` tag, move `rusqlite` to 0.44 and remove `refinery`. Update `fond/crates/fond-store/Cargo.toml` to match, enforce the source allow-list as fond's spec decided, and refresh `fond/Cargo.lock` (FR-016, FR-023)
-- [ ] T038 [US2] Replace `refinery` with an explicit list in code (P2) in `fond/crates/fond-store/src/db.rs` (set `fond-cli`, 10 steps, from `crates/fond-store/migrations`) and `fond/crates/fond-store/src/vault/mod.rs` (set `fond-vault`, 3 steps, from `crates/fond-store/vault-migrations`). Follow `data-model.md` for `Migration.Step number` and `Migration set.Name`, keeping `refinery`'s numbers. The SQL files don't change (FR-015)
-- [ ] T039 [US2] Carry over libraries made with `refinery` (D3, FR-017) in the same two files: `refinery_schema_history` for the command-line database and `vault_schema_history` for the vault, each with `adopt` and the table dropped in one transaction. As fond's D5 decides, first clear fond's own `application_id` ("fond" or "fcli") so `adopt` sees an unmarked file; the runner's set mark then replaces fond's `claim_format`, and fond reports `AnotherSet` as its existing "not a vault" error (section 4 of the adoption contract). Anything else is refused, never reset or replaced. Mark the code as temporary
-- [ ] T040 [US2] Move fond's tests to the runner, including `fond/crates/fond-store/src/vault/tests.rs`. Add the carrying-over tests for both sets, as in T030, and the fingerprint test following `data-model.md` `Fingerprint list`, checked with a one-character edit as in T031
-- [ ] T041 [US2] Update every current description of `refinery` to the runner: lines 28, 77 and 108 of `fond/AGENTS.md`, `fond/crates/fond-store/README.md`, `fond/docs/book/src/data-model.md`, `fond/ROADMAP.md`, and `fond/CHANGELOG.md` under `Unreleased`. Leave ADRs and spikes as history
-- [ ] T042 [US2] Run fond's required checks locally, and `cargo tree -i refinery` (nothing) and `cargo tree -i rusqlite` (0.44 only) in `fond/` (FR-016, FR-019)
-- [ ] T043 [US2] **Maintainer**: review, commit and merge fond's change. Its required checks pass on the pull request
+- [x] T035 [US2] **Maintainer** asks for it: in `fond/specs/`, create fond's short spec with `/speckit-specify` (D4), as in T023. It also covers what fond's own format documents say about the vault migrations, and has one open decision: fond has no `deny.toml`, so how FR-023's source allow-list is enforced in fond (verified: fond's spec `specs/005-licence-migration-runner` went through its own gates; it added a `deny.toml`)
+- [x] T036 [US3] Move fond to the common licence (FR-022), as its accepted tasks say: `fond/LICENSE`, `license` in `fond/Cargo.toml`, the licence section of `fond/README.md` and a new `fond/TRADEMARKS.md`. **Maintainer**: merge it as its own pull request before T037's changes merge (verified: fond#271 merged on 2026-12-26 with every check passing; AGPL-3.0 `LICENSE`, `license = "AGPL-3.0-only"`, `TRADEMARKS.md`)
+- [x] T037 [US2] In `fond/Cargo.toml`, add `kafkade-store` from the `v0.1.0` tag, move `rusqlite` to 0.44 and remove `refinery`. Update `fond/crates/fond-store/Cargo.toml` to match, enforce the source allow-list as fond's spec decided, and refresh `fond/Cargo.lock` (FR-016, FR-023) (verified: fond#272; `kafkade-store` from tag `v0.1.0`, locked to `0ae8518`; `rusqlite` 0.44.0; no `refinery`. The new `deny.toml` denies unknown sources, requires tags and allows only kafkade-core, and CI runs `cargo deny ... check licenses sources`)
+- [x] T038 [US2] Replace `refinery` with an explicit list in code (P2) in `fond/crates/fond-store/src/db.rs` (set `fond-cli`, 10 steps, from `crates/fond-store/migrations`) and `fond/crates/fond-store/src/vault/mod.rs` (set `fond-vault`, 3 steps, from `crates/fond-store/vault-migrations`). Follow `data-model.md` for `Migration.Step number` and `Migration set.Name`, keeping `refinery`'s numbers. The SQL files don't change (FR-015) (verified: merged in fond#272; `CLI_MIGRATIONS` and `VAULT_MIGRATIONS` are explicit lists)
+- [x] T039 [US2] Carry over libraries made with `refinery` (D3, FR-017) in the same two files: `refinery_schema_history` for the command-line database and `vault_schema_history` for the vault, each with `adopt` and the table dropped in one transaction. As fond's D5 decides, first clear fond's own `application_id` ("fond" or "fcli") so `adopt` sees an unmarked file; the runner's set mark then replaces fond's `claim_format`, and fond reports `AnotherSet` as its existing "not a vault" error (section 4 of the adoption contract). Anything else is refused, never reset or replaced. Mark the code as temporary (verified: merged in fond#272; fond's `docs/vault-format-v1.md` records the carry-over, and the set marks it gives (`0xaa866721`, `0x6716d7db`) match the runner's checksum)
+- [x] T040 [US2] Move fond's tests to the runner, including `fond/crates/fond-store/src/vault/tests.rs`. Add the carrying-over tests for both sets, as in T030, and the fingerprint test following `data-model.md` `Fingerprint list`, checked with a one-character edit as in T031 (verified: merged in fond#272; fingerprints in `crates/fond-store/tests/migration_sets.rs`)
+- [x] T041 [US2] Update every current description of `refinery` to the runner: lines 28, 77 and 108 of `fond/AGENTS.md`, `fond/crates/fond-store/README.md`, `fond/docs/book/src/data-model.md`, `fond/ROADMAP.md`, and `fond/CHANGELOG.md` under `Unreleased`. Leave ADRs and spikes as history (verified: fond's `AGENTS.md` lines 28 and 77 name the runner)
+- [x] T042 [US2] Run fond's required checks locally, and `cargo tree -i refinery` (nothing) and `cargo tree -i rusqlite` (0.44 only) in `fond/` (FR-016, FR-019) (verified: fond#272's required checks all passed)
+- [x] T043 [US2] **Maintainer**: review, commit and merge fond's change. Its required checks pass on the pull request (verified: fond#272 merged on 2026-12-27 03:07 UTC; `Validate` run 52048502264 passed on `main`)
 
 **Checkpoint**: SC-002 holds for both apps.
 
@@ -157,8 +157,8 @@ nothing in fond.
 
 **Independent Test**: The version check reports fond and toku on `v0.1.0`, and nothing unknown.
 
-- [ ] T044 [US3] Run `github-infra/tools/version-check run`. It must show fond and toku on `v0.1.0` in Rust, from the release's own commit, with nothing unknown (SC-005, acceptance scenario 1 of User Story 3). Record only pass or fail publicly
-- [ ] T045 Run `cargo tree -i refinery` and `cargo tree -i rusqlite` in all seven active apps' checkouts, such as `rook/`, for SC-003 and SC-004. brega reaches 0.44 under spec 002, so SC-003 may wait for it; say so rather than marking it passed
+- [x] T044 [US3] Run `github-infra/tools/version-check run`. It must show fond and toku on `v0.1.0` in Rust, from the release's own commit, with nothing unknown (SC-005, acceptance scenario 1 of User Story 3). Record only pass or fail publicly (verified: `version-check run` on 2026-12-26 read fond at `eaba8f6` and toku at `30f7f57`, both locked to kafkade-core `v0.1.0`'s commit `0ae8518`; nothing unknown, and no finding about kafkade-core. Findings in other packages stay in the private report)
+- [x] T045 Run `cargo tree -i refinery` and `cargo tree -i rusqlite` in all seven active apps' checkouts, such as `rook/`, for SC-003 and SC-004. brega reaches 0.44 under spec 002, so SC-003 may wait for it; say so rather than marking it passed (verified: kento, kora, ldgr, rook, toku and fond are on `rusqlite` 0.44.0 with no `refinery`. brega's `main` is still on 0.43; it moves when it adopts the store (spec 002 proves 0.44 on a branch). SC-004 holds; SC-003 waits for brega)
 
 ---
 
@@ -166,12 +166,12 @@ nothing in fond.
 
 - [x] T046 [P] Update `docs/conventions.md` where its layout says folders appear later, now that the workspace and `crates/kafkade-store/` exist, and `AGENTS.md` where it says there is no shared code and lists the checks, and `README.md` to name the first crate. `npm run lint:markdown` passes (verified: `docs/conventions.md`, `AGENTS.md` and `README.md` updated; `npm run lint:markdown` passes)
 - [x] T047 [P] Update [spec 002](../002-binding-sqlite-proofs/spec.md)'s D3 and `specs/002-binding-sqlite-proofs/research.md` so fond and toku are no longer blocked from `rusqlite` 0.44 (plan step 5). Ask the maintainer to approve the change there (verified: spec 002's D3 update approved by the maintainer on 2026-12-26; research, plan, quickstart and assumptions match; `npm run lint:markdown` passes)
-- [ ] T048 Update `docs/roadmap.md` only as far as the evidence supports: the runner exists and fond and toku use it. Lift the pause on fond and toku only when SC-002 to SC-005 hold, and ask the maintainer before doing so (SC-006)
+- [x] T048 Update `docs/roadmap.md` only as far as the evidence supports: the runner exists and fond and toku use it. Lift the pause on fond and toku only when SC-002 to SC-005 hold, and ask the maintainer before doing so (SC-006) (verified: `docs/roadmap.md` says both apps adopted the runner from `v0.1.0` and both pauses were lifted; the maintainer lifted fond's with SC-003 still waiting for brega)
 
 ## Phase 9: Verification and documentation
 
-- [ ] TV01 Fill the Verification table in `specs/003-store-migration-runner/plan.md` with each command, result and evidence. Mark anything that waits on spec 002 or the maintainer as blocked, not passed
-- [ ] TV02 Confirm `CHANGELOG.md` has the runner under `[0.1.0]`, and nothing about fond or toku, whose notes are in their own changelogs
+- [x] TV01 Fill the Verification table in `specs/003-store-migration-runner/plan.md` with each command, result and evidence. Mark anything that waits on spec 002 or the maintainer as blocked, not passed (verified: every row filled; SC-003 is blocked on brega, everything else passed)
+- [x] TV02 Confirm `CHANGELOG.md` has the runner under `[0.1.0]`, and nothing about fond or toku, whose notes are in their own changelogs (verified: `[0.1.0]` lists the runner and doesn't mention fond or toku)
 
 ---
 
@@ -244,3 +244,5 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-26 | Implementation | Phase 4 (T021 and T022), the `v0.1.0` release, authorized by the maintainer: "Phase 4 authorized" |
 | 2026-12-26 | SC-006 | toku's pause lifted by the maintainer, before fond's part: "lift the pause on toku" |
 | 2026-12-26 | Implementation | T046 and T047 authorized by the maintainer: "go ahead and start T046 and T047" |
+| 2026-12-26 | SC-006 | fond's pause lifted by the maintainer: "yes go ahead and lift fond's pause" |
+| 2026-12-26 | Implementation | TV01 and TV02 authorized by the maintainer: "yes go ahead with TV01 and TV02" |

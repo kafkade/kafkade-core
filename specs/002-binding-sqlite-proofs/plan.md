@@ -155,22 +155,48 @@ Phase 1's specs for KafkadeKit and the shared store.
 4. Steps 2 and 3 can run in parallel. I record the results here.
 5. The maintainer closes the drafts and deletes the branches.
 
+## Results
+
+Recorded on 2026-12-26. No app's weakness is named here.
+
+### Bindings proof
+
+| Binding | Tests passed | Adapter size | Byte copies at the boundary | 1 MiB round trip (Mac / simulator) | Awkward |
+| --- | --- | --- | --- | --- | --- |
+| rook, UniFFI 0.33 | 7 of 7 on the Mac and on the iPhone simulator; 6 Rust unit tests | 106 lines of Swift, 141 of Rust | 3 each way: a Swift array, a Rust buffer, then a `Vec` filled one byte at a time | 5.4 ms / 5.8 ms | Failures need two Rust types, one to receive and one to return. rook's CI runs RookKit's tests on the Mac only; the simulator run was local |
+| toku, C interface | 7 of 7 on the Mac and on the iPhone simulator; 7 Rust unit tests | 170 lines of Swift, 370 of Rust | 1 each way: Rust copies the input, and writes straight into Swift's buffer | 0.11 ms / 0.29 ms | About 2.6 times the Rust, with buffer rules and failure codes written by hand. A new status (15). `usize` arrives in Swift as `UInt`. toku compiles the Swift 6 package in Swift 5 mode without warnings |
+
+The prototype itself needed no change for either binding.
+
+### `rusqlite` proof
+
+| App | Version tried | Outcome | Evidence | Blocker |
+| --- | --- | --- | --- | --- |
+| brega | 0.44 | Passed | Draft brega#304 (`5c231c3`): every required check passed, CI run 52048439531, including the Apple job and cargo-deny | None. Its `main` stays on 0.43 until it adopts the store |
+| fond | 0.44 | Passed | `main` `eaba8f6`, after fond#272: `Validate` run 52048502264 | None |
+| kento | 0.44 | Passed | `main` `3403871`: CI run 51848971468 | None |
+| kora | 0.44 | Passed | `main` `0171ead`: CI run 51849052434 | None |
+| ldgr | 0.44 | Passed | `main` `292ba70`: CI run 51844977160 | None |
+| rook | 0.44 | Passed | `main` `dc62c3c`: CI run 51977954214 | None |
+| toku | 0.44 | Passed | `main` `30f7f57`, after toku#351: CI run 52036600002 | None |
+
 ## Verification *(mandatory)*
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001, FR-002 | Review the prototype; `swift test` in the package; builds for iOS 17 and macOS 14 | Pending | |
-| FR-003 | Both adapters build in their apps | Pending | |
-| FR-004, SC-001 | Test cases 1 and 3 in the contract, both apps, both platforms | Pending | |
-| FR-005, SC-002 | Test cases 2 and 5 in the contract | Pending | |
-| FR-006 | Test case 4 in the contract, Swift and Rust | Pending | |
-| FR-007 | Each app's required check on its draft pull request | Pending | |
-| FR-008 | Adapter sizes, copy counts and 1 MiB times recorded here | Pending | |
-| FR-009, FR-011, FR-012, SC-003 | The result table, one row per app | Pending | |
-| FR-010 | brega's draft passes its required check; the four apps' main CI | Pending | |
-| FR-013, SC-005 | Every draft closed unmerged, every branch deleted, every main unchanged | Pending | |
-| FR-014, FR-015 | Review: made-up data, no app weakness named | Pending | |
-| SC-004 | The maintainer decides KafkadeKit's shape and the store's `rusqlite` version from the results | Pending | |
+| FR-001, FR-002 | Review the prototype; `swift test` in the package; builds for iOS 17 and macOS 14 | Passed | `KafkadeKit` package with one module, Swift 6, no dependencies; `swift test` 6 of 6; `xcodebuild` BUILD SUCCEEDED for iOS and macOS |
+| FR-003 | Both adapters build in their apps | Passed | Both adapters build in their apps, locally and on their drafts: rook#147 and toku#354 |
+| FR-004, SC-001 | Test cases 1 and 3 in the contract, both apps, both platforms | Passed | Contract cases 1 and 3 pass in both apps on the Mac and the iPhone simulator (Results above) |
+| FR-005, SC-002 | Test cases 2 and 5 in the contract | Passed | Contract cases 2 and 5 pass in both apps on both platforms; a Rust panic arrives as `unavailable`, never a crash |
+| FR-006 | Test case 4 in the contract, Swift and Rust | Passed | Case 4 passes in Swift in both apps, and in each app's Rust unit tests (`the_marker_never_appears_in_text`, `the_marker_never_appears_in_messages`) |
+| FR-007 | Each app's required check on its draft pull request | Passed | rook#147: every required check passed, CI run 52053286554, including Apple validation, which runs RookKit's tests on the Mac. toku#354: every required check passed, CI run 52053317432, including the Apple macOS and iOS jobs, which run TokuKit's tests on both |
+| FR-008 | Adapter sizes, copy counts and 1 MiB times recorded here | Passed | Recorded in Results above |
+| FR-009, FR-011, FR-012, SC-003 | The result table, one row per app | Passed | The `rusqlite` table above: 0.44 for all seven; brega's draft changed only the version lines and the lock file |
+| FR-010 | brega's draft passes its required check; the four apps' main CI | Passed | brega#304's required checks passed; the five apps' main CI runs are in the table above |
+| FR-013, SC-005 | Every draft closed unmerged, every branch deleted, every main unchanged | Passed | rook#147, toku#354 and brega#304 closed unmerged; every `proof/*` branch deleted; no `main` mentions the proof, and brega's `main` is still on 0.43 (T029, T030) |
+| FR-014, FR-015 | Review: made-up data, no app weakness named | Passed | Review on 2026-12-26: the tests use made-up identifiers, bytes and the marker only; this plan names apps only for versions, build results and timings |
+| D4 | The rehearsal's releases | Passed | `v0.0.1` and `v0.0.2` each released a Rust crate and a Swift package from one tag, and all seven apps installed both from the same tag ([spec 001](../001-version-check/tasks.md), T064). `docs/roadmap.md` already says the item is done |
+| SC-004 | The maintainer decides KafkadeKit's shape and the store's `rusqlite` version from the results | Passed | Decided by the maintainer on 2026-12-26 from the results: KafkadeKit's shape stays as written, and the store uses `rusqlite` 0.44 |
 
 ## Revisions
 
@@ -183,3 +209,4 @@ Phase 1's specs for KafkadeKit and the shared store.
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-26 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Tasks and implementation aren't authorized by this |
+| 2026-12-26 | Results | KafkadeKit's planned shape kept as written, and `rusqlite` 0.44 chosen for the store, by the maintainer |

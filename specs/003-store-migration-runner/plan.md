@@ -172,35 +172,35 @@ No rule is broken, so nothing needs justifying.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `cargo test -p kafkade-store` (empty and behind databases reach the last step, in order) | Pending | |
-| FR-002 | `cargo test -p kafkade-store` (failing step leaves the previous state) | Pending | |
-| FR-003 | `cargo test -p kafkade-store` (progress readable from the header; no table added) | Pending | |
-| FR-004 | `cargo test -p kafkade-store` (ahead database refused and unchanged) | Pending | |
-| FR-005 | `cargo test -p kafkade-store` (another set's file refused) | Pending | |
-| FR-006 | `cargo test -p kafkade-store` (gap, repeat, step 0, first step 2, empty name refused) | Pending | |
-| FR-007 | `cargo test -p kafkade-store` (`progress` changes nothing, even read-only) | Pending | |
-| FR-008 | `cargo test -p kafkade-store` (`migrate_to` stops at the step; refuses going back) | Pending | |
-| FR-009 | `cargo test -p kafkade-store` (two connections, each step once) | Pending | |
-| FR-010 | `cargo test -p kafkade-store` (error text names set and step, no row values) | Pending | |
-| FR-011 | `cargo test -p kafkade-store --features sqlcipher-tests` | Passed locally | 41 tests pass on SQLCipher with an encrypted file, 2026-12-26; `cipher_version` proves the engine; a different key can't read the file. CI not yet run |
+| FR-001 | `cargo test -p kafkade-store` (empty and behind databases reach the last step, in order) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. Tests `an_empty_database_gets_every_step_in_order`, `a_database_behind_gets_only_the_missing_steps` |
+| FR-002 | `cargo test -p kafkade-store` (failing step leaves the previous state) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `a_failing_step_leaves_the_state_after_the_step_before`, `a_constraint_that_fails_at_commit_fails_the_step`, `a_hidden_commit_is_still_caught` |
+| FR-003 | `cargo test -p kafkade-store` (progress readable from the header; no table added) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. The states tests read `application_id` and `user_version`; `tables_named_like_pragmas_cant_fake_the_header` |
+| FR-004 | `cargo test -p kafkade-store` (ahead database refused and unchanged) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `a_database_ahead_of_the_app_is_refused` |
+| FR-005 | `cargo test -p kafkade-store` (another set's file refused) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `another_sets_database_is_refused`, `two_openers_of_different_sets_on_a_new_file_cant_both_migrate_it` |
+| FR-006 | `cargo test -p kafkade-store` (gap, repeat, step 0, first step 2, empty name refused) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `check_refuses_badly_numbered_sets_before_anything_runs`, which also refuses SQL with NUL |
+| FR-007 | `cargo test -p kafkade-store` (`progress` changes nothing, even read-only) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `progress_works_on_a_read_only_connection_and_migrating_is_refused`, `progress_never_takes_a_write_lock` |
+| FR-008 | `cargo test -p kafkade-store` (`migrate_to` stops at the step; refuses going back) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `migrate_to_stops_at_the_step`, `migrate_to_never_goes_back` |
+| FR-009 | `cargo test -p kafkade-store` (two connections, each step once) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `two_openers_of_one_set_apply_each_step_once`, 10 rounds; `an_opener_waits_for_another_openers_lock` |
+| FR-010 | `cargo test -p kafkade-store` (error text names set and step, no row values) | Passed | `cargo test --locked` in `crates/kafkade-store`: 40 tests pass, and 41 with `--features sqlcipher-tests`, 2026-12-26; CI run 52016777383 on `main`. `a_failure_never_shows_the_databases_contents` checks the text, debug output and cause chain |
+| FR-011 | `cargo test -p kafkade-store --features sqlcipher-tests` | Passed | 41 tests pass on SQLCipher with an encrypted file, 2026-12-26; `cipher_version` proves the engine; a different key can't read the file. CI runs the same on `main` (run 52016777383) |
 | FR-012 | Review: no file-opening calls in `crates/kafkade-store/src` | Passed | Searched `src` for `std::fs`, `File`, `Path`, `Connection::open`, `OpenOptions`, `PRAGMA key`, `println`, `eprintln`, `log::` and `tracing`: none, 2026-12-26 |
-| FR-013 | Each app's fingerprint test fails after a one-character edit to a released step | Pending | |
+| FR-013 | Each app's fingerprint test fails after a one-character edit to a released step | Passed | On 2026-12-26, a space added to one released migration made toku's `migration_runner` test fail (1 of 9) and fond's `migration_sets` test fail (1 of 2); both passed again once it was removed |
 | FR-014 | Review: no app names in `crates/kafkade-store` | Passed | Searched the crate for the eight app names, case-insensitive: none, 2026-12-26 |
-| FR-015 | Each app's tests with every set on the runner | Pending | |
-| FR-016 | `cargo tree -i rusqlite` and `cargo tree -i refinery` in fond and toku | Pending | |
-| FR-017 | Each app's test: a library built by `refinery` carries over and keeps its tables | Pending | |
-| FR-018 | toku's `AGENTS.md` names the runner | Pending | |
-| FR-019 | fond's and toku's required checks on their pull requests | Pending | |
-| FR-020 | `release tag --push` for `v0.1.0`; `npm run check:affected` | Pending | |
-| FR-021 | The pull request shows the Rust job, and **CI Pass** waits for it | Pending | |
-| FR-022 | Each app's `LICENSE` and `Cargo.toml` before its adoption change merges | Pending | |
-| FR-023 | Each app's `Cargo.toml` points to the `v0.1.0` tag; its source allow-list names only kafkade-core | Pending | |
-| SC-001 | Both `cargo test` runs above | Pending | |
-| SC-002 | Same as FR-019 | Pending | |
-| SC-003 | `cargo tree -i rusqlite` in all seven active apps shows 0.44 | Pending | |
-| SC-004 | `cargo tree -i refinery` in all seven active apps finds nothing | Pending | |
-| SC-005 | `version-check run` shows fond and toku on `v0.1.0`, nothing unknown | Pending | |
-| SC-006 | The roadmap's pause on fond and toku is lifted | Partly: toku lifted | The maintainer lifted toku's pause on 2026-12-26, after toku#350 and toku#351 merged. fond's pause stays |
+| FR-015 | Each app's tests with every set on the runner | Passed | toku#351 and fond#272 moved every set to the runner, and each app's full test suite passed on its pull request |
+| FR-016 | `cargo tree -i rusqlite` and `cargo tree -i refinery` in fond and toku | Passed | `Cargo.lock` on toku `main` `30f7f57` and fond `main` `eaba8f6`: `rusqlite` 0.44.0, no `refinery` |
+| FR-017 | Each app's test: a library built by `refinery` carries over and keeps its tables | Passed | toku: `a_library_made_by_refinery_is_carried_over_once` and its encrypted twin; fond: `cli_homes_from_earlier_builds_are_carried_over_once`, `plain_vaults_from_earlier_builds_are_carried_over_once` and `a_keyed_vault_in_wal_mode_is_carried_over_with_its_pending_write`; all pass on each `main` |
+| FR-018 | toku's `AGENTS.md` names the runner | Passed | toku's `AGENTS.md` lines 26, 70 and 95 name kafkade-core's runner |
+| FR-019 | fond's and toku's required checks on their pull requests | Passed | Every required check passed on toku#350, toku#351, fond#271 and fond#272 |
+| FR-020 | `release tag --push` for `v0.1.0`; `npm run check:affected` | Passed | `v0.1.0` tagged on 2026-12-26 with `release.sh tag --push`; the version check started by itself; `npm run check:affected` passes with the tag. GitHub release published and immutable |
+| FR-021 | The pull request shows the Rust job, and **CI Pass** waits for it | Passed | The Rust job ran on #10 and on `main` (run 52016777383: Markdown, Rust, Affected versions and CI Pass all passed); `ci.yml` lists `rust` in CI Pass's `needs`, and `main` requires CI Pass from 2026-12-26 |
+| FR-022 | Each app's `LICENSE` and `Cargo.toml` before its adoption change merges | Passed | toku#350 (licence) merged before toku#351, and fond#271 before fond#272; both apps are AGPL-3.0-only with `TRADEMARKS.md` |
+| FR-023 | Each app's `Cargo.toml` points to the `v0.1.0` tag; its source allow-list names only kafkade-core | Passed | Both `Cargo.toml` files use `tag = "v0.1.0"`; both `deny.toml` files deny unknown Git sources, require tags and allow only kafkade-core, checked by `cargo deny ... sources` in CI |
+| SC-001 | Both `cargo test` runs above | Passed | Both `cargo test` runs above, on plain SQLite and on SQLCipher |
+| SC-002 | Same as FR-019 | Passed | Same as FR-019 |
+| SC-003 | `cargo tree -i rusqlite` in all seven active apps shows 0.44 | Blocked: brega | On 2026-12-26 kento, kora, ldgr, rook, toku and fond are on `rusqlite` 0.44.0. brega's `main` is on 0.43 until it adopts the store; spec 002 proves 0.44 there on a branch |
+| SC-004 | `cargo tree -i refinery` in all seven active apps finds nothing | Passed | No `refinery` in any active app's `Cargo.lock` on 2026-12-26 |
+| SC-005 | `version-check run` shows fond and toku on `v0.1.0`, nothing unknown | Passed | `version-check run` on 2026-12-26 read fond and toku locked to `v0.1.0`'s commit `0ae8518`, with nothing unknown and no finding about kafkade-core |
+| SC-006 | The roadmap's pause on fond and toku is lifted | Passed | The maintainer lifted toku's pause after toku#350 and toku#351, and fond's after fond#271 and fond#272, both on 2026-12-26. SC-003 still waits for brega, which the maintainer accepted |
 
 ## Revisions
 
