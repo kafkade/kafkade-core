@@ -303,6 +303,9 @@ maintainer's authorization to implement with that review.
     possible swap was tried about 17 times, and one swap that happened to pass counted 17 times: the test failed now
     and then though the check is sound. It now tries every distinct mistake once, on fresh random codes. The second
     program measured the same rate independently: 3 passes in 1,395,000 substitutions, none in 42,106 swaps.
+19. **CI refused the workflow** (2026-12-27, PR #18). This repository allows only `actions/checkout`, with every action
+    pinned by commit, so `actions/setup-python` made GitHub reject the whole workflow before any job ran. The Vectors
+    job now installs a pinned Python 3.13 build checked by SHA-256, as the Markdown job installs Node.
 
 ## Approval
 
