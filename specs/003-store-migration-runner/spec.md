@@ -248,7 +248,8 @@ The database records only how far it got, so it can't notice that an old step wa
     No carry-over code, but testers lose their test libraries.
 - **Recommendation**: **A**. It's small, keeps testers' libraries, and lives in the app, so the shared runner stays free
   of `refinery`.
-- **Status**: Decided by the maintainer on 2026-12-26: **A. Carry them over once, in the app**
+- **Status**: Decided by the maintainer on 2026-12-26: **A. Carry them over once, in the app**. **Reversed by the maintainer later on 2026-12-26**: no real-world data exists, so
+  fond and toku remove the carry-over ([plan revisions](plan.md#revisions))
 
 ### D4: Specs in fond and toku
 

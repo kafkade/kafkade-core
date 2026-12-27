@@ -77,7 +77,8 @@ format should wait for the shared one.
 - Get a second-model review of the format. **Done** on 2026-12-25.
 
 **Exit:** the maintainer accepts the format and the changed decisions below, and the rehearsal
-reached every active app the same day.
+reached every active app the same day. **Done** on 2026-12-26: every active app approved its changed
+decisions that day. pildora approves its own when its work resumes.
 
 ## Phase 1: storage and keys
 
@@ -115,8 +116,8 @@ saves an unencrypted copy only after a warning.
 - Add deletion of the iCloud copy.
 
 **Needs:** Apple Developer enrolment, for real devices and iCloud. kento also
-needs its two-device experiment (kento#258), and a decision on its signed device
-list.
+needs its two-device experiment (kento#258). Its signed device list goes, decided on
+2026-12-26 (kento ADR-036 D-06), as do brega's device signatures (brega ADR-025 D-09).
 
 **Exit:** six apps sync through the shared code, each with its own merge rules, and
 no temporary adapters remain.
@@ -137,16 +138,16 @@ no temporary adapters remain.
 
 Each needs the maintainer's approval in that app. Every app also changes its licence.
 
-| App | What changes |
-| --- | --- |
-| kora | ADR-011 and ADR-012: record format, backup and recovery key, all accepted today. PRODUCT.md and AGENTS.md: OPML is the only plaintext exception |
-| fond | ADR-025: record layout, padding, hashing, key changes, photo chunks and recovery kit. ADR-024 D-12: backup format and its password hashing |
-| toku | ADR-016, ADR-017 and ADR-019: opt-in encryption, recovery kit, key check. ADR-012: backups are unencrypted unless a key is set |
-| brega | ADR-018, ADR-022 and ADR-024: backup format, database key, recovery code, iCloud record layout |
-| kento | ADR-034: no encryption at rest in the alpha. Spec 001 D1: backups are unencrypted by default |
-| ldgr | ADR-013, still a proposal: record format, cipher and backup. Its password-wrapped key stays. R-12 and R-17: a backup no longer includes the key header, and only its own passphrase opens it. The registry becomes a simple pointer. ADR-006: licence |
-| rook | Small: Apple's crypto instead of OpenSSL, and an optional Face ID lock |
-| pildora | Later: storage moves from Swift to Rust |
+| App | What changes | Approved |
+| --- | --- | --- |
+| kora | ADR-011 and ADR-012: record format, backup and recovery key, all accepted today. PRODUCT.md and AGENTS.md: OPML is the only plaintext exception | 2026-12-26, kora ADR-016 |
+| fond | ADR-025: record layout, padding, hashing, key changes, photo chunks and recovery kit. ADR-024 D-12: backup format and its password hashing | 2026-12-26, fond ADR-027 |
+| toku | ADR-016, ADR-017 and ADR-019: opt-in encryption, recovery kit, key check. ADR-012: backups are unencrypted unless a key is set | 2026-12-26, toku ADR-020 |
+| brega | ADR-018, ADR-022 and ADR-024: backup format, database key, recovery code, iCloud record layout | 2026-12-26, brega ADR-025 |
+| kento | ADR-034: no encryption at rest in the alpha. Spec 001 D1: backups are unencrypted by default | 2026-12-26, kento ADR-036 |
+| ldgr | ADR-013, still a proposal: record format, cipher and backup. Its password-wrapped key stays. R-12 and R-17: a backup no longer includes the key header, and only its own passphrase opens it. The registry becomes a simple pointer. ADR-006: licence | 2026-12-26, ldgr ADR-016 |
+| rook | Small: Apple's crypto instead of OpenSSL, and an optional Face ID lock | 2026-12-26, rook ADR 0017 |
+| pildora | Later: storage moves from Swift to Rust | When its work resumes |
 
 **All the Standard apps that sync** (kora, fond, toku, brega and kento) also change how a
 second device joins: today their decisions put a usable key in iCloud Keychain.

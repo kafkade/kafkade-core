@@ -232,6 +232,11 @@ No rule is broken, so nothing needs justifying.
 - **Fresh-eyes review on 2026-12-26** (Gemini 4 Neon, after the merge): no blocking issues. It found that the `PRAGMA`
   check refused names with non-ASCII characters such as `cafépragma`, which SQLite allows, and asked for a test that a
   failing `adopt` leaves the caller's transaction open. Both fixed, with tests.
+- **D3 reversed by the maintainer on 2026-12-26.** No kafkade app has any real-world data, so nothing made by an
+  earlier build needs carrying over. fond and toku remove their carry-over code, and a file with `refinery`'s history is
+  now refused by the runner's normal checks, like any file that isn't the set's. The runner itself doesn't change in
+  this revision. No app calls `adopt` once the carry-over is gone; removing it changes the interface apps use, so it
+  needs its own spec.
 
 ## Approval
 

@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Vault format, version 0: a key header's `created_ms` is the time that revision was made, so a new password or code sets it again. The format didn't say before.
+
 ## [0.1.0] - 2026-12-26
 
 The first release with real code: `kafkade-store` and its migration runner, which fond and toku adopt first. It fixes no security problem.

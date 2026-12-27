@@ -248,6 +248,7 @@ recovery slot = made_at u32 ‖ nonce[24] ‖ wrapped[48]
 
 - **`revision`** starts at 1 and goes up by 1 with each change. **`commit`** is random
   for each change, and `parent` is the previous one, or zeros at revision 1.
+- **`created_ms`** is the time this revision was made. A new password or code sets it again.
 - **`made_at`** is the revision that created the slot, so changing the password leaves
   the recovery slot alone.
 - **`hash`** is SHA-256 of the slot's contents. If the contents are present, it must
@@ -1200,3 +1201,4 @@ nothing on real devices.
 | 2026-12-25 | First critique, by an AI reviewer | 9 issues found and corrected. A second pass confirmed those and found 7 more points, also corrected |
 | 2026-12-25 | Second-model review | Two reviewers, each covering one half. GPT-6.3 Astra: completeness, consistency and crash recovery. It declined to assess the cryptography. Gemini 4 Neon: safety of the design. All blocking findings were corrected. Both ended with nothing blocking. It was a review by AI models, not an outside audit |
 | 2026-12-25 | Format accepted as a whole | Approved by the maintainer, at version 0. Changes from here need the maintainer's approval |
+| 2026-12-26 | Key header `created_ms` | Clarified as the time each revision was made, approved by the maintainer ([spec 004](../specs/004-crypt-keys/plan.md) Q1) |
