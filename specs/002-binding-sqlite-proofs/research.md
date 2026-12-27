@@ -15,6 +15,10 @@ on a temporary copy of brega, since deleted. No app was changed.
 - **Decision**: per D3, fond's and toku's result names `refinery` as the blocker, and the shared store's migration
   runner as its removal. If `refinery` adds 0.44 before the proof ends, both apps are tried on it too.
 - **Decision**: kento, kora, ldgr and rook pass on their main branch's own CI, with no proof branch needed (P3).
+- **Update, 2026-12-26**: `refinery` no longer matters. toku moved to kafkade-core's runner and `rusqlite` 0.44.0
+  (toku#351; its `Cargo.lock` has no `refinery`). fond does the same under
+  [spec 003](../003-store-migration-runner/spec.md). Both then count like the four apps above, on their main branch's
+  own CI (D3's update, approved by the maintainer on 2026-12-26).
 
 ## R2. How rook's UniFFI binding passes values
 

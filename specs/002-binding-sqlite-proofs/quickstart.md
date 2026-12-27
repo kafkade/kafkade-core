@@ -24,8 +24,8 @@ The maintainer creates these branches. Agents don't.
 1. kento, kora, ldgr and rook: record the latest green CI run on each main branch, already on 0.44.
 2. brega: on a branch `proof/rusqlite-0.44`, change `rusqlite` to 0.44 and the storage crate's low-level SQLite
    library to 0.41. Open a draft pull request; brega's required check must pass.
-3. fond and toku: record the blocker. Check `refinery` once more before closing the proof; if it allows 0.44 by then,
-   try both apps the same way as brega.
+3. fond and toku: record the latest green CI run on each main branch once it is on 0.44 with kafkade-core's runner
+   (toku since toku#351; fond after its spec 003 adoption, when the maintainer says it is ready).
 
 ## Afterwards
 

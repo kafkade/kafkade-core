@@ -2,10 +2,13 @@
 
 Shared privacy and vault code for the kafkade apps, in Rust and Swift.
 
-**Status: design stage.** There is no shared code yet, and no app depends on it. The only
-releases, 0.0.1 and 0.0.2, were a rehearsal of a security release. Nothing here has been
-independently reviewed.
+**Status: early.** The first shared code is `kafkade-store`'s migration runner, released
+in 0.1.0 and used by toku, with fond next. Everything else is design. 0.0.1 and 0.0.2 were
+a rehearsal of a security release. The runner was reviewed by two AI models; nothing here
+has had an outside expert's review.
 
+- [`kafkade-store`](crates/kafkade-store): applies an app's database migrations, each step
+  all or nothing, with progress kept in the database itself.
 - [Design](docs/design.md): the shared packages and the common vault format.
 - [Vault format](docs/vault-format.md): the approved specification, at version 0 until it is final.
 - [Roadmap](docs/roadmap.md): the order of work.

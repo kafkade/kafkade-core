@@ -157,8 +157,9 @@ with the evidence in front of them.
   as the rehearsal showed.
 - The real KafkadeKit modules, such as the Keychain and iCloud ones, and the shared store come in Phase 1, each with its
   own spec.
-- `refinery`, the migration library in fond and toku, is replaced by the shared store's own migration runner in Phase 1,
-  as the [design](../../docs/design.md#why-include-migrations) already plans.
+- `refinery`, the migration library in fond and toku, is replaced by the shared store's own migration runner, as the
+  [design](../../docs/design.md#why-include-migrations) plans. This came forward from Phase 1 as
+  [spec 003](../003-store-migration-runner/spec.md); see D3's update.
 
 ## Traceability *(mandatory)*
 
@@ -236,6 +237,10 @@ Checked on 2026-12-26 against each app's main branch.
 - **Recommendation**: **A**. Going backwards on a security library is the wrong direction, and the planned runner
   already removes the blocker. If the runner slips, revisit C.
 - **Status**: Decided by the maintainer on 2026-12-26: **A. 0.44; fond and toku are blocked by `refinery` until the shared store's migration runner**
+- **Update, approved by the maintainer on 2026-12-26**: the runner exists
+  ([spec 003](../003-store-migration-runner/spec.md), released in `v0.1.0`). toku adopted it and is on 0.44 with no
+  `refinery` (toku#351), so toku isn't blocked. fond adopts it under spec 003 and is blocked only until that merges.
+  The proof then reads fond's and toku's own main branches, like the four apps already on 0.44.
 
 ### D4: Whether the rehearsal proved "Rust and Swift release together from one tag"
 
@@ -260,3 +265,4 @@ Checked on 2026-12-26 against each app's main branch.
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-26 | Spec | Accepted by the maintainer, with D1 to D5 as recorded above. Planning and implementation aren't authorized by this |
+| 2026-12-26 | Change to the spec | D3's update approved by the maintainer: toku is on 0.44 with kafkade-core's runner, and fond is blocked only until its adoption merges |
