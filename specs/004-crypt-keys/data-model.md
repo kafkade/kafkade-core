@@ -11,7 +11,7 @@ the package handles, the rules it checks, and how a key header changes over time
 | Library id | 16 random bytes | Made once with the library, never reused | [Common rules](../../docs/vault-format.md#common-rules) |
 | Database key | 32 bytes | Standard: random, this device only. Protected: derived from the vault key with `key_version` 1. Wiped after use | [Keys](../../docs/vault-format.md#keys) |
 | Vault key | 32 random bytes | Protected only. Never leaves the device unwrapped. Wiped after use | [Keys](../../docs/vault-format.md#keys) |
-| Password | Text the person types | NFC, then UTF-8. At most 1,024 bytes. A new one has at least 12 Unicode scalar values. Never kept | [Protected: the key header](../../docs/vault-format.md#protected-the-key-header) |
+| Password | Text the person types | NFC first, then both limits on the result: at most 1,024 bytes of UTF-8, and for a new one at least 12 Unicode scalar values. Never kept | [Protected: the key header](../../docs/vault-format.md#protected-the-key-header) |
 | Hashing settings | `m_kib`, `t`, `p` for Argon2id | `m_kib` 131,072 to 262,144, `t` 3 to 10, `p` 1 to 4. Checked before any work. Lower limits provisional (spec D2) | [Protected: the key header](../../docs/vault-format.md#protected-the-key-header) |
 | Recovery code | Code version, 128 random bits, 20-bit check | Shown as 30 Crockford characters in six groups. Typed input and QR text are read by different rules | [The code](../../docs/vault-format.md#the-code), [Recovery QR code](../../docs/vault-format.md#recovery-qr-code) |
 | Key check | `KCHK`, version, salt, derived value | Compared in constant time. A hint only | [Local library](../../docs/vault-format.md#local-library) |
@@ -27,17 +27,20 @@ Checks run in this order, and stop at the first failure.
 
 | Step | Check | Result if it fails |
 | --- | --- | --- |
-| 1 | It starts with `KHDR`, and its lengths add up with no extra bytes | Unreadable |
-| 2 | The version is known | Newer: unsupported (K10) |
+| 1 | It starts with `KHDR` | Unreadable |
+| 2 | The version byte is there and isn't newer | There and newer: unsupported (K10), whatever follows. Missing: unreadable |
+| 2a | The lengths add up, `present` is 0 or 1, and nothing follows `mac` | Unreadable |
 | 3 | Policy is 2, and the app id is this app's | Not this app's header |
 | 4 | `key_version` is 1 | Unreadable |
 | 5 | From the cloud, `present` is 0 | Refused: password contents in the cloud (K6) |
+| 5a | Unlocking with a password: the password slot's contents are present | Needs the complete header |
 | 6 | Unlocking with a password: hashing settings within the limits | Refused before any work (K1) |
 | 7 | Unlocking with a password: the slot's hash matches its contents | Unlock failed (K3) |
-| 8 | The slot opens: password through Argon2id, or code through HKDF | Unlock failed (K2, K4), or for a code: doesn't open this library (C4, C8) |
-| 9 | `mac` is right for the opened vault key | Unlock failed, or doesn't open this library |
+| 8 | The slot opens: password through Argon2id, or code through HKDF | Password: unlock failed (K2, K4). Code: doesn't open this library (C4, C8, K4) |
+| 9 | `mac` is right for the opened vault key | The same error as step 8 for that call |
 
-The vault key is returned only after step 9. "Unlock failed" is one error with no detail, whichever step gave it.
+The vault key is returned only after step 9. Each unlock call has one error for steps 7 to 9, with no detail. K3
+is refused before hashing, as the format orders, so it is quicker than K2; the error is the same.
 
 ## How a key header changes
 
@@ -63,7 +66,7 @@ new code      revision n+1, new commit, parent = commit n, new recovery slot (ma
 | The value matches this key | Matches |
 | A well-formed key check, another value | Doesn't match |
 | Wrong marker, wrong length or extra bytes | Unreadable |
-| A newer version | Unsupported |
+| The marker, then a version byte that is newer, even if the rest is short | Unsupported |
 
 No result means "make a new library". The app combines the result with whether the database opened, as the format's
 table says.

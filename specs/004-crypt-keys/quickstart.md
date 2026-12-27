@@ -19,8 +19,9 @@ Expect every acceptance scenario in the spec's User Stories 1 to 5 to pass, incl
 - one end-to-end test (SC-008): create a vault, unlock with the password, unlock with the code, change the password,
   change the code, then check the database key against a new key check;
 - the typo test (SC-004): over 1,000,000 random single-character mistakes and neighbour swaps, fewer than 10 pass;
-- the timing test (SC-003): refusing settings outside the limits is at least 100 times faster than one unlock at the
-  lowest settings;
+- the timing test (SC-003): refusing settings outside the limits, or a slot that doesn't match its hash, is at least
+  100 times faster than an unlock at the lowest settings. It runs alone, not in the ordinary run:
+  `cargo test --locked -p kafkade-crypt --test timing -- --ignored`;
 - the secrecy test (SC-005): no error's text or debug output contains any byte of the key, password or code used.
 
 The rest of the workspace still passes: `cargo test --locked` and `cargo test --locked --features sqlcipher-tests`.
@@ -40,7 +41,7 @@ Expect no difference, and every case confirmed.
 
 ```bash
 rustup target add wasm32-unknown-unknown
-cargo check --locked -p kafkade-crypt --target wasm32-unknown-unknown --features getrandom/wasm_js
+cargo check --locked -p kafkade-crypt --target wasm32-unknown-unknown --features wasm-js
 scripts/check-crypt-deps.sh
 cargo +1.91 check --locked
 cargo deny check

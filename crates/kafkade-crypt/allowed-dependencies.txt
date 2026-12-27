@@ -1,0 +1,33 @@
+# kafkade-crypt's normal dependencies on every target, by name. Checked by scripts/check-crypt-deps.sh.
+# Each was checked for file, network and platform access: only getrandom has any, as the system's random source,
+# through its own platform backends (libc, r-efi). cpufeatures also uses libc, only to ask which CPU instructions
+# exist.
+aead
+argon2
+base64ct
+blake2
+block-buffer
+cfg-if
+chacha20
+chacha20poly1305
+cipher
+cmov
+cpufeatures
+crypto-common
+ctutils
+digest
+getrandom
+hkdf
+hmac
+hybrid-array
+inout
+libc
+poly1305
+r-efi
+sha2
+subtle
+tinyvec
+typenum
+unicode-normalization
+universal-hash
+zeroize
