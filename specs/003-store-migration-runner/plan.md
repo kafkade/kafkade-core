@@ -200,7 +200,7 @@ No rule is broken, so nothing needs justifying.
 | SC-003 | `cargo tree -i rusqlite` in all seven active apps shows 0.44 | Pending | |
 | SC-004 | `cargo tree -i refinery` in all seven active apps finds nothing | Pending | |
 | SC-005 | `version-check run` shows fond and toku on `v0.1.0`, nothing unknown | Pending | |
-| SC-006 | The roadmap's pause on fond and toku is lifted | Pending | |
+| SC-006 | The roadmap's pause on fond and toku is lifted | Partly: toku lifted | The maintainer lifted toku's pause on 2026-12-26, after toku#350 and toku#351 merged. fond's pause stays |
 
 ## Revisions
 

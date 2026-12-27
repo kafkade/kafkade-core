@@ -39,9 +39,10 @@ replaced:
 | kento | #259 sync |
 | fond | #240, signing off the current backup format |
 
-**Since 2026-12-26, fond and toku pause all other development** until they migrate their
-databases with `kafkade-store`'s runner
-([spec 003](../specs/003-store-migration-runner/spec.md)). Security fixes still go ahead.
+**Since 2026-12-26, fond pauses all other development** until it migrates its databases
+with `kafkade-store`'s runner ([spec 003](../specs/003-store-migration-runner/spec.md)).
+Security fixes still go ahead. toku's pause was lifted on 2026-12-26, after it moved to the
+common licence and adopted the runner from `v0.1.0`.
 
 **Keep going**, because the shared design needs the answers:
 
