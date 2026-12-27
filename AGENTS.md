@@ -61,10 +61,19 @@ spec before planning and the plan before tasks, and separately authorizes
 implementation. Work only on tasks in the accepted list; if something else is needed,
 stop and say so. Record an approval only when the maintainer states it.
 
-Don't install Spec Kit's Git extension. Don't edit generated files under `.specify/` or
-`.claude/skills/` by hand, except the constitution; change the preset in agentkit and
-run `specify preset update`. If a command says PyYAML is required, set
-`SPECKIT_PYTHON_EXECUTABLE` as the preset's README describes.
+Each Spec Kit feature lives on its own branch. `/speckit-specify` creates
+it through Spec Kit's Git extension, from the default branch, with the same
+`NNN-short-name` as its spec directory. Use `/speckit-kafkade-switch` to move
+between features: it stashes unfinished work under the branch's name,
+switches, fast-forwards, restores that branch's stash, and points
+`.specify/feature.json`, which Git ignores, at the branch's spec. The preset
+replaces the extension's auto-commit with `/speckit-git-commit`, which stages
+the work and proposes a commit without making it. Do not edit
+generated files under `.specify/` or `.claude/skills/` by hand, except the constitution; change the
+preset in agentkit and update it with `specify preset update`. Spec Kit's
+scripts need a Python with PyYAML: if a command reports that PyYAML is
+required, set `SPECKIT_PYTHON_EXECUTABLE` as the preset README describes
+rather than installing packages into the system Python.
 
 A spec is not a release. Specs add entries under `Unreleased` in `CHANGELOG.md` as they
 merge. [Conventions](docs/conventions.md#releases) covers versions.
@@ -80,7 +89,26 @@ release needs an entry in `security/affected.json`. Add Swift checks with the fi
 code, and include every required job in **CI Pass**. Never rename that job without a matching
 change in `kafkade/github-infra`.
 
-## Git
+## Git Policy
 
-Agents never commit, push, tag, branch, use worktrees, or create pull requests or
-releases. Use read-only Git commands. The maintainer reviews and submits everything.
+**Agents never create a commit; the maintainer makes every one.** Within
+that rule, agents may:
+
+- read Git state, and `git fetch`;
+- stage with `git add`;
+- create and switch branches with `git switch`, `/speckit-specify`, and
+  `/speckit-kafkade-switch`;
+- `git stash push` with a message, and `git stash pop` or `git stash apply`;
+- update with `git pull --ff-only`;
+- push a feature branch the maintainer has committed to, with
+  `git push -u origin <branch>` the first time.
+
+Agents never commit or amend, merge, rebase, cherry-pick, revert, reset,
+restore or check out files over changes, clean, tag, drop or clear stashes,
+delete branches, force-push, or push the default branch. They don't create or
+change pull requests, issues, or milestones unless the maintainer asks.
+
+After each change, stage it and propose a commit as `/speckit-git-commit`
+describes: show the staged files and a ready `git commit -m '…'` command with
+a message in this repository's commit style, then stop. The maintainer
+reviews, edits, and runs it.

@@ -15,7 +15,9 @@
     ".claude/skills/**",
     // Verbatim copy of the kafkade preset. Its addenda are fragments, so they
     // can't pass on their own; the documents made from them are linted.
-    ".specify/presets/**"
+    ".specify/presets/**",
+    // Spec Kit extensions, installed with `specify extension add`; upstream formatting.
+    ".specify/extensions/**"
   ],
   "config": {
     "default": true,
