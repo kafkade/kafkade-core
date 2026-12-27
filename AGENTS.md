@@ -6,8 +6,9 @@ The only agent-instruction file. `CLAUDE.md` just imports it.
 
 Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md),
 [docs/vault-format.md](docs/vault-format.md) and
-[docs/conventions.md](docs/conventions.md). This is the design stage: there is no
-shared code yet, so never describe planned behaviour as working. Don't turn a recommendation
+[docs/conventions.md](docs/conventions.md). Only `kafkade-store`'s migration runner is
+built, released in 0.1.0; everything else is design, so never describe planned behaviour
+as working. Don't turn a recommendation
 into a decision; the maintainer decides.
 
 ## Boundaries
@@ -69,9 +70,11 @@ merge. [Conventions](docs/conventions.md#releases) covers versions.
 
 ## Checks
 
-`npm run lint:markdown` and `npm run check:affected`. Every release needs an entry in
-`security/affected.json`. Add Rust and Swift checks together with the first code, and
-include every required job in **CI Pass**. Never rename that job without a matching
+`npm run lint:markdown` and `npm run check:affected`. For Rust: `cargo fmt --check`,
+`cargo clippy --locked --all-targets -- -D warnings`, and `cargo test --locked` both
+plain and with `--features sqlcipher-tests`, plus `cargo +1.91 check --locked`. Every
+release needs an entry in `security/affected.json`. Add Swift checks with the first Swift
+code, and include every required job in **CI Pass**. Never rename that job without a matching
 change in `kafkade/github-infra`.
 
 ## Git

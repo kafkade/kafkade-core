@@ -14,7 +14,8 @@ Two proofs, both on temporary branches that are never merged.
    UniFFI, and in toku, through its C interface. Each app gets an adapter and tests that run on an iPhone simulator and a
    Mac through its normal CI.
 2. **`rusqlite`:** research has mostly answered it. Four apps are already on 0.44, brega moves with a two-line change,
-   and fond and toku are held at 0.43 by `refinery`. Only brega needs a proof branch.
+   and fond and toku were held at 0.43 by `refinery` until they adopt kafkade-core's runner (spec 003): toku has, on
+   0.44; fond follows. Only brega needs a proof branch.
 
 ## Technical Context
 
@@ -173,7 +174,9 @@ Phase 1's specs for KafkadeKit and the shared store.
 
 ## Revisions
 
-None.
+- **Approved by the maintainer on 2026-12-26**: D3's update. With the runner built and adopted by
+  toku, fond and toku count on their own main branches' CI once each is on 0.44, like kento, kora, ldgr and rook, and
+  need no proof branch. Changed in spec D3, the research, this summary and the quickstart.
 
 ## Approval
 

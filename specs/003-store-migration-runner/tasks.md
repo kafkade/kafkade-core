@@ -96,7 +96,7 @@ the seven acceptance scenarios and every test in the runner contract.
 **Independent Test**: `npm run check:affected` passes with the `v0.1.0` tag, and the version check started by itself.
 
 - [x] T021 [US3] Prepare `v0.1.0` with `release prepare minor`, which raises the workspace version from 0.0.2 to 0.1.0 (D1, R9) and runs its checks. Move `Unreleased` in `CHANGELOG.md` to `[0.1.0]`, and add `{"version": "0.1.0", "fixes": []}` to `security/affected.json` (FR-020). `npm run check:affected` and `npm run lint:markdown` pass (verified: `release.sh prepare minor` raised 0.0.2 to 0.1.0 and passed formatting, tests and Clippy; `npm run check:affected` and `npm run lint:markdown` pass)
-- [x] T022 [US3] **Maintainer**: merge that, then run `release tag --push`. Confirm the version check started by itself and `npm run check:affected` passes on `main` (verified: `v0.1.0` tagged on 2026-12-26; the version check started by itself a minute later and succeeded. No GitHub release existed for any tag, so `.github/workflows/release.yml` publishes one from the next tag on)
+- [x] T022 [US3] **Maintainer**: merge that, then run `release tag --push`. Confirm the version check started by itself and `npm run check:affected` passes on `main` (verified: `v0.1.0` tagged on 2026-12-26; the version check started by itself a minute later and succeeded. The maintainer published its GitHub release by hand, immutable, the same day; from the next tag on, `.github/workflows/release.yml` publishes it)
 
 **Checkpoint**: The release exists. No app uses it yet.
 
@@ -164,8 +164,8 @@ nothing in fond.
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T046 [P] Update `docs/conventions.md` where its layout says folders appear later, now that the workspace and `crates/kafkade-store/` exist, and `AGENTS.md` where it says there is no shared code and lists the checks, and `README.md` to name the first crate. `npm run lint:markdown` passes
-- [ ] T047 [P] Update [spec 002](../002-binding-sqlite-proofs/spec.md)'s D3 and `specs/002-binding-sqlite-proofs/research.md` so fond and toku are no longer blocked from `rusqlite` 0.44 (plan step 5). Ask the maintainer to approve the change there
+- [x] T046 [P] Update `docs/conventions.md` where its layout says folders appear later, now that the workspace and `crates/kafkade-store/` exist, and `AGENTS.md` where it says there is no shared code and lists the checks, and `README.md` to name the first crate. `npm run lint:markdown` passes (verified: `docs/conventions.md`, `AGENTS.md` and `README.md` updated; `npm run lint:markdown` passes)
+- [x] T047 [P] Update [spec 002](../002-binding-sqlite-proofs/spec.md)'s D3 and `specs/002-binding-sqlite-proofs/research.md` so fond and toku are no longer blocked from `rusqlite` 0.44 (plan step 5). Ask the maintainer to approve the change there (verified: spec 002's D3 update approved by the maintainer on 2026-12-26; research, plan, quickstart and assumptions match; `npm run lint:markdown` passes)
 - [ ] T048 Update `docs/roadmap.md` only as far as the evidence supports: the runner exists and fond and toku use it. Lift the pause on fond and toku only when SC-002 to SC-005 hold, and ask the maintainer before doing so (SC-006)
 
 ## Phase 9: Verification and documentation
@@ -243,3 +243,4 @@ Stop at each checkpoint for the maintainer's review.
 | 2026-12-26 | Implementation | Phases 1 to 3 (T001 to T020), building the runner, authorized by the maintainer: "start building the runner" |
 | 2026-12-26 | Implementation | Phase 4 (T021 and T022), the `v0.1.0` release, authorized by the maintainer: "Phase 4 authorized" |
 | 2026-12-26 | SC-006 | toku's pause lifted by the maintainer, before fond's part: "lift the pause on toku" |
+| 2026-12-26 | Implementation | T046 and T047 authorized by the maintainer: "go ahead and start T046 and T047" |

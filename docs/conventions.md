@@ -13,7 +13,8 @@ separate repository so that this one stays small enough to audit.
 
 ## Layout
 
-Folders appear when their first real code does, not before.
+Folders appear when their first real code does, not before. Today only `Cargo.toml` and
+`crates/kafkade-store/` exist; the rest of this tree is planned.
 
 ```text
 kafkade-core/
