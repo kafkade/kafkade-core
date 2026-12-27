@@ -6,11 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+The first release that lets an app encrypt through shared code: `kafkade-crypt`'s keys and `kafkade-store`'s safe opening. It breaks only code that calls the migration runner's `adopt`, which no app does, so toku and fond update without changes. It fixes no security problem.
+
 ### Added
 
-- `kafkade-crypt`, the shared key code, for what Phase 1 needs: the vault format's key derivation, library ids and database keys, the Protected key header with its password and recovery slots, the 30-character recovery code and the key check beside a database. Its formats are version 0, for test data only. It ships with `kafkade-store`'s safe opening, not alone.
+- `kafkade-crypt`, the shared key code, for what Phase 1 needs: the vault format's key derivation, library ids and database keys, the Protected key header with its password and recovery slots, the 30-character recovery code and the key check beside a database. Its formats are version 0, for test data only.
 - Test vectors for those keys in `vectors/crypt/`, made by a separate Python program and checked by the Rust tests, including every case the format says must be refused.
-- `kafkade-store` opens an encrypted library safely. Creating and opening are separate, and opening never creates. Both refuse, before touching any file, unless SQLCipher is linked, at least 4.21.0, and using the crypto provider the app names. Opening checks read-only first, gives SQLCipher the key without SQL text, compares the key check, and only then opens for writing; every other result leaves the files as they were, and no result creates, resets or replaces a library. A journal is repaired only when the app allows it and the key check matches. Apps turn on the crate's new `sqlcipher` feature with their SQLCipher build. It ships with `kafkade-crypt`, not alone.
+- `kafkade-store` opens an encrypted library safely. Creating and opening are separate, and opening never creates. Both refuse, before touching any file, unless SQLCipher is linked, at least 4.21.0, and using the crypto provider the app names. Opening checks read-only first, gives SQLCipher the key without SQL text, compares the key check, and only then opens for writing; every other result leaves the files as they were, and no result creates, resets or replaces a library. A journal is repaired only when the app allows it and the key check matches. Apps turn on the crate's new `sqlcipher` feature with their SQLCipher build. `kafkade-store` now depends on `kafkade-crypt`.
 
 ### Changed
 

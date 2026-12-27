@@ -81,7 +81,7 @@ Until the crates are on crates.io, apps use a release tag from GitHub.
 
 ```toml
 [workspace.dependencies]
-kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.1.0", version = "0.1.0" }
+kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.2.0", version = "0.2.0" }
 ```
 
 **Swift**, in XcodeGen's `project.yml`:
@@ -90,7 +90,7 @@ kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.1.0
 packages:
   KafkadeKit:
     url: https://github.com/kafkade/kafkade-core
-    exactVersion: 0.1.0
+    exactVersion: 0.2.0
 ```
 
 An app that encrypts its library also turns on `kafkade-store`'s `sqlcipher` feature, next to its

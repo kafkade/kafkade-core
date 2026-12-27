@@ -4,16 +4,16 @@ Shared privacy and vault code for the kafkade apps, in Rust and Swift.
 
 **Status: early.** The first shared code is `kafkade-store`'s migration runner, released
 in 0.1.0 and used by toku and fond. `kafkade-crypt`'s keys and `kafkade-store`'s safe opening
-are built but not released yet; they ship together. Everything else is design. 0.0.1 and 0.0.2 were
+followed in 0.2.0, for the pilot apps to adopt. Everything else is design. 0.0.1 and 0.0.2 were
 a rehearsal of a security release. The runner was reviewed by two AI models; nothing here
 has had an outside expert's review.
 
 - [`kafkade-store`](crates/kafkade-store): opens an encrypted library safely, refusing unsafe
-  database code and never creating or replacing a library because a check failed (unreleased); and
+  database code and never creating or replacing a library because a check failed; and
   applies an app's database migrations, each step all or nothing, with progress kept in the
   database itself.
 - [`kafkade-crypt`](crates/kafkade-crypt): keys from the vault format: key derivation, the
-  Protected key header, the recovery code and the key check. Not released yet.
+  Protected key header, the recovery code and the key check.
 - [Test vectors](vectors/crypt): cases every implementation of those keys must agree on, made by
   a second, independent program.
 - [Design](docs/design.md): the shared packages and the common vault format.
