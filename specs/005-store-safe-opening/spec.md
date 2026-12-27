@@ -4,13 +4,13 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft
+**Status**: Accepted
 
 **Input**: User description: "Start #19: run /speckit-specify for kafkade-store's safe opening of an
 encrypted library (design.md "Safe opening", vault-format.md "Local library"), to be released with
 kafkade-crypt as v0.2.0 (spec 004 D3)."
 
-Nothing here is built. A requirement that rests on an open decision names it, such as (D1). The
+Nothing here is built. A requirement that rests on a decision names it, such as (D1). The
 [vault format](../../docs/vault-format.md#local-library) is the contract, and the
 [design](../../docs/design.md#safe-opening) has the rules for opening: this spec links to them and
 doesn't restate them. Where they disagree, they win and this spec is wrong. Two things this spec
@@ -379,7 +379,7 @@ The format says the key check is "beside" the database, but not under what name.
     deletion would have to be told.
 - **Recommendation**: **A**. One name is one less thing to get wrong, and kora's prototype already
   works this way with another name. It is a format change, so it goes into the format first.
-- **Status**: Open
+- **Status**: Decided by the maintainer on 2026-12-27: **A. A fixed name, `<database file>.kchk`, added to the format**
 
 ### D2: Which SQLCipher is safe enough
 
@@ -396,7 +396,7 @@ The design says "recent enough and using the expected crypto provider".
     but shared code then holds a build policy, and a new platform needs a release.
 - **Recommendation**: **A**. The minimum protects data, so it belongs in shared code; the provider
   follows how each app builds SQLite, which stays the app's choice.
-- **Status**: Open
+- **Status**: Decided by the maintainer on 2026-12-27: **A. The package sets the minimum version, starting at SQLCipher 4.21.0, and the app names its provider**
 
 ### D3: How the rules are proved
 
@@ -412,7 +412,7 @@ The format asks for test vectors for each part, made by one program and checked 
     be made again byte for byte, so they would have to be kept and refreshed by hand.
 - **Recommendation**: **A**. Opening adds rules, not byte layouts, and every row is still checked on
   every run.
-- **Status**: Open
+- **Status**: Decided by the maintainer on 2026-12-27: **A. Refusal rows in the format, each built at test time from made-up data**
 
 ### D4: What must be true before a journal is repaired
 
@@ -427,9 +427,11 @@ A repair writes to the database. With a wrong key, it might damage a library tha
     Safe in every case, but it needs as much free space as the library.
 - **Recommendation**: **A**. Both conditions together are rare: creating writes the key check, and a
   crash during a write leaves it in place. A case that does happen can be revisited before Phase 4.
-- **Status**: Open
+- **Status**: Decided by the maintainer on 2026-12-27: **A. Repair only when the key check matches the key**
 
 ## Approval
 
 | Date | Gate | Decision |
 | --- | --- | --- |
+| 2026-12-27 | Decisions | D1 to D4 decided by the maintainer, each as recommended, as recorded above |
+| 2026-12-27 | Spec | Accepted by the maintainer, with D1 to D4 as recorded above. Planning and implementation aren't authorized by this |
