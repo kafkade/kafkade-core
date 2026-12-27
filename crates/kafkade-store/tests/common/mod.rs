@@ -143,7 +143,9 @@ mod sqlcipher {
             Journal::WriteAhead => "WAL",
         };
         let set: String = conn
-            .query_row(&format!("PRAGMA journal_mode = {mode}"), [], |row| row.get(0))
+            .query_row(&format!("PRAGMA journal_mode = {mode}"), [], |row| {
+                row.get(0)
+            })
             .expect("set the journal mode");
         assert_eq!(set.to_ascii_uppercase(), mode);
         conn.execute_batch(

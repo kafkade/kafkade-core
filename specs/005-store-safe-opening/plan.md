@@ -239,6 +239,33 @@ such as kento's or this crate's plain tests, from linking.
 
 ## Revisions
 
+### Proposed: how the read-only check reads (2026-12-27, from T006)
+
+**Status**: Proposed, waiting for the maintainer. Nothing is built on it.
+
+T006 found that research R3's read-only check can't check a write-ahead-log library that was closed cleanly, the
+most common case, without leaving files behind ([research R3](research.md#r3-checking-read-only-without-changing-any-file),
+"Verified"). The proposal chooses the read-only mode from the files that are there, before opening:
+
+| Files beside the database | How the check reads | Why |
+| --- | --- | --- |
+| No `-journal` and no `-wal` | `immutable=1`: no locks, no journal, no side files | Nothing can be pending, so the database file alone is the whole library. Verified: opens with nothing changed, and a wrong key gives `SQLITE_NOTADB` |
+| A `-journal` | Plain read-only | A hot journal gives `SQLITE_READONLY_ROLLBACK` (needs repair) with nothing changed; a journal that isn't hot reads normally |
+| A `-wal` | Read-only with `readonly_shm=1` | A usable index reads the log's frames with nothing changed; without one, `SQLITE_CANTOPEN` (needs repair) with nothing changed |
+
+- **What it costs**: `immutable=1` ignores locks. If another app process starts writing between the check of the
+  files and the read of page 1, that one open could report "doesn't open" for a library that is fine, or read page 1
+  as it was. It never changes a file, and the writable open that follows takes locks normally, so a busy library is
+  still reported as busy there. Another process writing at that moment means the app runs twice, as with an
+  extension.
+- **What changes in the documents**: research R3's decision, the data model's "What opening decides" (`SQLITE_CANTOPEN`
+  in the `-wal` case means "needs repair"), and the contract's note on `NeedsRepair`. No change to the spec, the
+  format, the refusal rows or the tasks.
+- **Alternatives**: removing the side files a plain read-only open leaves behind (they include a 32 KiB `-shm` that
+  another connection may be using, so it can't be done safely); skipping the read-only check for write-ahead-log
+  libraries (against the design's "check read-only first"); asking apps to use rollback journals (takes the journal
+  mode away from the app).
+
 ## Approval
 
 | Date | Gate | Decision |

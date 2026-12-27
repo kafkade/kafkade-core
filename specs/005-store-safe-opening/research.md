@@ -48,6 +48,22 @@ from SQLite's source and documentation, not yet run; the first tasks prove it wi
   If it still does with `readonly_shm=1`, the check removes only files that didn't exist before it started, are empty,
   and that no other connection holds, after closing its own; if that can't be made safe, this goes back to the
   maintainer before the step is built.
+- **Verified on 2026-12-27** (T006, `crates/kafkade-store/tests/readonly_probe.rs`, SQLCipher 4.21.0):
+
+  | Library | Read-only | With `readonly_shm=1` | With `immutable=1` |
+  | --- | --- | --- | --- |
+  | Write-ahead log, closed cleanly | Opens, but leaves `-wal` and `-shm` behind | Fails (`SQLITE_CANTOPEN`), and leaves an empty `-wal` behind | Opens, nothing changes |
+  | Rollback journal, closed cleanly | Opens, nothing changes | Not needed | Opens, nothing changes |
+  | Hot rollback journal | `SQLITE_READONLY_ROLLBACK`, nothing changes | The same | **Reads past the journal** |
+  | Log with frames, no `-shm` | Opens, but creates `-shm` | `SQLITE_CANTOPEN`, nothing changes | **Ignores the log's frames** |
+  | Log with frames and a usable `-shm` | (not needed) | Opens and sees the frames, nothing changes | **Ignores the log's frames** |
+  | Wrong key | `SQLITE_NOTADB`, nothing changes | (not needed) | `SQLITE_NOTADB`, nothing changes |
+
+  So the decision above doesn't hold for the most common case, a write-ahead-log library closed cleanly: no
+  read-only mode except `immutable=1` checks it without leaving files behind, and `immutable=1` is safe only when no
+  journal or log is there. The files a plain read-only open leaves behind include a 32 KiB `-shm`, which isn't empty,
+  so "remove them if empty" doesn't apply either. A revision is proposed in the [plan](plan.md#revisions); nothing
+  is built on R3 until the maintainer decides.
 - **Alternatives considered**: `immutable=1` (no locks and no journal checks at all, so a hot journal would be read
   past and the database could look fine when it isn't); a read-write connection that only reads (SQLite rolls back a
   hot journal as soon as it reads, which is the silent repair the design forbids).
@@ -87,6 +103,10 @@ from SQLite's source and documentation, not yet run; the first tasks prove it wi
   refuses (FR-008), so an app could never finish. A hard link can't replace an existing file, unlike a rename. The
   leftover `.creating-` files of an interrupted create aren't a library, a journal or a key check; the next create
   removes them.
+- **Verified on 2026-12-27** (T007, `readonly_probe.rs`): on a new keyed database, `VACUUM` writes page 1 (the file
+  becomes 4,096 bytes), adds no schema, leaves `user_version` and `application_id` at 0, a wrong key then fails, and
+  the migration runner accepts the file as empty and unmarked. `PRAGMA user_version = 0` and an empty
+  `BEGIN IMMEDIATE; COMMIT;` also write page 1; `VACUUM` is used because it says what it does.
 - **Verify first**: which statement makes SQLCipher write page 1 without adding schema or setting `user_version` or
   `application_id`, which belong to the migration runner. The likely answer is `VACUUM` on the empty database.
 - **Alternatives considered**: create in place (an interruption leaves a partial file that later reads as damaged);
