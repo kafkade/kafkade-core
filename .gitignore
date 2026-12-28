@@ -4,6 +4,9 @@
 /target/
 /.build/
 /.swiftpm/
+# Written by XcodeGen from swift/TestHost/project.yml, like the project itself.
+/swift/TestHost/App/Info.plist
+/swift/TestHost/App/*.entitlements
 /node_modules/
 /.pr-ready/
 /.env
