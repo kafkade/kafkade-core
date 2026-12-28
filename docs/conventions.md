@@ -13,9 +13,9 @@ separate repository so that this one stays small enough to audit.
 
 ## Layout
 
-Folders appear when their first real code does, not before. Today `Cargo.toml`,
-`crates/kafkade-store/`, `crates/kafkade-crypt/` and `vectors/` exist; the rest of this tree is
-planned.
+Folders appear when their first real code does, not before. Today `Package.swift`, `Cargo.toml`,
+`crates/kafkade-store/`, `crates/kafkade-crypt/`, `swift/` and `vectors/` exist; the rest of this
+tree is planned.
 
 ```text
 kafkade-core/
@@ -29,7 +29,8 @@ kafkade-core/
 │   └── kafkade-testkit/
 ├── swift/
 │   ├── Sources/           one folder for each module
-│   └── Tests/
+│   ├── Tests/
+│   └── TestHost/          an XcodeGen app that hosts the tests needing the real Keychain
 ├── vectors/               test files that every implementation must agree on
 └── docs/
 ```
@@ -92,6 +93,12 @@ packages:
     url: https://github.com/kafkade/kafkade-core
     exactVersion: 0.2.0
 ```
+
+`KafkadeKit` is in releases from `v0.2.1`, which isn't out yet; `v0.2.0` has no Swift package. Add each
+product to the target that needs it: `KafkadeKeychain` and `KafkadeProtection` to the app, and
+`KafkadeTestSupport` **only to test targets**. Its Keychain double forgets every key when the app
+stops, so in a release build the app would find its key missing. Every Keychain item names the app's
+access group, as its entitlements list it.
 
 An app that encrypts its library also turns on `kafkade-store`'s `sqlcipher` feature, next to its
 own `rusqlite` SQLCipher build, and names the matching provider when it opens:

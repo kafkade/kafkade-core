@@ -2,7 +2,8 @@
 
 **Branch**: `007-swift-keychain-protection` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Accepted. P1 and P2 decided.
+**Status**: Implemented on 2026-12-27, with Revisions 1 to 3. Pending: the maintainer's run on a physical iPhone
+(Revision 3), the pull request's CI run, and the `v0.2.1` release.
 
 ## Summary
 
@@ -166,32 +167,32 @@ No rule is broken, so nothing needs justifying.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `Package.swift`: no dependencies, platforms iOS 17 and macOS 14, Swift 6 mode; review: no Rust, C or bindings under `swift/` | Pending | |
-| FR-002 | Review: no result is turned into an action; the modules only return results | Pending | |
-| FR-003 | The secrecy test | Pending | |
-| FR-004 | Search `swift/` for the apps' names; review: service, group and names come from the caller | Pending | |
-| FR-005 | Behaviour tests: save, read, replace, delete for each named item, against both stores | Pending | |
-| FR-006 | Behaviour tests read each item's attributes back: "this device only" class, not synchronizable | Pending | |
-| FR-007 | Behaviour tests for each read result (R2, R4), against the real Keychain where it can be caused | Pending | |
-| FR-008 | Behaviour test: a second save without replacing is `alreadyExists`, bytes unchanged | Pending | |
-| FR-009 | Behaviour tests for Face ID items; review: no `LAContext.evaluatePolicy` gate | Pending | |
-| FR-010 | Review: no `kSecAttrSynchronizable: true` anywhere | Pending | |
-| FR-011 | The behaviour tests run against `KeychainDouble` | Pending | |
-| FR-012 | Protection tests, in the iOS Simulator | Pending | |
-| FR-013 | Protection tests: exclusion read back | Pending | |
-| FR-014 | Protection test on macOS: `notSupported` | Pending | |
-| FR-015 | Unit test of `shouldCover`; the modifier in the sample | Pending | |
-| FR-016 | Review: no wipe | Pending | |
-| FR-017 | The same test functions run against both stores | Pending | |
-| FR-018 | The Swift job in `ci.yml`, and in **CI Pass**'s `needs` | Pending | |
-| FR-019 | At the release | Pending | |
-| SC-001 | The results table in the Verification evidence, naming where each result was produced | Pending | |
-| SC-002 | `swift test` and `xcodebuild test` both pass | Pending | |
-| SC-003 | Attribute read-back tests | Pending | |
-| SC-004 | Protection tests, including a file made after the request | Pending | |
-| SC-005 | The secrecy test | Pending | |
-| SC-006 | The pull request's CI run, with the Swift job under **CI Pass** | Pending | |
-| SC-007 | The sample test | Pending | |
+| FR-001 | `Package.swift`: no dependencies, platforms iOS 17 and macOS 14, Swift 6 mode; review: no Rust, C or bindings under `swift/` | Passed | `Package.swift`: tools 6.0, Swift 6 mode, iOS 17 and macOS 14, no dependencies; no Rust, C or binding files under `swift/`, 2026-12-27 |
+| FR-002 | Review: no result is turned into an action; the modules only return results | Passed | Review: every call returns a result; none acts on one, 2026-12-27 |
+| FR-003 | The secrecy test | Passed | `SecrecyTests.swift`: no key byte in any text, debug text, dump or reflection, and a planted leak is caught, 2026-12-27 |
+| FR-004 | Search `swift/` for the apps' names; review: service, group and names come from the caller | Passed | No app names in `swift/` or `Package.swift`; service, access group and names come from the caller, 2026-12-27 |
+| FR-005 | Behaviour tests: save, read, replace, delete for each named item, against both stores | Passed | `KeychainConformance` passes against the double and, hosted, the real Keychain: each named item saved, read, replaced, deleted, 2026-12-27 |
+| FR-006 | Behaviour tests read each item's attributes back: "this device only" class, not synchronizable | Passed | Hosted `savedItemsAreDeviceOnly`: each class read back, not synchronizable, 2026-12-27 |
+| FR-007 | Behaviour tests for each read result (R2, R4), against the real Keychain where it can be caused | Passed | `ReadResultMappingTests`: only a confirmed absence is missing; each result from the real Keychain or the double, as SC-001 lists, 2026-12-27 |
+| FR-008 | Behaviour test: a second save without replacing is `alreadyExists`, bytes unchanged | Passed | `KeychainConformance`: a second save without replacing is `alreadyExists`, bytes unchanged, 2026-12-27 |
+| FR-009 | Behaviour tests for Face ID items; review: no `LAContext.evaluatePolicy` gate | Passed in the Simulator; device pending | Access control on the item, `WhenPasscodeSetThisDeviceOnly`; no `evaluatePolicy`; `passcodeNotSet` via the double. Pending: the maintainer's run on a physical iPhone (Revision 3) for the prompt, 2026-12-27 |
+| FR-010 | Review: no `kSecAttrSynchronizable: true` anywhere | Passed | `kSecAttrSynchronizable` is only ever `false`, 2026-12-27 |
+| FR-011 | The behaviour tests run against `KeychainDouble` | Passed | `KeychainDouble` in `KafkadeTestSupport` passes `KeychainConformance`; failure controls tested, 2026-12-27 |
+| FR-012 | Protection tests, in the iOS Simulator | Passed with a fake; device pending | `FileProtectorTests` (fake file system); hosted `protectionAppliesAndExclusionReadsBack`. Pending: the maintainer's run on a physical iPhone (Revision 3), 2026-12-27 |
+| FR-013 | Protection tests: exclusion read back | Passed | Hosted and macOS tests read the exclusion back, 2026-12-27 |
+| FR-014 | Protection test on macOS: `notSupported` | Passed | `onMacOSProtectionIsNotSupportedButExclusionWorks`, 2026-12-27 |
+| FR-015 | Unit test of `shouldCover`; the modifier in the sample | Passed | `CoverTests`; the modifier hides the content behind an opaque cover, 2026-12-27 |
+| FR-016 | Review: no wipe | Passed | No wipe in `swift/Sources`, 2026-12-27 |
+| FR-017 | The same test functions run against both stores | Passed | `KeychainConformance` runs against both stores, 2026-12-27 |
+| FR-018 | The Swift job in `ci.yml`, and in **CI Pass**'s `needs` | Passed locally | The Swift job in `ci.yml`, in **CI Pass**'s `needs`; the pull request's run is pending, 2026-12-27 |
+| FR-019 | At the release | Pending | At the `v0.2.1` release, after the device run, 2026-12-27 |
+| SC-001 | The results table in the Verification evidence, naming where each result was produced | Passed | Real Keychain: found, missing, alreadyExists, saved, deleted. Double, because the Simulator can't cause them: notAvailableNow, cancelled, authenticationFailed, noLongerUsable, passcodeNotSet. Mapping of each status: `ReadResultMappingTests`, 2026-12-27 |
+| SC-002 | `swift test` and `xcodebuild test` both pass | Passed | `swift test` and the hosted run both pass, 2026-12-27 |
+| SC-003 | Attribute read-back tests | Passed | Hosted `savedItemsAreDeviceOnly`, 2026-12-27 |
+| SC-004 | Protection tests, including a file made after the request | Pending | Pending: the maintainer's run on a physical iPhone (Revision 3): `protectionReadsBackOnADevice`. The logic is proved with a fake, 2026-12-27 |
+| SC-005 | The secrecy test | Passed | `SecrecyTests.swift`, 2026-12-27 |
+| SC-006 | The pull request's CI run, with the Swift job under **CI Pass** | Pending | The pull request's CI run, with the Swift job under **CI Pass**, 2026-12-27 |
+| SC-007 | The sample test | Passed | Hosted `aPilotKeepsItsKeyAndProtectsItsLibrary`, 2026-12-27 |
 
 ## Revisions
 
@@ -201,9 +202,68 @@ P1 (A) puts the Keychain test double in `KafkadeTestSupport`. The spec is update
 not the module, offers the test double, and the out-of-scope line names the rest of `KafkadeTestSupport`. No other
 requirement changes.
 
+### Revision 2: a host app for the real-Keychain tests (2026-12-27, from T006)
+
+**Status**: Accepted by the maintainer on 2026-12-27 with option A ("accept revision with recommended option A").
+
+T006 found that package tests in the iOS Simulator have no host app, and the Keychain refuses them
+([research R8](research.md#r8-testing-against-the-real-keychain), "Verified"). A hosted test bundle works. How the
+host is kept, and how CI builds it:
+
+- **A (recommended)**: an XcodeGen spec, `swift/TestHost/project.yml`, for a minimal iOS app and a test bundle it
+  hosts, which runs the same behaviour tests against `SystemKeychain` and links the package by path. The generated
+  `.xcodeproj` stays ignored, as in the apps. CI installs one pinned XcodeGen release by `curl` and `shasum -a 256 -c`,
+  as it already installs Node and Python (the Actions policy allows only `actions/checkout`), generates the project and
+  runs `xcodebuild test` on it. Signing is ad hoc, with no team or secrets.
+- **B**: commit the generated `.xcodeproj` instead, un-ignoring that one path. No tool in CI, but a generated file of
+  several hundred lines to review on every change.
+- **C**: run the real-Keychain tests only on the maintainer's Mac and in the pilots; CI runs the behaviour tests against
+  the test double only. Simplest, but SC-002's real-Keychain half and SC-003 would no longer run on every pull request.
+
+Under A or B, tasks T011, T012, T016, T019 and T027 run their real-Keychain and file protection parts in the hosted
+bundle; the macOS `swift test` run stays for the test double and logic. The **Swift** CI job gains the hosted step.
+
+### Revision 3: how file protection is proved (2026-12-27, from T008)
+
+**Status**: Accepted by the maintainer on 2026-12-27 with option B ("accept revision with recommended option B").
+
+T008 found that the iOS Simulator accepts a file protection class but reports none back
+([research R5](research.md#r5-file-protection-and-backup-exclusion), "Verified"). The code doesn't change; what
+changes is how SC-004 is proved. The Simulator also doesn't enforce Face ID (research R4), which the test double
+already covers, but which no test has seen on a device.
+
+- **A**: `FileProtector` calls Apple through a small internal seam, so tests in CI prove its logic with a fake: every
+  file gets the class, new files are covered, "none" is refused, a failure is reported. The real calls are checked on a
+  device during the first pilot, after the release.
+- **B (recommended)**: A, plus one run of the hosted tests on a physical iPhone before `v0.2.1`, by the maintainer, who
+  has a signing team: it reads the class back on real files and shows that reading a Face ID item asks the person. The
+  result is recorded in the Verification table. The release waits for that one run.
+- **C**: rely on Apple's calls without reading the class back anywhere. Simplest, but SC-004 and FR-012's read-back
+  would go unproved.
+
+### Review by a model from another family (2026-12-27)
+
+GPT-6.3 Astra reviewed the implementation, at the maintainer's request, in three rounds. Every finding was checked
+against the code before acting; all held. It found three blocking issues, all fixed with tests:
+
+1. A failed existence check could read as `missing`. Now only a confirmed absence is `missing`, and the mapping is a
+   pure function tested for every status (`ReadResultMappingTests`).
+2. With no access group, Apple reads from every group the app can reach (confirmed in a throwaway hosted app). The
+   access group is now required and in every query; the shared checks prove two groups are kept apart, on the real
+   Keychain too. This changes the contract: `KeychainItem.accessGroup` is a required `String`.
+3. The device run couldn't pass as written: the Simulator-only checks now skip on a device, and the host has a Face ID
+   usage description and real entitlements.
+
+It also found four important issues, all fixed: the cover now hides the content behind an opaque background; the
+device protection test checks every expected path; the real store and the double decide "no longer usable" the same
+way; and the conventions no longer offer a Swift example for `v0.2.0`. In round two it found a race (an item added
+between two queries read as unusable), fixed by reading again. The final round reported no blocking issues.
+
 ## Approval
 
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-27 | Decisions | P1 and P2 decided by the maintainer, each as recommended, as recorded above |
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1, P2 and Revision 1 as recorded above. Implementation isn't authorized by this |
+| 2026-12-27 | Revision 2 | Accepted by the maintainer: option A, an XcodeGen test host, with XcodeGen pinned in CI |
+| 2026-12-27 | Revision 3 | Accepted by the maintainer: option B, a seam for CI plus one run on the maintainer's iPhone before `v0.2.1` |

@@ -147,10 +147,50 @@ jobs:
       - run: cargo deny --version
       - run: cargo deny check
 
+  swift:
+    name: Swift
+    # GitHub's own macOS runner (spec 007, D3): a pull request from a fork can't reach the maintainer's machines.
+    # Pinned image and Xcode, checked against actions/runner-images on 2026-12-27: macos-26 (arm64) has Xcode 26.6 and
+    # an "iPhone 17" simulator on iOS 26.5. The package targets iOS 17; the image has no iOS 17 runtime.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the pinned Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+      - run: xcodebuild -version && swift --version
+      - run: swift build
+      - name: Tests on macOS (test double, protection, secrecy)
+        run: swift test
+      - name: Package tests in the iOS Simulator (unhosted; the Keychain refuses them)
+        run: >-
+          xcodebuild test -scheme KafkadeKit-Package
+          -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5'
+      # The real Keychain needs a host app (spec 007, plan Revision 2). XcodeGen isn't on the image, and the Actions
+      # policy allows only actions/checkout, so it is installed from a pinned release and checked, like Node and Python.
+      - name: Install pinned XcodeGen
+        env:
+          VERSION: "2.49.1"
+          SHA256: "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$VERSION/xcodegen.zip"
+          echo "$SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - run: xcodegen --version
+      - name: Hosted tests in the iOS Simulator (the real Keychain)
+        run: |
+          xcodegen generate --spec swift/TestHost/project.yml
+          xcodebuild test -project swift/TestHost/KafkadeTestHost.xcodeproj -scheme KafkadeTestHost \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5'
+
   ci-pass:
     name: CI Pass
     if: always()
-    needs: [markdown, affected-versions, rust, vectors, dependencies]
+    needs: [markdown, affected-versions, rust, vectors, dependencies, swift]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

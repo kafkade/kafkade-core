@@ -42,6 +42,10 @@ relies on it, as spec 005 did for SQLite.
 - **Verify first**: that a read of a "while unlocked" item while the protected data is unavailable gives -25308 on the
   iOS Simulator, which may not model a locked device. If it can't be caused there, the test double covers it and the
   plan records why (SC-001 allows this).
+- **Verified on 2026-12-27** (T007, `swift/TestHost/Tests/VerifyFirstHosted.swift`, iOS 18.2 Simulator, hosted):
+  saving, reading and deleting work; a locked device can't be caused in the Simulator, so `notAvailableNow` comes from
+  the test double (SC-001). An update changes an item's bytes and protection in one step, which `replacing: true`
+  uses.
 
 ## R3: Face ID
 
@@ -60,12 +64,19 @@ relies on it, as spec 005 did for SQLite.
 
 ## R4: "No longer usable" after enrolment changes
 
-- **Decision**: When a read of a `.biometryCurrentSet` item fails, ask again for the item's attributes only, without
-  data and without any prompt (`kSecUseAuthenticationUI: kSecUseAuthenticationUISkip`). If the item is there, the
-  result is "no longer usable"; if not, "missing".
+- **Decision** (revised after the independent review): when any read finds nothing, ask again for the item's
+  attributes only, without data and without any prompt, through an `LAContext` with `interactionNotAllowed`. Only a
+  confirmed absence (`errSecItemNotFound`) is "missing"; if the item is there, "no longer usable"; if the device is
+  locked, "not available now"; any other status is a failure with its number. Asking for every item, not only
+  `.biometryCurrentSet` ones, keeps the result the same however the app describes the item, as the test double does.
+  Whether an enrolment change leaves the item findable this way is still to be seen on a device; the test double
+  covers the result meanwhile.
 - **Verify first**: what Apple returns for an item invalidated by an enrolment change. The Simulator can change its
   enrolment (Features, Face ID, Enrolled), which may or may not invalidate items as a device does. If the Simulator
   doesn't, the result is tested with the test double, and once on a device during a pilot, recorded in the plan.
+- **Verified on 2026-12-27** (T007): the Simulator doesn't enforce Face ID at all. It saves `.userPresence` and
+  `.biometryCurrentSet` items with no face enrolled and hands them back with no prompt. So `cancelled`,
+  `authenticationFailed` and `noLongerUsable` come from the test double (SC-001); the real behaviour is for a device.
 
 ## R5: File protection and backup exclusion
 
@@ -80,6 +91,9 @@ relies on it, as spec 005 did for SQLite.
 - **Verify first**: that new files inherit the folder's class on the iOS Simulator, and what macOS does with the
   protection key. Apple documents file protection classes for iOS; on macOS the module reports "not supported" for the
   class rather than claiming it was applied (FR-014). Backup exclusion works on both.
+- **Verified on 2026-12-27** (T008): the Simulator accepts a protection class but reports none back, for folders and
+  files alike, so SC-004 can't be proved there; the plan's Revision 3 proposes how. Backup exclusion reads back on the
+  folder; files inside it report `false` themselves, so `inspect` counts a file as excluded when its folder is.
 
 ## R6: The app-switcher cover
 
@@ -109,6 +123,11 @@ relies on it, as spec 005 did for SQLite.
 - **Verify first**: that `xcodebuild test` of the package's tests in the iOS Simulator can add and read data protection
   Keychain items without a host app or entitlements. If not, add a minimal unsigned test host app under `swift/` and
   record it as a plan revision.
+- **Verified on 2026-12-27** (T006, `swift/Tests/VerifyFirst/KeychainInSimulatorTests.swift`, Xcode 27.3, iOS 18.2
+  Simulator): without a host app, every Keychain call returns `errSecMissingEntitlement` (-34018). A throwaway hosted
+  test, built outside the repository with an app signed ad hoc (`CODE_SIGN_IDENTITY: "-"`, no team), added, read and
+  deleted an item (0, 0 with 3 bytes, 0). So the real-Keychain tests need a host app; the plan's Revision 2 proposes
+  how. Also seen: the Simulator reports a passcode as set, and no Face ID enrolled (`LAError` -7).
 
 ## R9: CI
 

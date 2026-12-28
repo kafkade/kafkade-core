@@ -4,14 +4,14 @@
 
 **Created**: 2026-12-27
 
-**Status**: Accepted
+**Status**: Implemented on 2026-12-27. Pending: one run on a physical iPhone, then the `v0.2.1` release
 
 **Input**: User description: "#23: the two Swift modules Phase 1 lists. KafkadeKeychain: device-only and synced keys,
 Face ID, clear errors, a test double; holds the database key, the vault key and the key header's Keychain items as the
 format names them. KafkadeProtection: file protection, backup exclusion, hiding content in the app switcher, wiping the
 device. Plain Swift, no Rust inside. Adds Swift checks to CI and **CI Pass**."
 
-Nothing here is built. A requirement that rests on a decision names it, such as (D1). The
+Built on 2026-12-27; see the [plan](plan.md#verification). A requirement that rests on a decision names it, such as (D1). The
 [design](../../docs/design.md#swift-packages) and the [vault format](../../docs/vault-format.md#keys) are the
 contract: this spec links to them and doesn't restate them.
 

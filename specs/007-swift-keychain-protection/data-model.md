@@ -8,7 +8,7 @@ Every item is a generic password in the data protection Keychain, never synchron
 | --- | --- | --- |
 | `service` | The app's service name, such as its bundle identifier | From the app; not empty |
 | `name` | The item's name (`kSecAttrAccount`) | From [the names below](#item-names), or the app's own |
-| `accessGroup` | The app's Keychain access group | From the app; optional |
+| `accessGroup` | The app's Keychain access group | From the app; required and not empty. Without one, Apple writes to the default group but reads from every group the app can reach |
 | `availability` | When the item can be read | `whileUnlocked` or `afterFirstUnlock`, both "this device only" |
 | `faceID` | Whether reading needs authentication | `none`, `userPresence` or `currentBiometry` (research R3). Any value but `none` means "when passcode set, this device only" |
 | `bytes` | The secret | 1 to 4,096 bytes; never logged, printed or copied into an error |

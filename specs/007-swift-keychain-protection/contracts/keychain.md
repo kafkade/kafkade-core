@@ -10,9 +10,9 @@ public protocol KeychainStore: Sendable {
 }
 
 public struct KeychainItem: Sendable, Hashable {
-    public init(service: String, name: String, accessGroup: String?,
+    public init(service: String, name: String, accessGroup: String,
                 availability: Availability, faceID: FaceID)
-    public static func databaseKey(library: LibraryID, service: String, accessGroup: String?,
+    public static func databaseKey(library: LibraryID, service: String, accessGroup: String,
                                    availability: Availability, faceID: FaceID) -> KeychainItem
     public static func vaultKey(...) -> KeychainItem
     public static func headerSeen(...) -> KeychainItem
@@ -47,11 +47,13 @@ Rules (see [data-model.md](../data-model.md) and [research](../research.md)):
 
 ```swift
 public final class KeychainDouble: KeychainStore {   // Sendable; thread-safe
-    public init()
-    public func failNext(_ operation: Operation, with result: ...)   // makes the next read, save or delete fail
+    public init(passcodeSet: Bool = true)   // without a passcode, Face ID items can't be saved
+    public func failNextRead(with result: ReadResult)       // the next read returns `result`, once
+    public func failNextSave(with result: SaveResult)       // the next save returns `result` and changes nothing
+    public func failNextDelete(with result: DeleteResult)   // the next delete returns `result` and changes nothing
     public func simulateEnrolmentChange()   // every `currentBiometry` item becomes `noLongerUsable`
 }
 ```
 
-It keeps items in memory, keyed by service, access group and name, and follows every rule above. The shared behaviour
-tests run against both `SystemKeychain` and `KeychainDouble`.
+It keeps items in memory, keyed by service, access group and name, and follows every rule above. `KeychainConformance`
+in the same module holds the shared behaviour checks, run against both `SystemKeychain` and `KeychainDouble`.
