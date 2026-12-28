@@ -95,6 +95,20 @@ jobs:
             exit 1
           fi
 
+  store-windows:
+    name: Store on Windows
+    # Pinned like the other jobs. Windows needs a file opened for writing to sync it, which kafkade-store's create
+    # once missed; this job runs the store's tests there.
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - name: Test on SQLCipher with an encrypted database
+        run: cargo test --locked -p kafkade-store --features sqlcipher-tests
+
   vectors:
     name: Vectors
     runs-on: ubuntu-24.04
@@ -150,7 +164,7 @@ jobs:
   ci-pass:
     name: CI Pass
     if: always()
-    needs: [markdown, affected-versions, rust, vectors, dependencies]
+    needs: [markdown, affected-versions, rust, store-windows, vectors, dependencies]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

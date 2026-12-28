@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `kafkade-store`: creating a library failed on Windows, which can't sync a file opened only for reading. The store's tests now also run on Windows. Found by ldgr.
+
 ## [0.2.0] - 2026-12-27
 
 The first release that lets an app encrypt through shared code: `kafkade-crypt`'s keys and `kafkade-store`'s safe opening. It breaks only code that calls the migration runner's `adopt`, which no app does, so toku and fond update without changes. It fixes no security problem.
