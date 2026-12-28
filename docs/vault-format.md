@@ -194,6 +194,16 @@ SHA-256, and NIST's default is ML-KEM-768.
 In a Standard library, the database key is never derived from the root key or stored
 with it.
 
+**Device-only Keychain items** are named, with `<library_id>` in lowercase hexadecimal:
+
+| Item | Name | Policy |
+| --- | --- | --- |
+| Database key | `database.<library_id>` | Standard |
+| Vault key | `vault.<library_id>` | Protected |
+| The key header revision and commit a device remembers | `header-seen.<library_id>` | Protected |
+
+They never sync, and are always in a "this device only" class.
+
 From the root key:
 
 ```text

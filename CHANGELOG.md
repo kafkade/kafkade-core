@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `KafkadeKit`, the first shared Swift code, for iOS 17 and macOS 14 or later. `KafkadeKeychain` keeps a library's database key, vault key and remembered key header in device-only Keychain items, which never sync, and reports each outcome on its own: found, missing, not available now, cancelled, authentication failed, no longer usable, or another failure. Face ID, when an app asks for it, is set on the item so the system enforces it, and needs a device passcode. `KafkadeProtection` applies the file protection class an app chooses to its library folder, refuses "none", excludes the folder from device backups, reads both back, and covers the app's content in the app switcher. `KafkadeTestSupport` gives apps' tests a Keychain double; it belongs in test targets only. Tested against the real Keychain in the iOS Simulator; the Simulator doesn't enforce Face ID or report file protection classes, so those two haven't yet been checked on a device.
+
+### Changed
+
+- Vault format, version 0: the device-only Keychain items are named `database.<library_id>`, `vault.<library_id>` and `header-seen.<library_id>`. No byte changes.
+
 ## [0.2.0] - 2026-12-27
 
 The first release that lets an app encrypt through shared code: `kafkade-crypt`'s keys and `kafkade-store`'s safe opening. It breaks only code that calls the migration runner's `adopt`, which no app does, so toku and fond update without changes. It fixes no security problem.
