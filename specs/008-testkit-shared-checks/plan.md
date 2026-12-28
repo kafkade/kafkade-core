@@ -2,7 +2,7 @@
 
 **Branch**: `008-testkit-shared-checks` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Accepted on 2026-12-27, with Revision 1
+**Status**: Implemented on 2026-12-27, with Revision 1. Pending: the pull request's CI run and the release
 
 ## Summary
 
@@ -207,40 +207,40 @@ No rule is broken, so nothing needs justifying.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `cargo tree --locked -e normal -i kafkade-testkit` lists no crate; README says test-only | Pending | |
-| FR-002 | T032: review that `crates/kafkade-testkit/src` has no app names, schemas or screens | Pending | |
-| FR-003 | `tests/secrecy.rs`: every report, error, `Debug` and child output made in the tests, checked for every marker and secret | Pending | |
-| FR-004 | `tests/scan.rs`: a scanned folder's file contents, sizes, modification times and permissions unchanged after a scan | Pending | |
-| FR-005 | `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-crypt-deps.sh` | Pending | |
-| FR-006 | `tests/scan.rs`: each marker form, in contents and in names | Pending | |
-| FR-007 | `tests/scan.rs`: each secret form, at each base64 alignment | Pending | |
-| FR-008 | `tests/fails_closed.rs`: short and non-alphanumeric markers, short secrets refused | Pending | |
-| FR-009 | `tests/fails_closed.rs`: missing, a link, not a folder, empty or only excluded, unreadable; `cargo test -p kafkade-testkit --lib scan`: changed during a read and between listings | Pending | |
-| FR-010 | `tests/fails_closed.rs`: a link to a folder holding a marker isn't followed, and is listed | Pending | |
-| FR-011 | `tests/fails_closed.rs`: an exclusion is listed with its reason; a pattern-like path matches only itself | Pending | |
-| FR-012 | `tests/scan.rs`: the report's sections and the searched-forms line | Pending | |
-| FR-013 | `tests/scan.rs`: a marker and a secret across a piece boundary; `tests/large.rs` | Pending | |
-| FR-014 | `tests/cli.rs`: `kafkade-scan` on a folder, each exit status | Pending | |
-| FR-015 | `tests/interrupt.rs`: a child runs the operation and is killed at a point and at a tick | Pending | |
-| FR-016 | `tests/interrupt.rs`: an operation that leaves the marker unencrypted fails by the scan | Pending | |
-| FR-017 | `tests/interrupt.rs`: `KAFKADE_TESTKIT_STOP` repeats the same stop | Pending | |
-| FR-018 | `tests/interrupt.rs`: a witness catches a file made again in its place | Pending | |
-| FR-019 | `tests/secrecy.rs`: each form in text | Pending | |
-| FR-020 | `tests/vectors.rs`: each refusal; an unread field fails by id | Pending | |
-| FR-021 | `cargo test --locked -p kafkade-crypt`; `make.py --check vectors/crypt/v0.json`; `git diff --exit-code vectors/` | Pending | |
-| FR-022 | README lists C1 to C4 as [contracts/shared-checks.md](contracts/shared-checks.md) | Pending | |
-| FR-023 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test shared_checks`, and plain | Pending | |
-| FR-024 | `cargo test --locked -p kafkade-testkit --features sqlcipher-tests --test example_app` | Pending | |
-| FR-025 | Changelog entry; the release and its `security/affected.json` entry are the maintainer's | Pending | |
-| SC-001 | `tests/scan.rs`: one finding per placed pattern, none without | Pending | |
-| SC-002 | `tests/shared_checks.rs` in `kafkade-store` | Pending | |
-| SC-003 | `tests/fails_closed.rs` | Pending | |
-| SC-004 | `tests/secrecy.rs` | Pending | |
-| SC-005 | `tests/interrupt.rs`; `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib interrupted`; `kafkade-store`'s `shared_checks` | Pending | |
-| SC-006 | `tests/interrupt.rs` repeat test | Pending | |
-| SC-007 | `kafkade-crypt` tests, and one expected result changed by hand to see the failure name it | Pending | |
-| SC-008 | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`, in the debug build CI uses, time recorded | Pending | |
-| SC-009 | `example_app` | Pending | |
+| FR-001 | `cargo tree --locked -e normal -i kafkade-testkit` lists no crate; README says test-only | Passed | `cargo tree --locked -e normal -i kafkade-testkit` lists no dependent; README says test-only, dev-dependencies only, 2026-12-27 |
+| FR-002 | T032: review that `crates/kafkade-testkit/src` has no app names, schemas or screens | Passed | Review of `crates/kafkade-testkit/src`: no app names, schemas or screens; markers, secrets, folders, operations and checks come from the test, 2026-12-27 |
+| FR-003 | `tests/secrecy.rs`: every report, error, `Debug` and child output made in the tests, checked for every marker and secret | Passed | `tests/secrecy.rs` (5 tests) passes: reports, errors, `Debug`, redacted paths and interruption failures from a child and a check that print the marker on both streams hold no marker or secret, 2026-12-27 |
+| FR-004 | `tests/scan.rs`: a scanned folder's file contents, sizes, modification times and permissions unchanged after a scan | Passed | `tests/scan.rs` `scanning_changes_nothing` passes: contents, sizes, modification times and permissions unchanged, 2026-12-27 |
+| FR-005 | `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-crypt-deps.sh` | Passed | `cargo +1.91 check --locked`, `cargo deny check` (advisories, bans, licenses, sources ok) and `scripts/check-crypt-deps.sh` pass, 2026-12-27 |
+| FR-006 | `tests/scan.rs`: each marker form, in contents and in names | Passed | `tests/scan.rs` `each_marker_form_gives_exactly_one_finding` passes, 2026-12-27 |
+| FR-007 | `tests/scan.rs`: each secret form, at each base64 alignment | Passed | `tests/scan.rs` `each_secret_form_gives_exactly_one_finding` passes, base64 at each offset, padded and not, both alphabets, 2026-12-27 |
+| FR-008 | `tests/fails_closed.rs`: short and non-alphanumeric markers, short secrets refused | Passed | `tests/fails_closed.rs` `weak_markers_and_short_secrets_are_refused` passes, 2026-12-27 |
+| FR-009 | `tests/fails_closed.rs`: missing, a link, not a folder, empty or only excluded, unreadable; `cargo test -p kafkade-testkit --lib scan`: changed during a read and between listings | Passed | `tests/fails_closed.rs` (11 tests) and `cargo test -p kafkade-testkit --lib scan` (4 tests: grown, removed, touched, added) pass, 2026-12-27 |
+| FR-010 | `tests/fails_closed.rs`: a link to a folder holding a marker isn't followed, and is listed | Passed | `tests/fails_closed.rs` `links_are_never_followed_and_a_linked_root_is_refused` and `excluding_a_link_never_hides_its_target` pass, 2026-12-27 |
+| FR-011 | `tests/fails_closed.rs`: an exclusion is listed with its reason; a pattern-like path matches only itself | Passed | `tests/fails_closed.rs` exclusion tests pass: listed with its reason code, matches only itself, bad exclusions refused, 2026-12-27 |
+| FR-012 | `tests/scan.rs`: the report's sections and the searched-forms line | Passed | `tests/scan.rs` `the_report_lists_what_was_read_and_found` passes, 2026-12-27 |
+| FR-013 | `tests/scan.rs`: a marker and a secret across a piece boundary; `tests/large.rs` | Passed | `tests/scan.rs` `a_pattern_across_two_pieces_is_found` and `tests/large.rs` pass, 2026-12-27 |
+| FR-014 | `tests/cli.rs`: `kafkade-scan` on a folder, each exit status | Passed | `tests/cli.rs` (4 tests) passes: exit statuses 0, 1 and 2, markers and secrets from files, exclusions, 2026-12-27 |
+| FR-015 | `tests/interrupt.rs`: a child runs the operation and is killed at a point and at a tick | Passed | `tests/interrupt.rs` `every_point_and_seeded_tick_is_stopped_at_and_checked` passes: 3 points, 32 seeded ticks, each `Stop` seen by the check, 2026-12-27 |
+| FR-016 | `tests/interrupt.rs`: an operation that leaves the marker unencrypted fails by the scan | Passed | `tests/interrupt.rs` `plaintext_left_on_disk_fails_by_the_scan` and `the_scan_runs_before_the_check_can_clean_up` pass, 2026-12-27 |
+| FR-017 | `tests/interrupt.rs`: `KAFKADE_TESTKIT_STOP` repeats the same stop | Passed | `tests/interrupt.rs` `a_stop_named_for_a_test_runs_only_there` and `tests/verify_first.rs` `a_tick_is_the_same_moment_in_every_run` pass, 2026-12-27 |
+| FR-018 | `tests/interrupt.rs`: a witness catches a file made again in its place | Passed | `tests/interrupt.rs` `a_witness_catches_a_replaced_file` and `a_witness_catches_a_removed_file` pass, 2026-12-27 |
+| FR-019 | `tests/secrecy.rs`: each form in text | Passed | `tests/secrecy.rs` `every_written_form_of_a_secret_is_caught` passes, 2026-12-27 |
+| FR-020 | `tests/vectors.rs`: each refusal; an unread field fails by id | Passed | `tests/vectors.rs` (6 tests) passes, 2026-12-27 |
+| FR-021 | `cargo test --locked -p kafkade-crypt`; `make.py --check vectors/crypt/v0.json`; `git diff --exit-code vectors/` | Passed | `cargo test -p kafkade-crypt` passes, 23 cases in the unit test and 124 in the integration test; `make.py --check` confirmed 147 of 147; regenerating gave an identical file; `git diff --exit-code vectors/` passes, 2026-12-27 |
+| FR-022 | README lists C1 to C4 as [contracts/shared-checks.md](contracts/shared-checks.md) | Passed | `crates/kafkade-testkit/README.md` "Shared checks" lists C1 to C4; `npm run lint:markdown` passes, 2026-12-27 |
+| FR-023 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test shared_checks`, and plain | Passed, CI pending | `cargo test -p kafkade-store --test shared_checks`: 2 controls pass plain; with `sqlcipher-tests`, 9 tests pass; `--lib interrupted`, 4 tests, pass, 2026-12-27. The **Store on Windows** CI run is pending |
+| FR-024 | `cargo test --locked -p kafkade-testkit --features sqlcipher-tests --test example_app` | Passed | `cargo test -p kafkade-testkit --features sqlcipher-tests --test example_app` passes, 4 tests, 2026-12-27 |
+| FR-025 | Changelog entry; the release and its `security/affected.json` entry are the maintainer's | Pending: maintainer | Changelog `Unreleased` entries added. The release and its `security/affected.json` entry are the maintainer's (T033) |
+| SC-001 | `tests/scan.rs`: one finding per placed pattern, none without | Passed | `tests/scan.rs` passes: exactly one finding per placed pattern, none in a clean folder, 2026-12-27 |
+| SC-002 | `tests/shared_checks.rs` in `kafkade-store` | Passed | `kafkade-store` `shared_checks`: the plain database, its WAL and its hot journal are found; the encrypted library, its journal, WAL, `-shm` and key check are clean, 2026-12-27 |
+| SC-003 | `tests/fails_closed.rs` | Passed | `tests/fails_closed.rs` and the scan unit tests pass; every case fails the scan, 2026-12-27 |
+| SC-004 | `tests/secrecy.rs` | Passed | `tests/secrecy.rs` passes, 2026-12-27 |
+| SC-005 | `tests/interrupt.rs`; `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib interrupted`; `kafkade-store`'s `shared_checks` | Passed | `tests/interrupt.rs`, `kafkade-store --lib interrupted` and `shared_checks` pass; the migration also with `KAFKADE_TESTKIT_RUNS=300`, 2026-12-27 |
+| SC-006 | `tests/interrupt.rs` repeat test | Passed | `a_stop_named_for_a_test_runs_only_there` and `a_tick_is_the_same_moment_in_every_run` pass, 2026-12-27 |
+| SC-007 | `kafkade-crypt` tests, and one expected result changed by hand to see the failure name it | Passed | Changing `database_key/protected` by hand failed with that id; the file was put back, 2026-12-27 |
+| SC-008 | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`, in the debug build CI uses, time recorded | Passed, CI pending | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`: 1.00 GiB in 2.4 s, debug build, Apple silicon Mac, 2026-12-27. The CI run is pending |
+| SC-009 | `example_app` | Passed | `example_app` passes, 4 tests, 2026-12-27 |
 
 ## Revisions
 
@@ -291,6 +291,14 @@ tasks and this plan; the spec gained one note under D2, one edge-case sentence, 
 GPT-6.2 Sol reviewed the spec, plan, contracts and tasks in four rounds, alongside `/speckit-analyze`. Revision 1 holds
 every change. Two proposals were adopted only in part, with the reasons in items 3 and 5: refusing every linked parent
 folder, and opaque path ids in reports. The last round reported no blocking issues.
+
+### Review of the implementation by a model from a third family (2026-12-27)
+
+Gemini 4 Hydrogen reviewed the staged implementation in two rounds. It found no blocking or important issues. Its two
+small findings were fixed, each with a test: `try_run_stop` now checks its inputs as `try_run` does, and
+`kafkade-scan --allow-empty` marks every copy of a folder given twice. A second round, asked to look harder at Windows
+paths, at whether a child's messages could make a run pass falsely, and at whether the `kafkade-crypt` vector tests
+lost any assertion, found nothing.
 
 ## Approval
 

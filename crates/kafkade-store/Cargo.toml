@@ -15,7 +15,8 @@ rusqlite = "0.44"
 zeroize = "1.9"
 
 [dev-dependencies]
-rusqlite = { version = "0.44", features = ["bundled"] }
+kafkade-testkit.workspace = true
+rusqlite = { version = "0.44", features = ["bundled", "hooks"] }
 sha2 = "0.11"
 
 [features]

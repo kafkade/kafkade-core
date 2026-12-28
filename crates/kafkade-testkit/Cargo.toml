@@ -1,0 +1,30 @@
+[package]
+name = "kafkade-testkit"
+description = "Shared checks for the kafkade apps' tests: a plaintext scanner, interruption checks, a secrecy check for text and a vector helper. For tests only."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+aho-corasick = "1"
+serde_json = "1"
+zeroize = "1.9"
+
+[dev-dependencies]
+kafkade-crypt.workspace = true
+kafkade-store.workspace = true
+rusqlite = { version = "0.44", features = ["bundled", "hooks"] }
+
+[features]
+# Test-only: runs the example app on SQLCipher with an encrypted library, as kafkade-store's own feature does.
+sqlcipher-tests = ["kafkade-store/sqlcipher-tests"]
+
+[[bin]]
+name = "kafkade-scan"
+path = "src/bin/kafkade-scan.rs"
+
+[lints]
+workspace = true

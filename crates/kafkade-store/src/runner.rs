@@ -125,7 +125,10 @@ impl MigrationSet {
                     }
                     write_header_value(&tx, "user_version", migration.step)
                 })
-                .and_then(|()| tx.commit());
+                .and_then(|()| {
+                    crate::files::test_point("before the commit of a step");
+                    tx.commit()
+                });
             if let Err(cause) = applied {
                 return Err(StoreError::StepFailed {
                     set: self.name(),
@@ -134,6 +137,7 @@ impl MigrationSet {
                     cause,
                 });
             }
+            crate::files::test_point("after the commit of a step");
         }
     }
 }
@@ -337,5 +341,135 @@ mod tests {
         assert_eq!(first_word(" ;COMMIT;"), "COMMIT");
         assert_eq!(first_word("\u{feff}COMMIT"), "COMMIT");
         assert_eq!(first_word("; -- x\n ; /* y */ ROLLBACK"), "ROLLBACK");
+    }
+}
+
+/// Spec 008, C3 and C4: migrating, stopped by a real kill around each step's commit and at seeded ticks from SQLite's
+/// progress handler. Afterwards the library opens, after a repair if needed, at a step whose tables are all there.
+#[cfg(all(test, feature = "sqlcipher-tests"))]
+mod interrupted {
+    use super::*;
+    use crate::{OpenError, Provider, Repair};
+    use kafkade_crypt::{AppId, DatabaseKey};
+    use kafkade_testkit::interrupt::{self, Interruption};
+    use std::path::Path;
+
+    const KEY: [u8; 32] = [5; 32];
+    const MARKER: &str = "KTKSTORERUN00001";
+    static STEPS: &[Migration] = &[
+        Migration {
+            step: 1,
+            name: "notes",
+            sql: "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+                  INSERT INTO note (body) VALUES ('made-up note KTKSTORERUN00001');",
+        },
+        Migration {
+            step: 2,
+            name: "tags",
+            sql: "CREATE TABLE tag (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+                  INSERT INTO tag (name) VALUES ('made-up tag KTKSTORERUN00001');",
+        },
+        Migration {
+            step: 3,
+            name: "more notes",
+            sql: "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+                  INSERT INTO note (body) SELECT 'made-up note KTKSTORERUN00001 ' || i FROM n;",
+        },
+    ];
+    static SET: MigrationSet = MigrationSet::new("made-up-notes", STEPS);
+
+    fn app() -> AppId {
+        AppId::new("test-app").unwrap()
+    }
+
+    fn open(dir: &Path, repair: Repair) -> Result<crate::Opened, OpenError> {
+        crate::open(
+            &dir.join("library.db"),
+            &DatabaseKey::from_bytes(&KEY),
+            &app(),
+            Provider::OpenSsl,
+            repair,
+        )
+    }
+
+    fn tables(conn: &Connection) -> Result<(bool, bool, i64), &'static str> {
+        let has = |name: &str| -> Result<bool, &'static str> {
+            conn.query_row(
+                "SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE name = ?1)",
+                [name],
+                |r| r.get(0),
+            )
+            .map_err(|_| "cant-read")
+        };
+        let note = has("note")?;
+        let notes = if note {
+            conn.query_row("SELECT count(*) FROM note", [], |r| r.get(0))
+                .map_err(|_| "cant-read")?
+        } else {
+            0
+        };
+        Ok((note, has("tag")?, notes))
+    }
+
+    #[test]
+    fn a_killed_migration_is_at_a_whole_step() {
+        Interruption::new()
+            .setup(|dir| {
+                crate::create(
+                    &dir.join("library.db"),
+                    &DatabaseKey::from_bytes(&KEY),
+                    &app(),
+                    Provider::OpenSsl,
+                )
+                .unwrap();
+            })
+            .operation(|dir| {
+                let mut conn = open(dir, Repair::Refuse).unwrap().library.into_connection();
+                conn.progress_handler(
+                    1,
+                    Some(|| {
+                        interrupt::tick();
+                        false
+                    }),
+                )
+                .unwrap();
+                SET.migrate(&mut conn).unwrap();
+            })
+            .check(|dir, _| {
+                let opened = open(dir, Repair::AllowIfKeyCheckMatches).map_err(|e| match e {
+                    OpenError::NotFound => "not-found",
+                    _ => "didnt-open",
+                })?;
+                let conn = opened.library.into_connection();
+                let step = match SET.progress(&conn).map_err(|_| "no-progress")? {
+                    Progress::Empty => 0,
+                    Progress::At { step, .. } => step,
+                };
+                let expected = match step {
+                    0 => (false, false, 0),
+                    1 => (true, false, 1),
+                    2 => (true, true, 1),
+                    3 => (true, true, 201),
+                    _ => return Err("unknown-step"),
+                };
+                if tables(&conn)? == expected {
+                    Ok(())
+                } else {
+                    Err("tables-dont-match-the-step")
+                }
+            })
+            .marker(MARKER)
+            .secret(&KEY)
+            .witness("library.db")
+            .expect_points(&[
+                "before the commit of a step",
+                "after the commit of a step",
+                "before the commit of a step",
+                "after the commit of a step",
+                "before the commit of a step",
+                "after the commit of a step",
+            ])
+            .expect_ticks()
+            .run(&kafkade_testkit::this_test!());
     }
 }

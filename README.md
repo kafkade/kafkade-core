@@ -5,7 +5,8 @@ Shared privacy and vault code for the kafkade apps, in Rust and Swift.
 **Status: early.** The first shared code is `kafkade-store`'s migration runner, released
 in 0.1.0 and used by toku and fond. `kafkade-crypt`'s keys and `kafkade-store`'s safe opening
 followed in 0.2.0, for the pilot apps to adopt. The first Swift modules, `KafkadeKeychain` and
-`KafkadeProtection`, are built but not released yet. Everything else is design. 0.0.1 and 0.0.2 were
+`KafkadeProtection`, and `kafkade-testkit`, with the shared checks, are built but not released yet.
+Everything else is design. 0.0.1 and 0.0.2 were
 a rehearsal of a security release. The runner was reviewed by two AI models; nothing here
 has had an outside expert's review.
 
@@ -15,6 +16,9 @@ has had an outside expert's review.
   database itself.
 - [`kafkade-crypt`](crates/kafkade-crypt): keys from the vault format: key derivation, the
   Protected key header, the recovery code and the key check.
+- [`kafkade-testkit`](crates/kafkade-testkit): for apps' tests only: a scanner for plaintext and keys
+  left in a library's files, interruption checks that stop an operation in a child process, and the
+  four shared checks every app passes. Not released yet.
 - [`KafkadeKit`](swift/Sources): Swift modules that keep keys in device-only Keychain items, with
   Face ID set on the item itself, and protect a library's files. Not released yet.
 - [Test vectors](vectors/crypt): cases every implementation of those keys must agree on, made by

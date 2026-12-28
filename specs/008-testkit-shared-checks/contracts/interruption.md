@@ -88,7 +88,7 @@ repeat with KAFKADE_TESTKIT_STOP='create::interrupted::create_survives_every_sto
 ```
 
 `KAFKADE_TESTKIT_STOP=<test name>@point:<name>` or `@tick:<k>` runs only that stop, and only in the named test; other
-interruption tests run as usual. It fails as:
+interruption tests run as usual. `Interruption::try_run_stop` does the same from code. It fails as:
 
 | Failure | When |
 | --- | --- |

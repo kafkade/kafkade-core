@@ -52,7 +52,7 @@ power (spec edge cases). Each report says so.
 ## R3: Running one test again in a child process
 
 **Decision**: The harness runs the current test binary again (`std::env::current_exe()`) with `--exact <test name>
---nocapture --test-threads=1`, and environment variables that say what to do. The same test function then runs in the
+--include-ignored --nocapture --test-threads=1`, so an ignored test can use it too, and environment variables that say what to do. The same test function then runs in the
 child, sees it is a child, and runs only the operation. The test's own name comes from a macro, `this_test!()`, which
 reads the path of a function defined inside the test (`std::any::type_name_of_val`) and removes the crate's name.
 
@@ -167,3 +167,21 @@ and the helper would know the formats.
 
 Neither searches for keys, ignores letter case, fails on an empty or unreadable folder, or hides a marker that appears in
 a file's name from its report. The testkit adds those (FR-003, FR-007, FR-009).
+
+## Verified
+
+Checked on 2026-12-27 on macOS (Apple silicon), with the tests named.
+
+- **R3, the child re-run** (T004): `this_test!()` gives libtest's name in an integration test
+  (`crates/kafkade-testkit/tests/verify_first.rs`, `the_child_runs_this_test_and_never_the_setup`) and in
+  `kafkade-store`'s unit-test binary (`files::tests::an_interruption_check_reaches_this_crate_s_unit_tests`), plain
+  and with `sqlcipher-tests`. The setup ran three times, once for each run, and only in the parent.
+- **R1, repeatable ticks** (T005, `a_tick_is_the_same_moment_in_every_run`): two runs to the end, and two stops at
+  each of ticks 7 and 400, left the same database bytes and the same files with the same sizes; the two ticks left
+  different files.
+- **R2, what a kill leaves** (T006): killed in the middle of a rollback-journal transaction that had spilled pages,
+  the child left a journal holding the made-up rows it saved, and opening the database rolled it back
+  (`a_killed_transaction_leaves_a_hot_journal`). Killed after a commit in WAL mode with checkpoints off, the commit was
+  only in the log, and opening read it (`a_killed_wal_writer_leaves_its_commit_in_the_log`).
+- A replay of a tick the operation never reaches fails as "not repeatable", names the command to repeat it, and keeps
+  the run's folder.

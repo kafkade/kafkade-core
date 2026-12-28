@@ -108,6 +108,49 @@ mod interrupted {
         AppId::new("test-app").unwrap()
     }
 
+    /// Spec 008, C2 to C4: creating, stopped by a real kill at each of its steps, leaves no library or one that opens,
+    /// and never the key in a file.
+    #[test]
+    fn a_killed_create_leaves_no_library_or_one_that_opens() {
+        use kafkade_testkit::interrupt::{Interruption, Stop};
+        const KEY: [u8; 32] = [7; 32];
+        Interruption::new()
+            .operation(|dir| {
+                let key = DatabaseKey::from_bytes(&KEY);
+                create(&dir.join("library.db"), &key, &app(), Provider::OpenSsl).unwrap();
+            })
+            .check(|dir, stop| {
+                let key = DatabaseKey::from_bytes(&KEY);
+                let opened = open::open(
+                    &dir.join("library.db"),
+                    &key,
+                    &app(),
+                    Provider::OpenSsl,
+                    Repair::Refuse,
+                );
+                let before_in_place =
+                    *stop == Stop::Point("made under a temporary name#1".to_owned());
+                match opened {
+                    Err(OpenError::NotFound) if before_in_place => Ok(()),
+                    Err(_) => Err("no-library-after-it-was-put-in-place"),
+                    Ok(_) if before_in_place => Err("a-library-before-it-was-put-in-place"),
+                    Ok(_) => Ok(()),
+                }
+            })
+            .secret(&KEY)
+            .may_be_empty()
+            .expect_points(&STEPS_IN_ORDER)
+            .run(&kafkade_testkit::this_test!());
+    }
+
+    const STEPS_IN_ORDER: [&str; 5] = [
+        "made under a temporary name",
+        "put in place",
+        "after the temporary file",
+        "after the rename",
+        "key check written",
+    ];
+
     #[test]
     fn every_step_leaves_no_library_or_one_that_opens() {
         for step in STEPS {

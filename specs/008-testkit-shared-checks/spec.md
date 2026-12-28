@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Accepted on 2026-12-27
+**Status**: Implemented on 2026-12-27. Pending: the pull request's CI run and the release
 
 **Input**: User description: "#24: `kafkade-testkit` is where the shared checks live: a plaintext scanner for a
 library's files, journals and temporary files, interruption tests, and helpers for the shared vectors. Starts from

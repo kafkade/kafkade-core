@@ -14,8 +14,8 @@ separate repository so that this one stays small enough to audit.
 ## Layout
 
 Folders appear when their first real code does, not before. Today `Package.swift`, `Cargo.toml`,
-`crates/kafkade-store/`, `crates/kafkade-crypt/`, `swift/` and `vectors/` exist; the rest of this
-tree is planned.
+`crates/kafkade-store/`, `crates/kafkade-crypt/`, `crates/kafkade-testkit/`, `swift/` and `vectors/`
+exist; the rest of this tree is planned.
 
 ```text
 kafkade-core/
@@ -84,6 +84,10 @@ Until the crates are on crates.io, apps use a release tag from GitHub.
 [workspace.dependencies]
 kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.2.0", version = "0.2.0" }
 ```
+
+`kafkade-testkit`, for the [shared checks](../crates/kafkade-testkit/README.md#shared-checks), is in releases
+after `v0.2.0`, none of which is out yet. Take it from the same tag as the other crates, and add it to
+`[dev-dependencies]` only: it is for tests, and never ships in an app.
 
 **Swift**, in XcodeGen's `project.yml`:
 
