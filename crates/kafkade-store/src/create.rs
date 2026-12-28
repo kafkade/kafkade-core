@@ -68,7 +68,8 @@ fn make(temporary: &Path, key: &DatabaseKey, provider: Provider) -> Result<(), O
     // (research R6, verified).
     conn.execute_batch("VACUUM;").map_err(failed)?;
     conn.close().map_err(|(_, e)| failed(e))?;
-    File::open(temporary)?.sync_all()?;
+    // Opened for writing: on Windows, syncing a file needs write access (FlushFileBuffers).
+    File::options().write(true).open(temporary)?.sync_all()?;
     Ok(())
 }
 

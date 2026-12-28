@@ -3,6 +3,7 @@
 **Branch**: `005-store-safe-opening` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
 **Status**: Implemented on 2026-12-27, with Revision 1, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable).
+Revision 2, for Windows, is accepted and implemented for `v0.2.1`.
 
 ## Summary
 
@@ -267,6 +268,34 @@ most common case, without leaving files behind ([research R3](research.md#r3-che
   libraries (against the design's "check read-only first"); asking apps to use rollback journals (takes the journal
   mode away from the app).
 
+### Revision 2: a log without its index, on Windows (2026-12-28, from the Store on Windows CI job)
+
+**Status**: Accepted by the maintainer on 2026-12-28 (option A, narrowed to Windows as A1 after row L15's test
+failed on macOS). Research R3 and the data model are updated to match.
+
+The first run of the store's tests on Windows found that Revision 1's `-wal` row doesn't hold there. With
+`readonly_shm=1` and no `-shm`, SQLite's Windows code creates an empty `-shm` and reads the library, where Unix
+refuses with `SQLITE_CANTOPEN` ([research R3](research.md#r3-checking-read-only-without-changing-any-file), "Verified
+on Windows"). The check would leave a new file behind, which every refusal row forbids.
+
+- **Change**: on Windows, when a `-wal` is there and no `-shm`, the read-only check answers "needs repair" before
+  SQLite opens anything. That is the answer SQLite gives on Unix, where nothing changes: there SQLite takes the
+  file lock first, so row L15 stays exact. Rows L12 to L14 cover the change on Windows. `readonly_probe` pins each
+  system's own behaviour.
+- **What it costs, on Windows only**: a connection in exclusive locking mode keeps the log's index in memory, so a
+  library it holds has a `-wal` and no `-shm` and is reported as "needs repair" instead of busy (row L15, pinned in
+  its test). Nothing changes; with repair allowed, the writable open still reports busy. SQLite deletes the `-shm`
+  and then the `-wal` when the last writer closes cleanly; if another process does that while the check runs, the
+  check may answer "needs repair" for a library that is fine, and opening again succeeds. If the `-shm` goes between
+  the check of the files and SQLite's open, an empty `-shm` could still be left, which SQLite ignores or reuses later.
+- **What changes in the documents**: research R3 and the data model's "What opening decides". No change to the
+  spec, the format or the contract. The refusal rows' wording stays; on Windows, L15's test pins "needs repair" for
+  a holder in exclusive locking mode, as above.
+- **Alternatives**: the same check on every system (row L15 fails: an exclusive-mode holder looks like a log without
+  its index); asking SQLite's lock check first through `xCheckReservedLock` (exact everywhere, but a second `unsafe`
+  block, against P1); accepting the new `-shm` on Windows as an exception to "changes nothing" (weakens what apps
+  rely on); testing the read-only modes only on Unix (ships the difference).
+
 ## Approval
 
 | Date | Gate | Decision |
@@ -274,3 +303,4 @@ most common case, without leaving files behind ([research R3](research.md#r3-che
 | 2026-12-27 | Decisions | P1 to P3 decided by the maintainer, each as recommended, as recorded above |
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation isn't authorized by this |
 | 2026-12-27 | Revision 1 | Accepted by the maintainer: the read-only check chooses its mode from the files present |
+| 2026-12-28 | Revision 2 | Accepted by the maintainer (option A, then A1): on Windows, a `-wal` without a `-shm` needs repair, decided before SQLite opens anything |

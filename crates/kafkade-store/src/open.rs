@@ -118,6 +118,14 @@ pub(crate) fn read_only_check(
     provider: Provider,
 ) -> Result<(), Probe> {
     let mode = files::read_mode(files);
+    // A log without its index can't be read without writing one. SQLite on Unix takes the lock and then refuses; on
+    // Windows it creates the index, even with readonly_shm=1, so the check refuses before SQLite sees the files. A
+    // holder in exclusive locking mode keeps its index in memory, so on Windows it reads as needing repair, not busy
+    // (plan Revision 2).
+    #[cfg(windows)]
+    if mode == ReadMode::ReadOnlyShm && !files.shm.exists() {
+        return Err(Probe::NeedsRepair);
+    }
     let uri = files::read_uri(&files.db, mode).map_err(Probe::Failed)?;
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
         | OpenFlags::SQLITE_OPEN_URI

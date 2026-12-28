@@ -80,11 +80,17 @@ fn a_clean_write_ahead_log_library_leaves_side_files_unless_immutable() {
 
     let shm = TempDir::new();
     library(&shm.db(), &key(1), Journal::WriteAhead);
-    assert_eq!(read(&shm.db(), &key(1), Mode::ReadOnlyShm), Err(CANTOPEN));
-    assert_eq!(
-        snapshot(shm.path()).names(),
-        ["library.db", "library.db-wal"]
-    );
+    if cfg!(windows) {
+        // SQLite's Windows code creates a missing index even with readonly_shm=1 (plan Revision 2).
+        assert_eq!(read(&shm.db(), &key(1), Mode::ReadOnlyShm), Ok(10));
+        assert!(snapshot(shm.path()).names().contains(&"library.db-shm"));
+    } else {
+        assert_eq!(read(&shm.db(), &key(1), Mode::ReadOnlyShm), Err(CANTOPEN));
+        assert_eq!(
+            snapshot(shm.path()).names(),
+            ["library.db", "library.db-wal"]
+        );
+    }
 
     let immutable = TempDir::new();
     library(&immutable.db(), &key(1), Journal::WriteAhead);
@@ -126,8 +132,14 @@ fn a_log_without_its_index_needs_writing_unless_read_only_creates_one() {
     let shm = TempDir::new();
     wal_with_frames(&shm, false);
     let before = snapshot(shm.path());
-    assert_eq!(read(&shm.db(), &key(1), Mode::ReadOnlyShm), Err(CANTOPEN));
-    assert_eq!(snapshot(shm.path()), before);
+    if cfg!(windows) {
+        // Windows creates the index and reads the log, so the opening code refuses before SQLite sees the files.
+        assert_eq!(read(&shm.db(), &key(1), Mode::ReadOnlyShm), Ok(11));
+        assert!(snapshot(shm.path()).names().contains(&"library.db-shm"));
+    } else {
+        assert_eq!(read(&shm.db(), &key(1), Mode::ReadOnlyShm), Err(CANTOPEN));
+        assert_eq!(snapshot(shm.path()), before);
+    }
 
     let plain = TempDir::new();
     wal_with_frames(&plain, false);
