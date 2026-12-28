@@ -22,7 +22,7 @@ Expected:
 - The sample keeps a database key and protects a library folder with the modules alone (SC-007).
 - Two hosted tests are skipped in the Simulator: the protection read-back and the Face ID prompt.
 
-## Once on an iPhone, before `v0.2.1` (plan Revision 3)
+## Once on an iPhone, when the maintainer has a signing team (plan Revision 3, amended)
 
 The Simulator reports no file protection class and doesn't enforce Face ID. The maintainer runs the hosted tests once
 on a physical iPhone, signed with their own team, and authenticates when the Face ID test asks:

@@ -2,8 +2,8 @@
 
 **Branch**: `007-swift-keychain-protection` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Implemented on 2026-12-27, with Revisions 1 to 3. Pending: the maintainer's run on a physical iPhone
-(Revision 3), the pull request's CI run, and the `v0.2.1` release.
+**Status**: Implemented on 2026-12-27, with Revisions 1 to 3. Pending: the pull request's CI run and the `v0.2.1`
+release. The run on a physical iPhone is deferred (Revision 3, amended).
 
 ## Summary
 
@@ -175,10 +175,10 @@ No rule is broken, so nothing needs justifying.
 | FR-006 | Behaviour tests read each item's attributes back: "this device only" class, not synchronizable | Passed | Hosted `savedItemsAreDeviceOnly`: each class read back, not synchronizable, 2026-12-27 |
 | FR-007 | Behaviour tests for each read result (R2, R4), against the real Keychain where it can be caused | Passed | `ReadResultMappingTests`: only a confirmed absence is missing; each result from the real Keychain or the double, as SC-001 lists, 2026-12-27 |
 | FR-008 | Behaviour test: a second save without replacing is `alreadyExists`, bytes unchanged | Passed | `KeychainConformance`: a second save without replacing is `alreadyExists`, bytes unchanged, 2026-12-27 |
-| FR-009 | Behaviour tests for Face ID items; review: no `LAContext.evaluatePolicy` gate | Passed in the Simulator; device pending | Access control on the item, `WhenPasscodeSetThisDeviceOnly`; no `evaluatePolicy`; `passcodeNotSet` via the double. Pending: the maintainer's run on a physical iPhone (Revision 3) for the prompt, 2026-12-27 |
+| FR-009 | Behaviour tests for Face ID items; review: no `LAContext.evaluatePolicy` gate | Passed in the Simulator; device pending | Access control on the item, `WhenPasscodeSetThisDeviceOnly`; no `evaluatePolicy`; `passcodeNotSet` via the double. Deferred: the run on a physical iPhone (Revision 3, amended) for the prompt, 2026-12-27 |
 | FR-010 | Review: no `kSecAttrSynchronizable: true` anywhere | Passed | `kSecAttrSynchronizable` is only ever `false`, 2026-12-27 |
 | FR-011 | The behaviour tests run against `KeychainDouble` | Passed | `KeychainDouble` in `KafkadeTestSupport` passes `KeychainConformance`; failure controls tested, 2026-12-27 |
-| FR-012 | Protection tests, in the iOS Simulator | Passed with a fake; device pending | `FileProtectorTests` (fake file system); hosted `protectionAppliesAndExclusionReadsBack`. Pending: the maintainer's run on a physical iPhone (Revision 3), 2026-12-27 |
+| FR-012 | Protection tests, in the iOS Simulator | Passed with a fake; device pending | `FileProtectorTests` (fake file system); hosted `protectionAppliesAndExclusionReadsBack`. Deferred: the run on a physical iPhone (Revision 3, amended), 2026-12-27 |
 | FR-013 | Protection tests: exclusion read back | Passed | Hosted and macOS tests read the exclusion back, 2026-12-27 |
 | FR-014 | Protection test on macOS: `notSupported` | Passed | `onMacOSProtectionIsNotSupportedButExclusionWorks`, 2026-12-27 |
 | FR-015 | Unit test of `shouldCover`; the modifier in the sample | Passed | `CoverTests`; the modifier hides the content behind an opaque cover, 2026-12-27 |
@@ -189,7 +189,7 @@ No rule is broken, so nothing needs justifying.
 | SC-001 | The results table in the Verification evidence, naming where each result was produced | Passed | Real Keychain: found, missing, alreadyExists, saved, deleted. Double, because the Simulator can't cause them: notAvailableNow, cancelled, authenticationFailed, noLongerUsable, passcodeNotSet. Mapping of each status: `ReadResultMappingTests`, 2026-12-27 |
 | SC-002 | `swift test` and `xcodebuild test` both pass | Passed | `swift test` and the hosted run both pass, 2026-12-27 |
 | SC-003 | Attribute read-back tests | Passed | Hosted `savedItemsAreDeviceOnly`, 2026-12-27 |
-| SC-004 | Protection tests, including a file made after the request | Pending | Pending: the maintainer's run on a physical iPhone (Revision 3): `protectionReadsBackOnADevice`. The logic is proved with a fake, 2026-12-27 |
+| SC-004 | Protection tests, including a file made after the request | Pending | Deferred: the run on a physical iPhone (Revision 3, amended): `protectionReadsBackOnADevice`. The logic is proved with a fake, 2026-12-27 |
 | SC-005 | The secrecy test | Passed | `SecrecyTests.swift`, 2026-12-27 |
 | SC-006 | The pull request's CI run, with the Swift job under **CI Pass** | Pending | The pull request's CI run, with the Swift job under **CI Pass**, 2026-12-27 |
 | SC-007 | The sample test | Passed | Hosted `aPilotKeepsItsKeyAndProtectsItsLibrary`, 2026-12-27 |
@@ -226,6 +226,9 @@ bundle; the macOS `swift test` run stays for the test double and logic. The **Sw
 ### Revision 3: how file protection is proved (2026-12-27, from T008)
 
 **Status**: Accepted by the maintainer on 2026-12-27 with option B ("accept revision with recommended option B").
+**Amended by the maintainer later on 2026-12-27**: the device run is deferred until the maintainer has a signing team
+("I don't have a team id yet, defer any real device test for later"). `v0.2.1` doesn't wait for it; SC-004 and the
+Face ID prompt stay unproved on a device until then, and the release notes say so.
 
 T008 found that the iOS Simulator accepts a file protection class but reports none back
 ([research R5](research.md#r5-file-protection-and-backup-exclusion), "Verified"). The code doesn't change; what
@@ -267,3 +270,4 @@ between two queries read as unusable), fixed by reading again. The final round r
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1, P2 and Revision 1 as recorded above. Implementation isn't authorized by this |
 | 2026-12-27 | Revision 2 | Accepted by the maintainer: option A, an XcodeGen test host, with XcodeGen pinned in CI |
 | 2026-12-27 | Revision 3 | Accepted by the maintainer: option B, a seam for CI plus one run on the maintainer's iPhone before `v0.2.1` |
+| 2026-12-27 | Revision 3, amended | The maintainer deferred the device run until they have a signing team; `v0.2.1` doesn't wait for it |

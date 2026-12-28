@@ -160,7 +160,7 @@ with the test double otherwise.
 
 - [x] TV01 Run every command in [quickstart.md](quickstart.md) and the repository's checks (`cargo fmt --check`, both clippy runs, `cargo test --locked` plain and with `--features sqlcipher-tests`, `cargo +1.91 check --locked`, `scripts/check-crypt-deps.sh`, `cargo deny check`, `npm run lint:markdown`, `npm run check:affected`); fill the plan's Verification table, including SC-001's list of where each read result was produced. Mark CI and the release as pending (verified: every command passed on 2026-12-27; the plan's Verification table is filled; the device run, CI and the release are pending; the review by GPT-6.3 Astra is recorded in the plan's Revisions)
 - [x] TV02 Set the spec's and plan's status to "Implemented", not released (verified: spec and plan set to "Implemented", with the device run and the release pending)
-- [ ] TV03 **Maintainer**: run the hosted tests once on a physical iPhone, as [quickstart.md](quickstart.md) describes (plan Revision 3), and record the result; review, commit and open the pull request; confirm the Swift job ran and **CI Pass** waited for it; then release `v0.2.1` with its `security/affected.json` entry
+- [ ] TV03 **Maintainer**: review, commit and open the pull request; confirm the Swift job ran and **CI Pass** waited for it; then release `v0.2.1` with its `security/affected.json` entry
 
 ---
 
@@ -209,3 +209,7 @@ Task: "Write CoverTests"                              (T022)
 - If the implementation contradicts the plan, stop and propose a revision for the plan's "Revisions" section.
 - Follow the repository's Git policy. Never commit: stage each finished phase and propose a commit as
   `/speckit-git-commit` describes.
+
+## Deferred
+
+- [ ] TD01 **Maintainer**, once they have a signing team: run the hosted tests on a physical iPhone, as [quickstart.md](quickstart.md) describes, and record the result for SC-004 and the Face ID prompt in the plan's Verification table (plan Revision 3, amended)
