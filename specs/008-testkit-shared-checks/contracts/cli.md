@@ -12,7 +12,7 @@ cargo install --locked --git https://github.com/kafkade/kafkade-core --tag vX.Y.
 ## Running
 
 ```text
-kafkade-scan [--markers FILE] [--secrets FILE] [--allow-empty ROOT]... [--exclude PATH --reason TEXT]... ROOT...
+kafkade-scan [--markers FILE] [--secrets FILE] [--allow-empty ROOT]... [--exclude PATH --reason CODE]... ROOT...
 ```
 
 | Option | Meaning |
@@ -20,10 +20,12 @@ kafkade-scan [--markers FILE] [--secrets FILE] [--allow-empty ROOT]... [--exclud
 | `--markers FILE` | One marker per line; blank lines and lines starting with `#` are skipped |
 | `--secrets FILE` | One secret per line, in hexadecimal; the same skipping |
 | `--allow-empty ROOT` | That root may have no files |
-| `--exclude PATH --reason TEXT` | Exclude one file, with its reason, which the report lists |
+| `--exclude PATH --reason CODE` | Exclude one file, with its reason code, `export`, `fixture` or `system`, which the report lists |
 | `ROOT...` | One or more folders to scan |
 
 Markers and secrets come only from files, never the command line, which other processes and shell history can read.
+Paths given to it are printed in the report, so they must not hold anything private; the markers and secrets
+inside them are hidden. Reasons are fixed codes, so no free text reaches the report ([scanner](scanner.md#the-report)).
 At least one of `--markers` and `--secrets` is needed.
 
 ## Output and exit status
@@ -45,4 +47,4 @@ kafkade-scan --markers markers.txt --secrets secrets.txt "$(xcrun simctl get_app
 ```
 
 The app writes its own markers and made-up secrets to those files in its tests, and keeps a deliberate export outside
-the container or excludes it by path.
+the container or excludes it by path. The app must be stopped first: the scanner needs the container kept still.

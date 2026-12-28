@@ -2,7 +2,7 @@
 
 **Branch**: `008-testkit-shared-checks` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Accepted on 2026-12-27
+**Status**: Accepted on 2026-12-27, with Revision 1
 
 ## Summary
 
@@ -116,7 +116,8 @@ crates/kafkade-testkit/
 crates/kafkade-crypt/Cargo.toml                 # dev-dependency kafkade-testkit
 crates/kafkade-crypt/tests/vectors.rs, src/vector_tests.rs   # through the helper
 crates/kafkade-store/Cargo.toml                 # dev-dependency kafkade-testkit; rusqlite "hooks" in dev
-crates/kafkade-store/src/create.rs              # its test-only stop points also call interrupt::point
+crates/kafkade-store/src/files.rs               # its test-only stop points also call interrupt::point (Revision 1)
+crates/kafkade-store/src/open.rs, runner.rs     # test-only points at their writes and commits; unit-test checks (Revision 1)
 crates/kafkade-store/tests/shared_checks.rs     # C1 to C4; the positive control in both builds
 .github/workflows/ci.yml                        # the 1 GiB step in Rust
 docs/design.md, docs/conventions.md, README.md, AGENTS.md   # say the testkit exists
@@ -128,8 +129,8 @@ CHANGELOG.md                                    # Unreleased: Added
 
 ## Order of work
 
-1. The crate's skeleton as a workspace member, its README saying it is for tests only, and `cargo deny` passing with the
-   new dependencies.
+1. The crate's skeleton as a workspace member, with every module declared and `Cargo.lock` refreshed, its README saying
+   it is for tests only, and `cargo deny` passing with the new dependencies.
 2. Verify first: the child re-run and `this_test!()` in a unit test and an integration test (R3); a tick from a progress
    handler stopping at the same place twice (R1); `Child::kill` leaving a hot journal (R2). If any differs from the
    research, stop and propose a revision.
@@ -207,14 +208,14 @@ No rule is broken, so nothing needs justifying.
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
 | FR-001 | `cargo tree --locked -e normal -i kafkade-testkit` lists no crate; README says test-only | Pending | |
-| FR-002 | Review: no app names, schemas or screens in `crates/kafkade-testkit/src` | Pending | |
+| FR-002 | T032: review that `crates/kafkade-testkit/src` has no app names, schemas or screens | Pending | |
 | FR-003 | `tests/secrecy.rs`: every report, error, `Debug` and child output made in the tests, checked for every marker and secret | Pending | |
-| FR-004 | `tests/scan.rs`: a scanned folder's files, times and permissions unchanged after a scan | Pending | |
+| FR-004 | `tests/scan.rs`: a scanned folder's file contents, sizes, modification times and permissions unchanged after a scan | Pending | |
 | FR-005 | `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-crypt-deps.sh` | Pending | |
 | FR-006 | `tests/scan.rs`: each marker form, in contents and in names | Pending | |
 | FR-007 | `tests/scan.rs`: each secret form, at each base64 alignment | Pending | |
 | FR-008 | `tests/fails_closed.rs`: short and non-alphanumeric markers, short secrets refused | Pending | |
-| FR-009 | `tests/fails_closed.rs`: missing, not a folder, empty, unreadable, changed during the scan | Pending | |
+| FR-009 | `tests/fails_closed.rs`: missing, a link, not a folder, empty or only excluded, unreadable; `cargo test -p kafkade-testkit --lib scan`: changed during a read and between listings | Pending | |
 | FR-010 | `tests/fails_closed.rs`: a link to a folder holding a marker isn't followed, and is listed | Pending | |
 | FR-011 | `tests/fails_closed.rs`: an exclusion is listed with its reason; a pattern-like path matches only itself | Pending | |
 | FR-012 | `tests/scan.rs`: the report's sections and the searched-forms line | Pending | |
@@ -235,15 +236,61 @@ No rule is broken, so nothing needs justifying.
 | SC-002 | `tests/shared_checks.rs` in `kafkade-store` | Pending | |
 | SC-003 | `tests/fails_closed.rs` | Pending | |
 | SC-004 | `tests/secrecy.rs` | Pending | |
-| SC-005 | `tests/interrupt.rs` and `kafkade-store`'s `shared_checks` | Pending | |
+| SC-005 | `tests/interrupt.rs`; `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib interrupted`; `kafkade-store`'s `shared_checks` | Pending | |
 | SC-006 | `tests/interrupt.rs` repeat test | Pending | |
 | SC-007 | `kafkade-crypt` tests, and one expected result changed by hand to see the failure name it | Pending | |
-| SC-008 | `cargo test --locked -p kafkade-testkit --test large -- --ignored`, time recorded | Pending | |
+| SC-008 | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`, in the debug build CI uses, time recorded | Pending | |
 | SC-009 | `example_app` | Pending | |
 
 ## Revisions
 
-None yet.
+### Revision 1: after the analysis and review (2026-12-27)
+
+**Status**: Accepted by the maintainer on 2026-12-27 ("approve revisions"). Made at the maintainer's request ("fix all
+findings"), from `/speckit-analyze` and a review by GPT-6.2 Sol. The changes are in the contracts, research, data model,
+tasks and this plan; the spec gained one note under D2, one edge-case sentence, one assumption and a clearer FR-009.
+
+1. **Reach of the interruption checks (U1).** Points and ticks stop only code that calls them. `create`'s and `open`'s
+   inner steps, and the runner's commits, are reached from `kafkade-store`'s unit tests through new test-only points in
+   `src/files.rs`, `src/open.rs` and `src/runner.rs`. Integration tests and the example stop around the public calls,
+   and tick inside migrations and saves on the connection they hold. `expect_points` and `expect_ticks` make a run that
+   reaches nothing fail.
+2. **Order after a stop (I1).** Witness, then scan, then the test's check, so reopening a library can't remove a journal
+   before it is scanned. A control case proves it.
+3. **Fail-closed scanning (U2).** Emptiness counts files read, so a root whose files are all excluded is empty. A root
+   that is a link fails, folder-listing errors fail, and a second listing at the end catches changes between reads. The
+   caller keeps the roots still, and FR-009 now says so. FIFOs, sockets and devices may be excluded by exact path. Roots
+   are resolved to their real paths first, and an exclusion with a link below its root is refused, so excluding a link
+   never hides its target; refusing every linked parent, as the review proposed, would
+   refuse every temporary folder on macOS, under `/var`.
+4. **Vector routing (C1).** By each case, not by operation: cases with `random`, and the `derive` cases, whose function
+   is crate-private, run in `kafkade-crypt`'s unit test (23), the rest in its integration test (124), and each asserts
+   its count. Only a case that expects a refusal may leave input fields
+   unread.
+5. **No text from outside reaches output (S1).** Exclusion reasons are fixed codes. The check runs in a second child and
+   returns a fixed code; every line a child prints other than its framed messages is dropped, never stored or shown.
+   Paths stay in reports, with any part holding a marker or secret hidden: a finding that doesn't name its file can't be
+   acted on, and the testkit runs only on made-up data. Opaque path ids, which the review proposed, were not adopted.
+6. **Overlapping matches (U3).** The search uses `aho-corasick`'s overlapping search, and maps each match to every
+   pattern and form it belongs to.
+7. **Random moments are counted, not timed (I2).** The spec's D2 gains a note.
+8. **Temporary files (I3).** The checks cover files left on disk; Windows children get `TMP` and `TEMP` too.
+9. **Fixtures that prove something (U4).** The journal fixtures force pages to disk, put the marker in the pages the
+   journal saves, keep the WAL from being checkpointed, and assert the files exist before scanning; checks compare the
+   library's contents with the state before or after.
+10. **Child protocol (U5).** Framed lines on standard error, both pipes drained, a successful exit for `Finished`, a
+    stop and wait on timeout, SplitMix64 for seeds, repeated names numbered, and `KAFKADE_TESTKIT_STOP` naming its
+    test. Interrupting `create` allows "not found" before the call. A non-repeatable operation is tested by one whose
+    replay ends before its stop, since threads can't be detected.
+11. **Build and verification (G1 to G3, F1, P1, A1).** `Cargo.lock` is refreshed and every module declared in T001; the
+    Verification rows above run what they claim; FR-002 gets a review task; the data model's names match the tasks;
+    the timeout is settable and tested.
+
+### Review by a model from another family (2026-12-27)
+
+GPT-6.2 Sol reviewed the spec, plan, contracts and tasks in four rounds, alongside `/speckit-analyze`. Revision 1 holds
+every change. Two proposals were adopted only in part, with the reasons in items 3 and 5: refusing every linked parent
+folder, and opaque path ids in reports. The last round reported no blocking issues.
 
 ## Approval
 
@@ -251,3 +298,4 @@ None yet.
 | --- | --- | --- |
 | 2026-12-27 | Decisions | P1 to P3 decided by the maintainer, each as recommended, as recorded above |
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation isn't authorized by this |
+| 2026-12-27 | Revision 1 | Accepted by the maintainer, with the spec's FR-009, D2 note, edge case and assumption it changed. Implementation isn't authorized by this |

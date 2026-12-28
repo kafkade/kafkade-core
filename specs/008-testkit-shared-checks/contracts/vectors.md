@@ -14,17 +14,29 @@ build time. It refuses:
 
 Each refusal names the case by id where there is one. The vector file is never changed.
 
-## Running the cases
+## Routing the cases
+
+Each test binary gives a **route** for every case, by the case's own content, not only its operation:
 
 ```rust
-file.run(Ops { run: &["derive", "app_id"], elsewhere: &[("create_vault", "needs fixed random bytes: src/vector_tests.rs")] },
+file.run(|case| if case.has_random() || case.op() == "derive" { Route::Elsewhere("needs fixed random bytes or a crate-private function: src/vector_tests.rs") } else { Route::Run },
          |case| { /* read case.input("key"), compare with case.expect("out") */ });
 ```
 
-- Each case whose `op` is in `run` reaches the closure. A case whose `op` is in neither list fails; `elsewhere` needs a
-  reason.
+- `Route::Run` sends the case to the closure; `Route::Elsewhere(reason)` skips it, and the reason must not be empty.
+  Every case gets one or the other, so nothing is left out unnoticed.
+- `run` returns the ids it ran and the ids it routed elsewhere. A test proves its half of the file: for
+  `kafkade-crypt`, the unit test runs exactly the cases with `random` or the operation `derive`, which calls a
+  crate-private function, and the integration test the rest; each asserts its own count, 23 and 124. Together they are
+  all 147.
+- A test may also check cases it routes elsewhere in other ways, such as `kafkade-crypt`'s public round trip of
+  `create_vault`; that is ordinary test code and doesn't change the routing.
+
+## Running a case
+
 - `case.input(field)`, `case.expect(field)` and `case.random()` return the field's JSON and record that it was read.
   `case.hex(...)` and `case.str(...)` decode common shapes.
-- A case fails when the closure panics or returns an error, or leaves any `input` or `expect` field unread. The failure
-  names the case's id and, for an unread field, its name.
+- A case fails when the closure panics or returns an error, or leaves an `expect` field unread. An `input` field may be
+  left unread only when the case expects a refusal (`expect` has `error`), since a refusal can stop before reading
+  everything. The failure names the case's id and, for an unread field, its name.
 - All cases run; the failures are reported together.

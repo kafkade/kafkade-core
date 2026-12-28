@@ -166,7 +166,8 @@ changed on purpose fails by its id.
 - **Stopping the process isn't losing power.** The system keeps written data that wasn't yet flushed when a process
   stops. Checking a loss of power is out of scope, and the report says so.
 - **SQLite's temporary files** may be outside the library's folder. The test names every scan root, including the
-  app's temporary folder; the scanner never guesses.
+  app's temporary folder; the scanner never guesses. Files deleted as soon as they are made, as SQLite's temporary
+  files are on Unix, can't be seen by any scan, so the checks cover only files left on disk (research R6).
 - **A file the app keeps unencrypted on purpose**, such as the key check, holds no content or key: the scan reads it
   like any other file and must find nothing.
 
@@ -195,7 +196,8 @@ changed on purpose fails by its id.
   standard and URL-safe base64 with and without padding, and as a list of byte numbers.
 - **FR-008**: Markers MUST be ASCII letters and digits, at least 12 characters long; the scanner MUST refuse others.
 - **FR-009**: The scanner MUST fail when a root is missing or isn't a folder, when a root has no files unless the test
-  allows it, or when a file can't be read or changes during the scan.
+  allows it, or when a file can't be read or changes during the scan in a way the
+  [scanner contract](contracts/scanner.md#when-a-scan-fails) lists, with the roots kept still (plan Revision 1).
 - **FR-010**: The scanner MUST NOT follow symbolic links, and MUST list each one it skipped.
 - **FR-011**: A test MUST be able to exclude a file by its exact path; the report MUST list each exclusion. There MUST
   be no exclusion by pattern.
@@ -280,6 +282,7 @@ changed on purpose fails by its id.
 - Fault injection inside an app's code, such as kora's, stays in the app.
 - Phase 1 has no backups or sync; their checks come with Phases 2 and 3, and use the same scanner.
 - Test data is made up. No check ever runs on a real library.
+- Nothing writes under a scan root while it is scanned: the app has stopped, or the interrupted process has ended.
 
 ## Traceability *(mandatory)*
 
@@ -357,6 +360,8 @@ Rust scanner directly.
 - **Recommendation**: **C**. Named points prove the known steps every time; random runs find the ones not marked.
   kora's merge simulator already reports a replayable number this way.
 - **Status**: Decided by the maintainer on 2026-12-27: **C. Both: named points, then seeded random moments**
+- **Note**: The plan makes the random moments repeatable by counting the operation's own steps instead of time
+  ([plan Revision 1](plan.md#revision-1-after-the-analysis-and-review-2026-12-27), research R1).
 
 ### D3: Who uses the vector helpers
 

@@ -17,7 +17,13 @@ the tick number reproduces the stop exactly (FR-017, SC-006). The harness checks
 tick or point, it fails with "not repeatable" instead of passing.
 
 **Rationale**: A stop after a random delay, as the spec's D2 described option B, lands somewhere different on every run,
-so its number wouldn't reproduce it. Ticks keep the coverage of random moments and make them repeatable.
+so its number wouldn't reproduce it. Ticks keep the coverage of random moments and make them repeatable. Plan
+Revision 1 records this change to D2's wording.
+
+**Reach**: points and ticks stop only code that calls them, and a test can tick only on a connection it holds.
+`kafkade-store`'s `create` and `open` make their own connections and its runner commits inside, so their inner steps are
+reached from the store's unit tests through test-only calls, as `create` already has; everyone else stops around them
+([contract](contracts/interruption.md#in-the-code-under-test)).
 
 **Alternatives considered**:
 
@@ -52,7 +58,13 @@ reads the path of a function defined inside the test (`std::any::type_name_of_va
 
 **Rationale**: No dependency, and it works in unit and integration tests alike. `type_name_of_val` is stable since Rust
 1.76; its text isn't promised to stay the same, so the harness checks that the child really ran the test (a `started`
-line) and fails clearly with the name it tried if not.
+message) and fails clearly with the name it tried if not. T004 tries it on `kafkade-store`'s unit-test target and an
+integration-test target before anything relies on it.
+
+**Protocol**: the child dispatches before running anything else in the test, so the parent's setup and check never run
+there. It sends framed lines on standard error, which the parent reads together with standard output so neither pipe
+fills; other lines are ignored. A finished run needs a successful exit; a run past its timeout is killed and waited
+for ([contract](contracts/interruption.md#the-childs-messages)).
 
 **Alternatives considered**: `rusty-fork` and similar crates do the same with a dependency and their own macro; a
 separate helper binary would need each app to build one.
@@ -60,7 +72,10 @@ separate helper binary would need each app to build one.
 ## R4: Searching many patterns in large files
 
 **Decision**: The `aho-corasick` crate, with two automata built once per scan: one that ignores ASCII letter case
-(markers in every encoding, secrets in hexadecimal) and one that doesn't (raw secret bytes, base64, byte lists). Files are
+(markers in every encoding, secrets in hexadecimal) and one that doesn't (raw secret bytes, base64, byte lists). The search must report
+**overlapping** matches (`find_overlapping_iter`, which needs `MatchKind::Standard`): the default search reports only
+one of two matches that overlap, so a marker inside another pattern, or two forms sharing bytes, could be missed. Each
+automaton pattern maps back to every pattern number and form whose bytes it is. Files are
 read in 1 MiB pieces, each carrying the last *L* − 1 bytes of the one before, where *L* is the longest pattern, so a
 match across pieces is still found (FR-013). Findings are kept as a set, so a match seen twice in the overlap counts once.
 `aho-corasick` and `memchr` get `opt-level = 3` in the dev profile, as `argon2` already does, so the 1 GiB check runs at
@@ -96,8 +111,8 @@ SQLCipher builds with `SQLITE_TEMP_STORE=2` (`libsqlite3-sys` 0.41 `build.rs`): 
 so a scan of the temporary folder can't see SQLite's, even while they exist. kora sets `temp_store = MEMORY` itself.
 
 **Decision**: The scanner covers what is on disk to read: the library, its journals and key check, and the app's own
-temporary and cache files. It sets the child's `TMPDIR` and `SQLITE_TMPDIR` to a scanned folder, so anything that does
-stay is found. Whether temporary storage stays in memory isn't something a scan can prove. **This spec doesn't cover
+temporary and cache files. It sets the child's `TMPDIR` and `SQLITE_TMPDIR`, and on Windows `TMP` and `TEMP`, which SQLite
+reads there through `GetTempPathW`, to a scanned folder, so anything that does stay is found. Whether temporary storage stays in memory isn't something a scan can prove. **This spec doesn't cover
 it**; the maintainer may want a separate issue for `kafkade-store` to check or set it.
 
 ## R7: Telling that a library wasn't replaced
@@ -130,9 +145,13 @@ unknown format name or version, no cases, a repeated id, or an unknown case fiel
 through the case, which records each field it reads; a field nobody read fails the case by id and field name (spec User
 Story 5).
 
-A test lists the operations it runs and the ones it leaves to another test with a reason; a case whose operation is in
-neither list fails. `kafkade-crypt`'s integration test then leaves the cases that need fixed random bytes to its unit
-test, by name, and every case is accounted for (FR-021).
+A test routes **each case** by its content, not just its operation: one operation can have refusals the public
+interface checks and successes that need fixed random bytes, as `with_new_password` and `with_new_code` do. In
+`v0.json`, every case that needs fixed bytes has a `random` field, and none without one does (checked on 2026-12-27:
+12 with, 135 without). The 11 `derive` cases also stay in the unit test, because `derive` is crate-private. So
+`kafkade-crypt`'s unit test runs the 23 cases with `random` or `derive`, its integration test the other 124, each
+asserts its own count, and together they are all 147 (FR-021). A refusal may stop before reading every input
+field, so only a case that expects a refusal may leave input fields unread.
 
 **Alternatives considered**: Typed structs per operation, with `serde`: stronger, but each format would need its own,
 and the helper would know the formats.
