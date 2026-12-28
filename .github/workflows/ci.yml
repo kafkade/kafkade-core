@@ -107,6 +107,10 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install
       - name: Test on SQLCipher with an encrypted database
+        # The vendored OpenSSL needs a native Windows Perl. Git Bash's own Perl comes first on its PATH and lacks
+        # modules OpenSSL's configure uses, so point openssl-src at the image's Strawberry Perl.
+        env:
+          OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
         run: cargo test --locked -p kafkade-store --features sqlcipher-tests
 
   vectors:
