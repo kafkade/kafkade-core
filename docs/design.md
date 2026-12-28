@@ -1,8 +1,9 @@
 # Shared code design
 
 Status: proposal, revised 2026-12-25. Built so far: `kafkade-store`'s migration runner and safe
-opening, `kafkade-crypt`'s Phase 1 keys, and the `KafkadeKeychain` and `KafkadeProtection` Swift
-modules. The rest is design.
+opening, `kafkade-crypt`'s Phase 1 keys, the `KafkadeKeychain` and `KafkadeProtection` Swift
+modules, and `kafkade-testkit`'s plaintext scanner, interruption checks and shared checks
+([spec 008](../specs/008-testkit-shared-checks/spec.md)). The rest is design.
 
 ## Why now
 

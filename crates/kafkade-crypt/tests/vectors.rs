@@ -1,11 +1,16 @@
-//! Every case in vectors/crypt/v0.json that the public interface can run. Cases that need fixed random bytes are
-//! checked byte for byte inside the crate (src/vector_tests.rs); here, what they made must also open.
+//! Every case in vectors/crypt/v0.json that the public interface can run, through kafkade-testkit's vector helper
+//! (spec 008). Cases that need fixed random bytes, and the `derive` cases, whose function is crate-private, are
+//! checked byte for byte inside the crate (src/vector_tests.rs); here, the vaults they made must also open.
 
 use kafkade_crypt::{
     AppId, CodeError, CryptError, DatabaseKey, HashingSettings, KeyCheck, KeyCheckResult,
     KeyHeader, LibraryId, NewPassword, Password, RecoveryCode, Remembered, VaultKey,
 };
+use kafkade_testkit::vectors::{Case, Fields, Route, VectorFile};
 use serde_json::{Value, json};
+
+const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../vectors/crypt/v0.json");
+const FORMAT: &str = "kafkade-crypt test vectors";
 
 fn vectors() -> Vec<Value> {
     let text = std::fs::read_to_string(concat!(
@@ -30,11 +35,11 @@ fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn s<'a>(i: &'a Value, k: &str) -> &'a str {
-    i[k].as_str().unwrap_or_else(|| panic!("{k}"))
+fn s<'a>(i: &Fields<'a, '_>, k: &str) -> &'a str {
+    i.str(k)
 }
 
-fn n(i: &Value, k: &str) -> u32 {
+fn n(i: &Fields<'_, '_>, k: &str) -> u32 {
     u32::try_from(i[k].as_u64().unwrap_or_else(|| panic!("{k}"))).expect("u32")
 }
 
@@ -54,16 +59,14 @@ fn ok() -> Value {
     json!({ "ok": true })
 }
 
-fn app(i: &Value) -> AppId {
+fn app(i: &Fields<'_, '_>) -> AppId {
     AppId::new(s(i, "app_id")).expect("valid app id")
 }
 
-/// Runs one case and returns what this implementation finds, in the shape of `expect`. `None` for cases that
-/// only the crate's own tests can run.
-fn run(c: &Value) -> Option<Value> {
-    let i = &c["input"];
-    Some(match c["op"].as_str().expect("op") {
-        "derive" | "key_check_make" | "code_generate" => return None,
+/// Runs one case and returns what this implementation finds, in the shape of `expect`.
+fn run(c: &Case<'_>) -> Value {
+    let i = &c.input();
+    match c.op() {
         "app_id" => AppId::new(s(i, "app_id")).map_or_else(err, |_| ok()),
         "new_password" => NewPassword::new(s(i, "password")).map_or_else(err, |_| ok()),
         "password" => Password::new(s(i, "password")).map_or_else(err, |_| ok()),
@@ -89,10 +92,6 @@ fn run(c: &Value) -> Option<Value> {
             .map_or_else(code_err, |code| json!({ "secret": secret_of(&code) })),
         "code_read_qr" => RecoveryCode::read_qr(s(i, "text"))
             .map_or_else(code_err, |code| json!({ "secret": secret_of(&code) })),
-        "create_vault" => {
-            check_created(c);
-            return None;
-        }
         "read" => {
             let bytes = hex(&i["header"]);
             let read = if i["cloud"].as_bool().unwrap_or(false) {
@@ -113,7 +112,7 @@ fn run(c: &Value) -> Option<Value> {
             let a = app(i);
             let password = match Password::new(s(i, "password")) {
                 Ok(p) => p,
-                Err(e) => return Some(err(e)),
+                Err(e) => return err(e),
             };
             match KeyHeader::read(&hex(&i["header"]), &a) {
                 Err(e) => err(e),
@@ -135,12 +134,10 @@ fn run(c: &Value) -> Option<Value> {
             }
         }
         "with_new_password" => {
-            // A change that succeeds needs fixed random bytes; the crate's own tests check those.
-            c["expect"].get("error")?;
             let a = app(i);
             let password = match NewPassword::new(s(i, "password")) {
                 Ok(p) => p,
-                Err(e) => return Some(err(e)),
+                Err(e) => return err(e),
             };
             let settings =
                 HashingSettings::new(n(i, "m_kib"), n(i, "t"), n(i, "p")).expect("valid");
@@ -153,16 +150,14 @@ fn run(c: &Value) -> Option<Value> {
                 settings,
                 i["changed_ms"].as_u64().unwrap(),
             )
-            .map_or_else(err, |_| panic!("{} should have been refused", c["id"]))
+            .map_or_else(err, |_| panic!("{} should have been refused", c.id()))
         }
         "with_new_code" => {
-            // A change that succeeds needs fixed random bytes; the crate's own tests check those.
-            c["expect"].get("error")?;
             let a = app(i);
             let h = KeyHeader::read(&hex(&i["header"]), &a).expect("readable");
             let vault_key = VaultKey::from_bytes(&key32(&i["vault_key"]));
             h.with_new_code(&a, &vault_key, i["changed_ms"].as_u64().unwrap())
-                .map_or_else(err, |_| panic!("{} should have been refused", c["id"]))
+                .map_or_else(err, |_| panic!("{} should have been refused", c.id()))
         }
         "check_not_older" => {
             let h = KeyHeader::read(&hex(&i["header"]), &app(i)).expect("readable");
@@ -178,8 +173,8 @@ fn run(c: &Value) -> Option<Value> {
             let current = KeyHeader::read(&hex(&i["current"]), &a).expect("readable");
             h.check_builds_on(&current).map_or_else(err, |_| ok())
         }
-        other => panic!("unknown op {other}"),
-    })
+        other => panic!("{other} cases are routed to src/vector_tests.rs"),
+    }
 }
 
 /// The secret, for comparison: the QR text's 30 characters decode to it, so compare through the vectors' own
@@ -201,9 +196,9 @@ fn secret_of(code: &RecoveryCode) -> String {
 }
 
 /// A created vault's header must unlock with its password and its code, to its vault key and database key.
-fn check_created(c: &Value) {
-    let i = &c["input"];
-    let e = &c["expect"];
+fn check_created(c: &Case<'_>) {
+    let i = &c.input();
+    let e = &c.expect();
     let a = app(i);
     let header = KeyHeader::read(&hex(&e["complete"]), &a).expect("readable");
     assert!(header.is_complete());
@@ -222,28 +217,43 @@ fn check_created(c: &Value) {
     );
 }
 
+fn route(c: &Case<'_>) -> Route {
+    if c.has_random() || c.op() == "derive" {
+        Route::Elsewhere(
+            "needs fixed random bytes or a crate-private function: src/vector_tests.rs",
+        )
+    } else {
+        Route::Run
+    }
+}
+
 #[test]
 fn every_vector_agrees() {
-    let mut ran = 0;
-    let mut failures = Vec::new();
-    for c in vectors() {
-        if let Some(found) = run(&c) {
-            ran += 1;
-            if found != c["expect"] {
-                failures.push(format!(
-                    "{}: expected {}, found {}",
-                    c["id"], c["expect"], found
-                ));
-            }
+    let file = VectorFile::load(PATH, FORMAT, 0).expect("vectors/crypt/v0.json");
+    let ran = file.run(route, |c| {
+        let found = run(c);
+        let expected = c.expect().all();
+        if found == expected {
+            Ok(())
+        } else {
+            Err(format!("expected {expected}, found {found}"))
         }
+    });
+    // The rest, 23, run in src/vector_tests.rs; together they are every case.
+    assert_eq!(ran.ran.len(), 124);
+    assert_eq!(ran.elsewhere.len(), 23);
+    assert_eq!(file.len(), 147);
+}
+
+/// The vaults the format's `create_vault` cases made open with their password and their code.
+#[test]
+fn created_vaults_open_through_the_public_interface() {
+    let file = VectorFile::load(PATH, FORMAT, 0).expect("vectors/crypt/v0.json");
+    let created: Vec<Case<'_>> = file.cases().filter(|c| c.op() == "create_vault").collect();
+    assert_eq!(created.len(), 5);
+    for c in &created {
+        check_created(c);
     }
-    assert!(
-        failures.is_empty(),
-        "{} of {ran} cases disagree:\n{}",
-        failures.len(),
-        failures.join("\n")
-    );
-    assert!(ran > 100, "only {ran} cases ran");
 }
 
 /// Changing any byte of a valid key header, in either form, or of a key check, must be refused: a broken check
@@ -255,9 +265,9 @@ fn changing_any_byte_is_refused() {
     for c in &all {
         match c["op"].as_str().unwrap() {
             "create_vault" if c["input"]["app_id"] == "test-app" => {
-                let code = RecoveryCode::read_typed(s(&c["expect"], "code")).unwrap();
+                let code = RecoveryCode::read_typed(c["expect"]["code"].as_str().unwrap()).unwrap();
                 headers.push((hex(&c["expect"]["complete"]), code));
-                let code = RecoveryCode::read_typed(s(&c["expect"], "code")).unwrap();
+                let code = RecoveryCode::read_typed(c["expect"]["code"].as_str().unwrap()).unwrap();
                 headers.push((hex(&c["expect"]["recovery_only"]), code));
             }
             _ => {}
@@ -302,7 +312,11 @@ fn changing_any_byte_is_refused() {
             let mut changed = bytes.clone();
             changed[i] ^= 0x01;
             assert_ne!(
-                KeyCheck::compare(&changed, &key, &app(&c["input"])),
+                KeyCheck::compare(
+                    &changed,
+                    &key,
+                    &AppId::new(c["input"]["app_id"].as_str().unwrap()).unwrap()
+                ),
                 KeyCheckResult::Matches,
                 "byte {i}"
             );

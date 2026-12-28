@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/kafkade-crypt", "crates/kafkade-store"]
+members = ["crates/kafkade-crypt", "crates/kafkade-store", "crates/kafkade-testkit"]
 resolver = "3"
 
 [workspace.package]
@@ -13,6 +13,8 @@ publish = false
 # Internal crates, by path and version. The release tool raises these versions with the workspace's.
 [workspace.dependencies]
 kafkade-crypt = { path = "crates/kafkade-crypt", version = "0.2.0" }
+kafkade-store = { path = "crates/kafkade-store", version = "0.2.0" }
+kafkade-testkit = { path = "crates/kafkade-testkit", version = "0.2.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -22,4 +24,11 @@ unsafe_code = "forbid"
 opt-level = 3
 
 [profile.dev.package.blake2]
+opt-level = 3
+
+# The scanner searches large files in tests; build its search at release speed there too (spec 008, research R4).
+[profile.dev.package.aho-corasick]
+opt-level = 3
+
+[profile.dev.package.memchr]
 opt-level = 3

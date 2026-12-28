@@ -235,6 +235,16 @@ pub(crate) fn link_into_place(
     Ok(())
 }
 
+/// A point an interruption check can stop at, in this crate's own unit tests only (spec 008). Does nothing in any
+/// other build.
+#[cfg(test)]
+pub(crate) fn test_point(name: &'static str) {
+    kafkade_testkit::interrupt::point(name);
+}
+
+#[cfg(not(test))]
+pub(crate) fn test_point(_name: &'static str) {}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -257,6 +267,8 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn stop_point(name: &'static str) -> io::Result<()> {
+        // An interruption check in this crate's unit tests stops the process here (spec 008).
+        kafkade_testkit::interrupt::point(name);
         if STOP_AT.with(|s| s.get()) == Some(name) {
             Err(io::Error::other("stopped here by a test"))
         } else {
@@ -391,6 +403,30 @@ pub(crate) mod tests {
                 "other.db.creating-ab"
             ]
         );
+    }
+
+    /// Spec 008, T004: the interruption check's child runs this unit test again by its name, inside this crate's
+    /// unit-test binary, and the parent alone runs the setup.
+    #[test]
+    fn an_interruption_check_reaches_this_crate_s_unit_tests() {
+        use kafkade_testkit::interrupt::{self, Interruption};
+        let summary = Interruption::new()
+            .setup(|dir| fs::write(dir.join("before"), b"made-up").unwrap())
+            .operation(|dir| {
+                interrupt::point("before the write");
+                fs::write(dir.join("after"), b"made-up").unwrap();
+            })
+            .check(|dir, _| {
+                if dir.join("before").exists() {
+                    Ok(())
+                } else {
+                    Err("no-setup")
+                }
+            })
+            .marker("KTKSTOREUNIT0001")
+            .expect_points(&["before the write"])
+            .run(&kafkade_testkit::this_test!());
+        assert_eq!(summary.points, 1);
     }
 
     /// FR-019: an interrupted write leaves the old file or the new one, whole.

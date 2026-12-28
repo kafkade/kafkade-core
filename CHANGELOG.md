@@ -8,10 +8,12 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- `kafkade-testkit`, for apps' tests only, and the four shared checks every app passes for Phase 1: nothing readable at rest, no key in files or text, interruptions that leave a library that opens or needs repair and is never missing or replaced, and nothing readable after an interruption. Its scanner searches folders for made-up markers in UTF-8, UTF-16 and file names, and for keys as raw bytes, hexadecimal, base64 and decimal, and fails when it can't read everything; reports hold no scanned content, marker or key. The `kafkade-scan` command runs it on an app's container. Interruption checks run an operation again in a child process and stop it at named points and at repeatable ticks from SQLite's progress handler, then check a witness, scan, and run the test's check. It also has a secrecy check for text and a helper for the shared vector files.
 - `KafkadeKit`, the first shared Swift code, for iOS 17 and macOS 14 or later. `KafkadeKeychain` keeps a library's database key, vault key and remembered key header in device-only Keychain items, which never sync, and reports each outcome on its own: found, missing, not available now, cancelled, authentication failed, no longer usable, or another failure. Face ID, when an app asks for it, is set on the item so the system enforces it, and needs a device passcode. `KafkadeProtection` applies the file protection class an app chooses to its library folder, refuses "none", excludes the folder from device backups, reads both back, and covers the app's content in the app switcher. `KafkadeTestSupport` gives apps' tests a Keychain double; it belongs in test targets only. Tested against the real Keychain in the iOS Simulator; the Simulator doesn't enforce Face ID or report file protection classes, so those two haven't yet been checked on a device.
 
 ### Changed
 
+- `kafkade-crypt`'s vector tests run through `kafkade-testkit`'s vector helper, and every one of the 147 cases is accounted for. `kafkade-store`'s tests run the shared checks on its own create, open, migration and a save, including stops inside them. Neither crate's interface or behaviour changes.
 - Vault format, version 0: the device-only Keychain items are named `database.<library_id>`, `vault.<library_id>` and `header-seen.<library_id>`. No byte changes.
 
 ### Fixed
