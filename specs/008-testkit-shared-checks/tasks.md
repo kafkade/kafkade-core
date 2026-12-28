@@ -1,0 +1,237 @@
+# Tasks: kafkade-testkit with the plaintext scanner and the shared checks
+
+**Input**: Design documents from `/specs/008-testkit-shared-checks/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
+[contracts/](contracts/), [quickstart.md](quickstart.md)
+
+**Status**: Draft. Implementation isn't authorized yet.
+
+**Tests**: Included. The spec's success criteria are test results, and the plan's Verification table names a test for
+each requirement. In each story, tests come first and must fail before the code is written.
+
+**Organization**: By user story. User Stories 1 and 2 share `src/scan.rs` and run in order. The shared checks in
+`kafkade-store` and the example app need User Stories 1 to 4, so they have their own phase after the stories.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can be done at the same time as its neighbours, because it touches different files.
+- **[Story]**: the user story it serves.
+- **Maintainer**: only the maintainer can do it. Every commit, push, pull request, tag and release is one of these.
+
+## Path Conventions
+
+- The crate is `crates/kafkade-testkit/` ([plan](plan.md#source-code)); paths below without a crate are inside it.
+- Contracts: [scanner.md](contracts/scanner.md), [interruption.md](contracts/interruption.md),
+  [vectors.md](contracts/vectors.md), [cli.md](contracts/cli.md), [shared-checks.md](contracts/shared-checks.md). Fields
+  and rules: [data-model.md](data-model.md).
+- **Test data is made up.** Markers such as `KTKMARK7Q2X9ZZ`, keys such as 32 copies of one byte or a printable made-up
+  text, app ids such as `test-app`. Each test works in its own temporary folder and removes it.
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: An empty crate builds, passes every existing check, and says it is for tests only.
+
+- [ ] T001 Create `crates/kafkade-testkit/Cargo.toml` and `src/lib.rs`: workspace package fields, `[lints] workspace = true`; dependencies `aho-corasick = "1"`, `serde_json = "1"`, `zeroize = "1.9"`; dev-dependencies `kafkade-store`, `kafkade-crypt` and `rusqlite = { version = "0.44", features = ["bundled", "hooks"] }`; feature `sqlcipher-tests = ["kafkade-store/sqlcipher-tests"]`; a `[[bin]]` named `kafkade-scan` with a stub `src/bin/kafkade-scan.rs`. In the root `Cargo.toml`, add the member, `kafkade-testkit = { path = "crates/kafkade-testkit", version = "0.2.0" }` under `[workspace.dependencies]`, and `opt-level = 3` for `aho-corasick` and `memchr` in the dev profile (research R4, R8)
+- [ ] T002 [P] Write `crates/kafkade-testkit/README.md`: what the crate is, that apps add it only under `[dev-dependencies]` from a release tag as the [conventions](../../docs/conventions.md#using-a-release-in-an-app) show, that it never ships in an app, and a "Shared checks" heading that T029 fills (FR-001)
+- [ ] T003 Run `cargo build --locked`, `cargo +1.91 check --locked`, `cargo deny check`, `scripts/check-crypt-deps.sh` and `cargo tree --locked -e normal -i kafkade-testkit` (no crate depends on it normally); change `deny.toml` only if a check fails, and say why (FR-001, FR-005)
+
+**Checkpoint**: The workspace builds with three crates, and every existing check passes.
+
+---
+
+## Phase 2: Foundational
+
+**Purpose**: Check the research's assumptions first, then the patterns and redaction every story uses.
+
+**⚠️ CRITICAL**: No user story work can begin until this phase is complete.
+
+- [ ] T004 Verify first (research R3): in `tests/verify_first.rs` and in a `#[cfg(test)]` module of `src/interrupt.rs`, run the current test binary again with `--exact <name> --nocapture --test-threads=1`, the name taken from a first version of `this_test!()`, and check that the child prints a `started` line. If either form fails, stop and propose a plan revision
+- [ ] T005 Verify first (research R1): in `tests/verify_first.rs`, count the progress handler's calls over a fixed `rusqlite` operation on made-up data twice and compare; then stop a child at the same tick twice and compare the files left (sizes and hashes). If they differ, stop and propose a plan revision
+- [ ] T006 Verify first (research R2): in `tests/verify_first.rs`, kill a child with `Child::kill` while it holds a write transaction on an unencrypted SQLite file, and check that a non-empty rollback journal is left. Record T004 to T006's results in `research.md` under a new "Verified" heading
+- [ ] T007 [P] Create `src/pattern.rs`: `Marker` (data-model.md `Marker.text`, `Marker.number`), `Secret` (`Secret.bytes`, `Secret.number`, wiped on drop with `zeroize`) and `Form` (`Form`'s eight values); each marker's UTF-8, UTF-16LE and UTF-16BE bytes; each secret's raw, hexadecimal, base64 (standard and URL-safe, the stable middle of each of the three alignments) and decimal-list forms (research R5). `Debug` prints only the number. Unit tests in the same file check each form against values worked out by hand
+- [ ] T008 [P] Create `src/redact.rs`: replace every part of a path, and every line of text, that holds a marker in any letter case or a secret in any form with `<name with marker N>` or `<secret N>` ([scanner contract](contracts/scanner.md#the-report)); unit tests in the same file
+
+**Checkpoint**: Children run and stop as the research says; patterns and redaction are tested.
+
+---
+
+## Phase 3: User Story 1 - An app proves no content is readable at rest (Priority: P1) 🎯 MVP
+
+**Goal**: A scan finds every marker and secret in every listed form and place, and finds nothing in a clean folder.
+
+**Independent Test**: Scan made-up folders with and without the marker in each encoding and place.
+
+### Tests for User Story 1
+
+- [ ] T009 [P] [US1] Write `tests/scan.rs`: for each form in [contracts/scanner.md](contracts/scanner.md#what-is-searched), a folder with the pattern gives exactly one finding and the same folder without it gives none (SC-001); a marker and a secret across a 1 MiB boundary are found (FR-013); an unencrypted SQLite library with the marker, once with its WAL and once with a hot rollback journal, gives a finding in each file holding it (User Story 1, scenario 3); the report's sections and searched-forms line (FR-012); a scanned folder's file contents, sizes and modification times are unchanged afterwards (FR-004)
+- [ ] T010 [P] [US1] Write `tests/cli.rs`: `kafkade-scan` (`env!("CARGO_BIN_EXE_kafkade-scan")`) on a clean folder exits 0, on a folder with a finding exits 1, and with a bad option, weak marker or short secret exits 2; markers and secrets are read only from files; `--exclude` and `--reason` show in the report ([contracts/cli.md](contracts/cli.md), FR-014)
+- [ ] T011 [P] [US1] Write `tests/large.rs`: one `#[ignore]` test that writes 1 GiB of made-up files in a temporary folder, scans it, prints the time and fails above 60 seconds (SC-008)
+
+### Implementation for User Story 1
+
+- [ ] T012 [US1] Implement `src/scan.rs`: `Root` (data-model.md `Root.path`, `Root.may_be_empty`), `Exclusion` (`Exclusion.path`, `Exclusion.reason`), `Finding` (`Finding.path` redacted with `src/redact.rs`, `Finding.pattern`, `Finding.form`; kept as a set) and `Report` (`Report.passed`): walk each root without following links, read regular files in 1 MiB pieces with an overlap of the longest pattern less one, search with two `aho-corasick` automata (one ignoring ASCII case), search names, and print the report as the [contract](contracts/scanner.md#the-report) sets out; `Report::assert_passed` (FR-006, FR-007, FR-012, FR-013)
+- [ ] T013 [US1] Implement `src/bin/kafkade-scan.rs` with the standard library's argument parsing, as [contracts/cli.md](contracts/cli.md) sets out (FR-014)
+- [ ] T014 [US1] Add a step to the **Rust** job in `.github/workflows/ci.yml`, after the timing step: "Scan 1 GiB in under a minute (run alone)", `cargo test --locked -p kafkade-testkit --test large -- --ignored` (SC-008)
+
+**Checkpoint**: `cargo test --locked -p kafkade-testkit --test scan --test cli` passes, and so does the 1 GiB test.
+
+---
+
+## Phase 4: User Story 2 - A scan can't pass by mistake (Priority: P1)
+
+**Goal**: Every way a scan could read nothing, or less than everything, fails it.
+
+**Independent Test**: Scan a missing folder, an empty folder, a folder with an unreadable file and one with a link.
+
+### Tests for User Story 2
+
+- [ ] T015 [P] [US2] Write `tests/fails_closed.rs`: markers under 12 characters or with other characters, and secrets under 16 bytes, are refused (FR-008); a missing root, a root that is a file, an empty root unless allowed, and an unreadable file (Unix, `chmod 000`, skipped when run as root) each fail (FR-009); a link to a folder holding the marker isn't followed and is listed (FR-010); a FIFO fails as not regular unless excluded (Unix); an exclusion is listed with its reason, a path that only looks like a pattern matches only itself, and an exclusion outside every root or with an empty reason is refused (FR-011)
+- [ ] T016 [P] [US2] Write a `#[cfg(test)]` unit test in `src/scan.rs`, through a test-only hook after each file is read, that a file grown, touched or removed during its read fails the scan as `Changed` (FR-009)
+
+### Implementation for User Story 2
+
+- [ ] T017 [US2] Add the fail-closed rules to `src/scan.rs`: input checks for data-model.md `Marker.text`, `Secret.bytes`, `Exclusion.path` and `Exclusion.reason`; `ScanFailure`'s five cases (data-model.md `ScanFailure`), with length and modification time compared before and after each read; links and non-regular files listed; `Report.passed` false on any failure
+
+**Checkpoint**: `cargo test --locked -p kafkade-testkit --test fails_closed` and the unit test pass.
+
+---
+
+## Phase 5: User Story 3 - An interrupted operation leaves a library that opens, or none (Priority: P1)
+
+**Goal**: A child process is stopped at every named point and at seeded ticks; after each, the test's check, a witness
+and a scan run, and any failure repeats from its number.
+
+**Independent Test**: A test operation broken on purpose is caught; a correct one passes every stop.
+
+### Tests for User Story 3
+
+- [ ] T018 [P] [US3] Write `tests/interrupt.rs`: an operation with named points and ticks from a progress handler on an unencrypted made-up database is stopped at each point and at seeded ticks, and the check sees each `Stop` (FR-015); an operation that writes the marker unencrypted before "encrypting" fails by the scan (FR-016, User Story 3, scenario 5); a stop replayed with `KAFKADE_TESTKIT_STOP` leaves the same files as the first time (FR-017, SC-006); a witness catches a file made again in its place, and one removed (FR-018); a multithreaded operation fails as "not repeatable"; a wrong test name fails as "child didn't run the test". Each failure is read through `Interruption::try_run`, which returns it instead of panicking
+
+### Implementation for User Story 3
+
+- [ ] T019 [US3] Implement `src/interrupt.rs` as [contracts/interruption.md](contracts/interruption.md) sets out: `point`, `tick`, `this_test!()`; `Interruption` (data-model.md `Interruption`) with `setup`, `operation`, `check`, `markers`, `secrets`, `extra_roots` and `witness` (`Witness.path`, `Witness.bytes`, the first 16); `Stop` (data-model.md `Stop`); the count run, each named point, seeded runs from a fixed seed per test made from its name (plan P1) with `KAFKADE_TESTKIT_RUNS`, `KAFKADE_TESTKIT_SEED` and `KAFKADE_TESTKIT_STOP`; the child's `TMPDIR` and `SQLITE_TMPDIR` inside the run's folder; `Child::kill` then wait; check, witness and scan in that order; failures as the contract lists, with the child's output redacted; run folders removed after a pass and kept after a failure; `run` panics with the failure, `try_run` returns it
+
+**Checkpoint**: `cargo test --locked -p kafkade-testkit --test interrupt` passes.
+
+---
+
+## Phase 6: User Story 4 - Text never carries a secret (Priority: P2)
+
+**Goal**: A test can check any text it captured for a secret, and nothing the crate itself prints holds one.
+
+**Independent Test**: Texts holding a made-up key in each form fail; clean texts pass.
+
+### Tests for User Story 4
+
+- [ ] T020 [P] [US4] Write `tests/secrecy.rs`: `secrecy::check` fails for a secret in each form in text, passes for clean text, and its `Leak` (data-model.md `Leak`) shows no secret (FR-019); then gather every text the crate makes in tests (reports with findings, each `ScanError` and `ScanFailure`, `Leak`, interruption failures, and the `Debug` of every public type) and check them all against every marker and secret used (FR-003, SC-004)
+
+### Implementation for User Story 4
+
+- [ ] T021 [US4] Implement `src/secrecy.rs` on `src/pattern.rs`'s secret forms ([scanner contract](contracts/scanner.md#the-secrecy-check-for-text))
+
+**Checkpoint**: `cargo test --locked -p kafkade-testkit --test secrecy` passes.
+
+---
+
+## Phase 7: User Story 5 - The shared vectors are checked the same way everywhere (Priority: P3)
+
+**Goal**: Vector files are read and run through one helper; `kafkade-crypt` uses it, and every case still runs.
+
+**Independent Test**: `kafkade-crypt`'s tests pass through the helper, and a case changed on purpose fails by its id.
+
+### Tests for User Story 5
+
+- [ ] T022 [P] [US5] Write `tests/vectors.rs` with made-up vector files: each refusal in [contracts/vectors.md](contracts/vectors.md#reading-a-file); an unread `input` or `expect` field fails the case by id and field; an operation in neither list fails; `elsewhere` without a reason is refused; all failures are reported together (FR-020)
+
+### Implementation for User Story 5
+
+- [ ] T023 [US5] Implement `src/vectors.rs`: `VectorFile` (data-model.md `VectorFile.format`, `VectorFile.version`, `VectorFile.cases`), `Case` (`Case.id`, `Case.op`, `Case.input`, `Case.expect`, `Case.random`, `Case.covers`, `Case.fields read`) and `Ops`, as [contracts/vectors.md](contracts/vectors.md) sets out (research R9)
+- [ ] T024 [US5] Add `kafkade-testkit` as a dev-dependency of `crates/kafkade-crypt/Cargo.toml`, and move `crates/kafkade-crypt/tests/vectors.rs` and `crates/kafkade-crypt/src/vector_tests.rs` onto the helper: the integration test runs what the public interface can and leaves the rest to the unit test by operation, with the reason; together they account for all 147 cases. Check that `vectors/crypt/v0.json` is unchanged (`git diff --exit-code vectors/`, `vectors/crypt/make.py --check vectors/crypt/v0.json`), that `scripts/check-crypt-deps.sh` passes, and, by hand, that changing one expected value fails with that case's id, then undo it (FR-021, SC-007)
+
+**Checkpoint**: `cargo test --locked -p kafkade-crypt` and `-p kafkade-testkit --test vectors` pass.
+
+---
+
+## Phase 8: The shared checks in kafkade-store and an example app
+
+**Purpose**: `kafkade-store` passes C1 to C4 in CI (FR-023), and a made-up app runs them with only the shared crates
+(FR-024). Needs User Stories 1 to 4.
+
+- [ ] T025 Add `kafkade-testkit` and `rusqlite`'s `hooks` feature to `crates/kafkade-store/Cargo.toml`'s dev-dependencies, and make the test-only `stop_point` in `crates/kafkade-store/src/files.rs` also call `kafkade_testkit::interrupt::point(name)`, so all five of create's named points reach the harness; existing tests unchanged
+- [ ] T026 In `crates/kafkade-store/src/create.rs`'s `mod interrupted`, add an `Interruption` over `create` with the made-up key as a secret: after each stop, `open` gives a library or "not found" only before "put in place", as the existing test expects, and no run leaves the key in any file (C2, C3, C4)
+- [ ] T027 Write `crates/kafkade-store/tests/shared_checks.rs`. In both builds, the positive control: an unencrypted made-up database with the marker, its WAL and a hot rollback journal are found, and an `Interruption` over writing it fails by the scan (FR-023, SC-002). With `sqlcipher-tests`: create, migrate a made-up schema, save rows holding the marker, then scan the folder clean (C1); scan for the key and check every `OpenError` and `StoreError` text with `secrecy::check` (C2); `Interruption`s over open, migrate and one save, with named points before and after each commit, `tick()` from the progress handler, a witness on the database, and a check that opening gives `Opened` or needs repair, never "not found" (C3, C4). These also run in the **Store on Windows** job
+- [ ] T028 [P] Write `crates/kafkade-testkit/tests/example_app.rs`, behind `sqlcipher-tests`: a made-up app, `example-notes`, with its own schema and migrations, runs C1 to C4 using only `kafkade-store`, `kafkade-crypt` and `kafkade-testkit` (FR-024, SC-009)
+- [ ] T029 Fill the "Shared checks" section of `crates/kafkade-testkit/README.md` from [contracts/shared-checks.md](contracts/shared-checks.md), with how an app shows it passed and the [research R6](research.md#r6-sqlites-temporary-files) limit (FR-022)
+
+**Checkpoint**: `cargo test --locked --features sqlcipher-tests` passes, with the new store and example tests.
+
+---
+
+## Phase 9: Polish and documentation
+
+- [ ] T030 [P] Say the testkit exists: the "Built so far" line in `docs/design.md`, the folders that exist today in `docs/conventions.md` and a `kafkade-testkit` dev-dependency line under "Using a release in an app", the crate list in `README.md`, and the "Start here" list of built code in `AGENTS.md`
+- [ ] T031 [P] Add an `Unreleased` "Added" entry to `CHANGELOG.md`: `kafkade-testkit`, its scanner, `kafkade-scan`, interruption checks, secrecy check and vector helper, and the shared checks C1 to C4; `kafkade-crypt`'s vector tests and `kafkade-store`'s tests moved onto it, with no change to either crate's interface
+- [ ] T032 Run every command in [quickstart.md](quickstart.md#every-check-as-ci-runs-them), and `npm run lint:markdown` and `npm run check:affected`
+
+## Phase 10: Verification and documentation
+
+- [ ] TV01 Fill the plan's Verification table with each command, result and evidence
+- [ ] TV02 Check that T030 and T031 cover every document and changelog line the change touches
+- [ ] TV03 Nothing in the release contract or issues changes from an agent; the maintainer updates #24 and the Phase 1 roadmap issue, #26, as the evidence supports
+- [ ] T033 **Maintainer**: review, commit, push and open the pull request; after it merges, release it with its `security/affected.json` entry (FR-025)
+
+---
+
+## Dependencies and execution order
+
+- **Setup**: T001 first, then T002 and T003.
+- **Foundational**: T004 to T006 first and may stop the work; T007 and T008 side by side after them.
+- **User Story 1** needs Phase 2. **User Story 2** changes `src/scan.rs` after User Story 1. **User Story 3** needs
+  Phase 2 and the scanner (T012), since every run ends with a scan. **User Story 4** needs T007 only for the check, and
+  every other story for its sweep of the crate's texts, so it ends after them. **User Story 5** needs only Phase 1, and
+  can run beside User Stories 1 to 4.
+- **Phase 8** needs User Stories 1 to 4. **Phases 9 and 10** come last.
+- `src/scan.rs` (T012, T016, T017) and `crates/kafkade-store/src/files.rs` and `create.rs` (T025, T026) are each changed
+  in order, never side by side.
+
+### Parallel opportunities
+
+- T002 beside T003; T007 beside T008.
+- T009, T010 and T011; T015 beside T016.
+- User Story 5 (T022 to T024) beside User Stories 1 to 4.
+- T028 beside T027; T030 beside T031.
+
+## Parallel example: after Phase 2
+
+```text
+Task: "Write tests/scan.rs"                   (T009)
+Task: "Write tests/cli.rs"                    (T010)
+Task: "Write tests/large.rs"                  (T011)
+Task: "Write tests/vectors.rs"                (T022)
+```
+
+## Implementation strategy
+
+### MVP first
+
+1. Phases 1 and 2, stopping if a verify-first check differs from the research.
+2. User Stories 1 and 2: a scanner an app can trust, and the command for containers.
+3. **Stop and validate** with `cargo test --locked -p kafkade-testkit`.
+
+### Incremental delivery
+
+1. User Story 3, then User Story 4.
+2. User Story 5 at any point after Phase 1.
+3. Phase 8, then polish and verification; the release is the maintainer's.
+
+## Completion rules
+
+- Tick a task only after its check passes, and note the evidence on the task line, for example
+  `- [x] T012 … (verified: cargo test -p kafkade-testkit --test scan passed)`.
+- If the implementation contradicts the plan, stop and propose a revision for the plan's "Revisions" section instead of
+  changing the design silently.
+- Follow the repository's Git policy. Never commit: when a phase of tasks is done, stage it and propose a commit as
+  `/speckit-git-commit` describes.
