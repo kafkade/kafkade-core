@@ -28,7 +28,8 @@ read-only mode (plan Revision 1); whether page 1 reads with the key; the key che
 SQLCipher missing, too old, wrong provider       -> UnsafeEngine        (before any file)
 <name> missing                                   -> NotFound
 <name> empty, or plain SQLite header             -> NotEncrypted
-SQLite must write before reading (SQLITE_READONLY_ROLLBACK, _RECOVERY, _CANTINIT, or SQLITE_CANTOPEN with a -wal)
+SQLite must write before reading (SQLITE_READONLY_ROLLBACK, _RECOVERY, _CANTINIT, SQLITE_CANTOPEN with a -wal,
+or on Windows a -wal without a -shm, decided before SQLite opens anything: plan Revision 2)
     repair allowed and key check Matches         -> repair, then continue as "opens" with repaired = true
     otherwise                                    -> NeedsRepair
 another connection holds it                      -> Busy

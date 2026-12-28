@@ -204,7 +204,14 @@ fn l15_a_library_another_connection_holds_is_busy() {
         let dir = TempDir::new();
         library_with_check(&dir.db(), &key(1), &app(), journal);
         let holder = hold(&dir.db(), &key(1));
-        refused_unchanged(&dir, OpenError::Busy, || open(&dir.db(), &key(1)));
+        // The holder's exclusive locking mode keeps the log's index in memory, so on Windows the library looks like a
+        // log without its index (plan Revision 2).
+        let expected = if cfg!(windows) && journal == Journal::WriteAhead {
+            OpenError::NeedsRepair
+        } else {
+            OpenError::Busy
+        };
+        refused_unchanged(&dir, expected, || open(&dir.db(), &key(1)));
         drop(holder);
         assert!(open(&dir.db(), &key(1)).is_ok());
     }

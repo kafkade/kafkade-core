@@ -111,7 +111,7 @@ jobs:
         # modules OpenSSL's configure uses, so point openssl-src at the image's Strawberry Perl.
         env:
           OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
-        run: cargo test --locked -p kafkade-store --features sqlcipher-tests
+        run: cargo test --locked --no-fail-fast -p kafkade-store --features sqlcipher-tests
 
   vectors:
     name: Vectors

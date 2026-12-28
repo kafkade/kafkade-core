@@ -9,6 +9,7 @@ All notable changes are recorded here. The format follows
 ### Fixed
 
 - `kafkade-store`: creating a library failed on Windows, which can't sync a file opened only for reading. The store's tests now also run on Windows. Found by ldgr.
+- `kafkade-store`: on Windows, opening a library whose write-ahead log had lost its index file created a new one during the read-only check. It now reports that the library needs repair and changes nothing, as it already did on macOS and Linux. On Windows only, a library another connection holds in exclusive locking mode is also reported as needing repair rather than busy, and isn't repaired while it is held.
 
 ## [0.2.0] - 2026-12-27
 

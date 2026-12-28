@@ -68,6 +68,10 @@ from SQLite's source and documentation, not yet run; the first tasks prove it wi
   journal or log is there. The files a plain read-only open leaves behind include a 32 KiB `-shm`, which isn't empty,
   so "remove them if empty" doesn't apply either. The plan's Revision 1, accepted, chooses the mode from the files
   present, as in the decision above.
+- **Verified on Windows on 2026-12-28** (the **Store on Windows** CI job, SQLCipher 4.21.0): with `readonly_shm=1`
+  and no `-shm`, SQLite's Windows code creates an empty `-shm` and reads, where Unix gives `SQLITE_CANTOPEN`.
+  `winHandleOpen` in the bundled source opens the index with `OPEN_ALWAYS`, even read-only. The plan's Revision 2,
+  accepted, has the check answer "needs repair" on Windows before SQLite sees a `-wal` without a `-shm`.
 - **Alternatives considered**: `immutable=1` in every case (no locks and no journal checks, so a hot journal or a
   log would be read past; used only when neither exists); a read-write connection that only reads (SQLite rolls back a
   hot journal as soon as it reads, which is the silent repair the design forbids).
