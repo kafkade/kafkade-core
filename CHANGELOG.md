@@ -6,13 +6,6 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
-<<<<<<< HEAD
-### Fixed
-
-- `kafkade-store`: creating a library failed on Windows, which can't sync a file opened only for reading. The store's tests now also run on Windows. Found by ldgr.
-- `kafkade-store`: on Windows, opening a library whose write-ahead log had lost its index file created a new one during the read-only check. It now reports that the library needs repair and changes nothing, as it already did on macOS and Linux. On Windows only, a library another connection holds in exclusive locking mode is also reported as needing repair rather than busy, and isn't repaired while it is held.
-||||||| 71e50a6
-=======
 ### Added
 
 - `KafkadeKit`, the first shared Swift code, for iOS 17 and macOS 14 or later. `KafkadeKeychain` keeps a library's database key, vault key and remembered key header in device-only Keychain items, which never sync, and reports each outcome on its own: found, missing, not available now, cancelled, authentication failed, no longer usable, or another failure. Face ID, when an app asks for it, is set on the item so the system enforces it, and needs a device passcode. `KafkadeProtection` applies the file protection class an app chooses to its library folder, refuses "none", excludes the folder from device backups, reads both back, and covers the app's content in the app switcher. `KafkadeTestSupport` gives apps' tests a Keychain double; it belongs in test targets only. Tested against the real Keychain in the iOS Simulator; the Simulator doesn't enforce Face ID or report file protection classes, so those two haven't yet been checked on a device.
@@ -20,7 +13,11 @@ All notable changes are recorded here. The format follows
 ### Changed
 
 - Vault format, version 0: the device-only Keychain items are named `database.<library_id>`, `vault.<library_id>` and `header-seen.<library_id>`. No byte changes.
->>>>>>> origin/main
+
+### Fixed
+
+- `kafkade-store`: creating a library failed on Windows, which can't sync a file opened only for reading. The store's tests now also run on Windows. Found by ldgr.
+- `kafkade-store`: on Windows, opening a library whose write-ahead log had lost its index file created a new one during the read-only check. It now reports that the library needs repair and changes nothing, as it already did on macOS and Linux. On Windows only, a library another connection holds in exclusive locking mode is also reported as needing repair rather than busy, and isn't repaired while it is held.
 
 ## [0.2.0] - 2026-12-27
 

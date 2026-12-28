@@ -208,13 +208,7 @@ jobs:
   ci-pass:
     name: CI Pass
     if: always()
-<<<<<<< HEAD
-    needs: [markdown, affected-versions, rust, store-windows, vectors, dependencies]
-||||||| 71e50a6
-    needs: [markdown, affected-versions, rust, vectors, dependencies]
-=======
-    needs: [markdown, affected-versions, rust, vectors, dependencies, swift]
->>>>>>> origin/main
+    needs: [markdown, affected-versions, rust, store-windows, vectors, dependencies, swift]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
