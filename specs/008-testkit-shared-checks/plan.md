@@ -2,7 +2,8 @@
 
 **Branch**: `008-testkit-shared-checks` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Implemented on 2026-12-27, with Revision 1. Pending: the pull request's CI run and the release
+**Status**: Implemented on 2026-12-27, with Revision 1, and released as `v0.2.1` on 2026-12-28 (GitHub release,
+immutable).
 
 ## Summary
 
@@ -229,9 +230,9 @@ No rule is broken, so nothing needs justifying.
 | FR-020 | `tests/vectors.rs`: each refusal; an unread field fails by id | Passed | `tests/vectors.rs` (6 tests) passes, 2026-12-27 |
 | FR-021 | `cargo test --locked -p kafkade-crypt`; `make.py --check vectors/crypt/v0.json`; `git diff --exit-code vectors/` | Passed | `cargo test -p kafkade-crypt` passes, 23 cases in the unit test and 124 in the integration test; `make.py --check` confirmed 147 of 147; regenerating gave an identical file; `git diff --exit-code vectors/` passes, 2026-12-27 |
 | FR-022 | README lists C1 to C4 as [contracts/shared-checks.md](contracts/shared-checks.md) | Passed | `crates/kafkade-testkit/README.md` "Shared checks" lists C1 to C4; `npm run lint:markdown` passes, 2026-12-27 |
-| FR-023 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test shared_checks`, and plain | Passed, CI pending | `cargo test -p kafkade-store --test shared_checks`: 2 controls pass plain; with `sqlcipher-tests`, 9 tests pass; `--lib interrupted`, 4 tests, pass, 2026-12-27. The **Store on Windows** CI run is pending |
+| FR-023 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test shared_checks`, and plain | Passed | `cargo test -p kafkade-store --test shared_checks`: 2 controls plain; with `sqlcipher-tests`, 9 tests; `--lib interrupted`, 4 tests, 2026-12-27. Pull request #37: **Rust** and **Store on Windows** succeeded, 2026-12-28 |
 | FR-024 | `cargo test --locked -p kafkade-testkit --features sqlcipher-tests --test example_app` | Passed | `cargo test -p kafkade-testkit --features sqlcipher-tests --test example_app` passes, 4 tests, 2026-12-27 |
-| FR-025 | Changelog entry; the release and its `security/affected.json` entry are the maintainer's | Pending: maintainer | Changelog `Unreleased` entries added. The release and its `security/affected.json` entry are the maintainer's (T033) |
+| FR-025 | Changelog entry; the release and its `security/affected.json` entry are the maintainer's | Passed | Released as `v0.2.1` (#39), with its `security/affected.json` entry and changelog section, 2026-12-28 |
 | SC-001 | `tests/scan.rs`: one finding per placed pattern, none without | Passed | `tests/scan.rs` passes: exactly one finding per placed pattern, none in a clean folder, 2026-12-27 |
 | SC-002 | `tests/shared_checks.rs` in `kafkade-store` | Passed | `kafkade-store` `shared_checks`: the plain database, its WAL and its hot journal are found; the encrypted library, its journal, WAL, `-shm` and key check are clean, 2026-12-27 |
 | SC-003 | `tests/fails_closed.rs` | Passed | `tests/fails_closed.rs` and the scan unit tests pass; every case fails the scan, 2026-12-27 |
@@ -239,7 +240,7 @@ No rule is broken, so nothing needs justifying.
 | SC-005 | `tests/interrupt.rs`; `cargo test --locked -p kafkade-store --features sqlcipher-tests --lib interrupted`; `kafkade-store`'s `shared_checks` | Passed | `tests/interrupt.rs`, `kafkade-store --lib interrupted` and `shared_checks` pass; the migration also with `KAFKADE_TESTKIT_RUNS=300`, 2026-12-27 |
 | SC-006 | `tests/interrupt.rs` repeat test | Passed | `a_stop_named_for_a_test_runs_only_there` and `a_tick_is_the_same_moment_in_every_run` pass, 2026-12-27 |
 | SC-007 | `kafkade-crypt` tests, and one expected result changed by hand to see the failure name it | Passed | Changing `database_key/protected` by hand failed with that id; the file was put back, 2026-12-27 |
-| SC-008 | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`, in the debug build CI uses, time recorded | Passed, CI pending | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`: 1.00 GiB in 2.4 s, debug build, Apple silicon Mac, 2026-12-27. The CI run is pending |
+| SC-008 | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`, in the debug build CI uses, time recorded | Passed | `cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output`: 1.00 GiB in 2.4 s locally, debug build, Apple silicon Mac, 2026-12-27; 3.8 s in pull request #37's **Rust** job, 2026-12-28 |
 | SC-009 | `example_app` | Passed | `example_app` passes, 4 tests, 2026-12-27 |
 
 ## Revisions
