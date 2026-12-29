@@ -37,7 +37,7 @@ issue links a passing run. The testkit reports nowhere: no telemetry.
 aren't visible to any scan. SQLCipher doesn't encrypt temporary files, so keeping SQLite's temporary storage in memory
 matters, and is outside these checks
 ([research R6](../../specs/008-testkit-shared-checks/research.md#r6-sqlites-temporary-files)). `kafkade-store` keeps
-it in memory on every connection it opens, from the release after 0.2.1
+it in memory on every connection it opens, from 0.2.2
 ([spec 009](../../specs/009-store-temp-memory/spec.md)); a connection an app opens to its library itself must run
 `PRAGMA temp_store = MEMORY` too. A stopped process
 isn't a loss of power: the system keeps what it wrote.
