@@ -282,6 +282,15 @@ recommended options; the maintainer can reverse either.
   and expect a retry after publishing to be refused with nothing changed; Windows results for an empty stray `-wal`
   are settled at T004.
 
+### Revision 3 (2026-12-29): the Windows results of T004
+
+The **Store on Windows** job (run 52619497484) ran T003's tests. All passed but one: with an empty stray `-wal` and no
+`-shm` beside a WAL-format library, a `readonly_shm=1` read on Windows creates `-shm` and reads, where Unix gives
+`CANTOPEN` and changes nothing. That is the behaviour `a_log_without_its_index_needs_writing_unless_read_only_creates_one`
+already records for a log with frames, and the reason for opening's Windows rule, which refuses a log without its
+index before SQLite sees the files; inspecting uses the same rule (T009, T016). The design doesn't change: the test's
+Windows expectation is set to what Windows does, as T003 (g) planned, and research R1 and R2 record the result.
+
 ## Approval
 
 | Date | Gate | Decision |

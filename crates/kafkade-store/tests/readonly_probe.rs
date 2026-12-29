@@ -340,8 +340,19 @@ fn an_empty_stray_log_reads_in_rollback_format_and_needs_repair_in_write_ahead_f
 
     let dir = library_with(Journal::WriteAhead, &[("-wal", b"")]);
     let before = snapshot(dir.path());
-    assert_eq!(look(&dir.db(), Some(&key(1)), READONLY_SHM), Err(CANTOPEN));
-    assert_eq!(snapshot(dir.path()), before);
+    if cfg!(windows) {
+        // SQLite's Windows code creates the missing index and reads the empty log, as for a log with frames
+        // (`a_log_without_its_index_needs_writing_unless_read_only_creates_one`); opening and inspecting refuse a log
+        // without its index on Windows before SQLite sees the files.
+        assert_eq!(
+            look(&dir.db(), Some(&key(1)), READONLY_SHM),
+            Ok("wal".to_owned())
+        );
+        assert!(snapshot(dir.path()).names().contains(&"library.db-shm"));
+    } else {
+        assert_eq!(look(&dir.db(), Some(&key(1)), READONLY_SHM), Err(CANTOPEN));
+        assert_eq!(snapshot(dir.path()), before);
+    }
 }
 
 #[test]

@@ -27,8 +27,8 @@ and for a 512-byte one of zeros. The same read with `nolock=1` added changes not
 | WAL format, `-wal` and a usable `-shm` | — | — | `readonly_shm=1`: reads, unchanged (spec 005) |
 | WAL format, `-wal` without `-shm` | — | — | `readonly_shm=1`: `CANTOPEN` on Unix, unchanged; Windows creates the index, so opening refuses first (spec 005) |
 | WAL format, `-wal` with a `-shm` of zeros | — | — | `readonly_shm=1`: reads the log, unchanged (`readonly_probe.rs`, `a_log_with_a_usable_index_…`) |
-| Rollback format, an empty stray `-wal` | — | — | `readonly_shm=1`: reads, unchanged |
-| WAL format, an empty stray `-wal` and no `-shm` | — | — | `readonly_shm=1`: `CANTOPEN`, unchanged |
+| Rollback format, an empty stray `-wal` | — | — | `readonly_shm=1`: reads, unchanged, on macOS and Windows |
+| WAL format, an empty stray `-wal` and no `-shm` | — | — | `readonly_shm=1`: `CANTOPEN`, unchanged, on Unix; on Windows it reads, creating `-shm` (CI, 2026-12-29), so opening's Windows rule refuses first |
 | Rollback format, a writer in another process part way through a write, its pages spilled to the file | busy (with no busy timeout) | **reads past the write, with no error** | — |
 
 The last row (verified across two processes, 2026-12-29) means a `nolock` read can't be trusted for anything it
@@ -78,8 +78,10 @@ read from the file, and the bundled build has no `sqlite_dbpage` table to read t
 is what the file actually records, and it answers kora's P14 (an incoming WAL-format library). Rollback journal
 variants such as `persist` or `truncate` are a connection's setting and aren't in the file.
 
-**Unverified on Windows**: the `nolock` probe's `CANTOPEN`, and R11's keyless read. The kept tests run there; if
-Windows differs, the plan gains a revision before inspecting ships.
+**Verified on Windows** (the **Store on Windows** job, run 52619497484, 2026-12-29): the `nolock` probe's `CANTOPEN`,
+R11's keyless read, and the reads with another process holding the library all behave as on macOS. The one difference
+is an empty stray `-wal` beside a WAL-format library with no `-shm`, in the table above, which opening's existing
+Windows rule already refuses before SQLite sees the files (plan Revision 3).
 
 ## R3: Spec D3, option B: rolling back a copy in memory
 

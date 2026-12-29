@@ -150,6 +150,9 @@ pub(crate) enum ReadMode {
     ReadOnly,
     /// A write-ahead log is there: read-only without writing its index.
     ReadOnlyShm,
+    /// Read-only without locks, only to tell the journal formats apart (spec 010, research R1): never trusted for
+    /// anything it reads, because it doesn't see a writer.
+    NoLock,
 }
 
 pub(crate) fn read_mode(files: &LibraryPaths) -> ReadMode {
@@ -187,6 +190,7 @@ pub(crate) fn read_uri(db: &Path, mode: ReadMode) -> Result<String, OpenError> {
         ReadMode::Immutable => "?mode=ro&immutable=1",
         ReadMode::ReadOnly => "?mode=ro",
         ReadMode::ReadOnlyShm => "?mode=ro&readonly_shm=1",
+        ReadMode::NoLock => "?mode=ro&nolock=1",
     });
     Ok(uri)
 }

@@ -36,6 +36,27 @@ pub enum Repair {
     AllowIfKeyCheckMatches,
 }
 
+/// The journal format a library's file records: the one journal fact SQLite keeps in the database itself. Rollback
+/// variants such as `persist` or `truncate` are a connection's setting, not the file's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum JournalFormat {
+    /// A rollback journal, `-journal` beside the database.
+    Rollback,
+    /// A write-ahead log, `-wal` beside the database, with its index, `-shm`.
+    WriteAhead,
+}
+
+/// Why a library can't be read until it is repaired.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RepairReason {
+    /// A rollback journal must be rolled back.
+    RollbackJournal,
+    /// A write-ahead log has no index beside it, or one SQLite can't use without writing. An index of zeros is read,
+    /// not reported.
+    LogIndex,
+}
+
 /// The state of the key check beside an open library.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum KeyCheckState {

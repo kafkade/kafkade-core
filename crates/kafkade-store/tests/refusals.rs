@@ -466,3 +466,18 @@ fn an_unencrypted_database_with_a_hot_journal_is_not_encrypted_and_never_repaire
         });
     }
 }
+
+/// L27 (spec 010, FR-022): a write-ahead-log library with a stray journal and no log opens, and with a wrong key is
+/// refused with every file as it was.
+#[test]
+fn l27_a_write_ahead_library_with_a_stray_journal_is_read_without_writing() {
+    for journal in [&b""[..], &[0u8; 512][..]] {
+        let dir = TempDir::new();
+        library_with_check(&dir.db(), &key(1), &app(), Journal::WriteAhead);
+        fs::write(beside(&dir.db(), "-journal"), journal).expect("write a stray journal");
+        refused_unchanged(&dir, OpenError::ProbablyWrongKey, || {
+            open(&dir.db(), &key(2))
+        });
+        open(&dir.db(), &key(1)).expect("opens with its key");
+    }
+}
