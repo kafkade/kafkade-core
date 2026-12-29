@@ -134,6 +134,9 @@ a C interface and the others use UniFFI.
   from a damaged file. It is a hint, not proof. If it is missing or doubtful, say
   so, and **never create, reset or replace a library because of it**.
 - If a journal must be repaired first, say so instead of repairing silently.
+- Keep SQLite's temporary storage in memory on every connection, because SQLCipher doesn't
+  encrypt it, and refuse database code that can't
+  ([spec 009](../specs/009-store-temp-memory/spec.md)).
 
 Built as [spec 005](../specs/005-store-safe-opening/spec.md), released in 0.2.0. The key check's name
 and the cases that must be refused are in the [vault format](vault-format.md#local-library).

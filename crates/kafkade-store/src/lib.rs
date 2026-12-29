@@ -13,6 +13,13 @@
 //! open for writing. Every result other than [`Opened`] leaves the files as they were, and no
 //! result creates, resets or replaces a library.
 //!
+//! SQLCipher doesn't encrypt SQLite's temporary storage: temporary tables and indexes, sorts and
+//! statement journals. So every connection these functions open keeps it in memory, and they
+//! refuse database code that can't, as [`UnsafeEngine::TemporaryFiles`]. The app must not change
+//! `temp_store` on a library's connection, and any other connection it opens to the library
+//! itself must run `PRAGMA temp_store = MEMORY` before it reads anything. The migration runner
+//! doesn't check this.
+//!
 //! An app that encrypts turns on this crate's `sqlcipher` feature together with its own
 //! `rusqlite` SQLCipher feature. Without it, `create` and `open` always refuse.
 //!

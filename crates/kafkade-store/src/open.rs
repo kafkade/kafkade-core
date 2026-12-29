@@ -18,7 +18,8 @@ use std::time::Duration;
 /// other than [`Opened`] leaves the database, its journal files and its key check as they were. A journal is
 /// repaired only when `repair` allows it and the key check matches the key.
 ///
-/// The returned connection has no busy timeout; an app that wants one sets it.
+/// The returned connection has no busy timeout; an app that wants one sets it. It keeps SQLite's temporary storage in
+/// memory, as every connection this package opens does; the app must not change that (spec 009).
 pub fn open(
     path: &Path,
     key: &DatabaseKey,
@@ -159,6 +160,9 @@ fn prove(
     provider: Provider,
     mode: ReadMode,
 ) -> Result<(), Probe> {
+    // Before anything else, so that the read-only check, a repair and the library itself never write temporary files
+    // (spec 009). An error here is never read as "doesn't open".
+    engine::keep_temporary_storage_in_memory(conn).map_err(Probe::Failed)?;
     conn.busy_timeout(Duration::ZERO)
         .map_err(|e| probe(&e, mode))?;
     key::apply(conn, key).map_err(Probe::Failed)?;

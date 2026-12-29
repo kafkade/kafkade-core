@@ -6,6 +6,11 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `kafkade-store` keeps SQLite's temporary storage in memory on every connection it opens to a library, including the one it returns, because SQLCipher doesn't encrypt temporary tables and indexes, sorts or statement journals. `create` and `open` refuse database code that always writes temporary storage to files or doesn't report what it does, and a connection where asking for memory didn't hold, as the new `UnsafeEngine::TemporaryFiles`. `rusqlite`'s bundled SQLCipher passes, so apps need no change; they must not change `temp_store` on a library's connection. The migration runner is unchanged.
+- Vault format, version 0: the local library refusal rows gain L19 and L20 for these refusals. No byte changes.
+
 ## [0.2.1] - 2026-12-28
 
 The release the Phase 1 pilots adopt: the first shared Swift package, `KafkadeKit`, with `KafkadeKeychain` and `KafkadeProtection`, and `kafkade-testkit` with the four shared checks. It also fixes `kafkade-store` on Windows. Nothing breaks: an app on 0.2.0 updates without changes. It fixes no security problem.

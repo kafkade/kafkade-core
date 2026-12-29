@@ -4,6 +4,8 @@
 //!
 //! - L1 is tested in `plain_build.rs`: it needs a build without SQLCipher.
 //! - L2 is tested by `engine.rs`'s unit tests: this build's SQLCipher is the minimum, and an older one can't be linked.
+//! - L19 and L20 are tested by `engine.rs`'s unit tests too: this build's SQLCipher keeps temporary storage in memory,
+//!   and one that can't would have to be built again (spec 009, research R6).
 
 mod common;
 use common::*;
@@ -356,4 +358,46 @@ fn a_key_check_is_repaired_only_with_the_key_that_opens_the_library() {
         OpenError::ProbablyWrongKey
     );
     assert!(!beside(&dir.db(), ".kchk").exists());
+}
+
+/// Spec 009, User Story 1 and SC-001: every library `create` and `open` return keeps SQLite's temporary storage, which
+/// SQLCipher doesn't encrypt, in memory.
+#[test]
+fn temporary_storage_stays_in_memory_on_every_library() {
+    fn in_memory(conn: &rusqlite::Connection, what: &str) {
+        let setting: i64 = conn
+            .query_row("PRAGMA temp_store", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(setting, 2, "{what}: temp_store");
+        let options: Vec<String> = conn
+            .prepare("PRAGMA compile_options")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(
+            options.iter().any(|o| o == "TEMP_STORE=2"),
+            "{what}: {options:?}"
+        );
+    }
+
+    let dir = TempDir::new();
+    let created = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER).unwrap();
+    in_memory(&created, "created");
+    in_memory(&created.into_connection(), "created, into_connection");
+
+    let opened = open(&dir.db(), &key(1)).unwrap();
+    in_memory(&opened.library, "opened");
+    in_memory(&opened.library.into_connection(), "opened, into_connection");
+
+    for (what, make, _) in journals_to_repair() {
+        let dir = TempDir::new();
+        make(&dir.db(), &key(1));
+        write_key_check(&dir.db(), &key(1), &app());
+        let opened =
+            open_as(&dir.db(), &key(1), &app(), Repair::AllowIfKeyCheckMatches).expect(what);
+        assert!(opened.repaired, "{what}");
+        in_memory(&opened.library, what);
+    }
 }

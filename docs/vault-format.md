@@ -1015,6 +1015,8 @@ as `library.db.kchk`. The database's journal files are SQLite's own: `-journal`,
 
 It is a hint. **No row allows creating, resetting or replacing a library.**
 
+SQLCipher doesn't encrypt SQLite's temporary storage, so every connection to a library keeps it in memory.
+
 ## Versions
 
 | Format | Marker | Changes when |
@@ -1174,6 +1176,8 @@ salts every file at random.
 | L16 | Creating where the database, a journal file or the key check exists | Refused |
 | L17 | Repairing a newer key check | Refused, left alone |
 | L18 | Repairing a key check that already matches | Refused |
+| L19 | Database code whose temporary storage is always a file, or that doesn't report that it can be memory | Unsafe database code, before any file is touched |
+| L20 | A connection that doesn't report temporary storage in memory after it was asked for it | Unsafe database code. Opening changes nothing, and creating leaves nothing |
 
 L13 is the one row where files change: that is the repair.
 
