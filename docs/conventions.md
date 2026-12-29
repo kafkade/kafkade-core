@@ -82,12 +82,12 @@ Until the crates are on crates.io, apps use a release tag from GitHub.
 
 ```toml
 [workspace.dependencies]
-kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.2.0", version = "0.2.0" }
+kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.2.1", version = "0.2.1" }
 ```
 
 `kafkade-testkit`, for the [shared checks](../crates/kafkade-testkit/README.md#shared-checks), is in releases
-after `v0.2.0`, none of which is out yet. Take it from the same tag as the other crates, and add it to
-`[dev-dependencies]` only: it is for tests, and never ships in an app.
+from `v0.2.1`. Take it from the same tag as the other crates, and add it to `[dev-dependencies]` only: it is for
+tests, and never ships in an app.
 
 **Swift**, in XcodeGen's `project.yml`:
 
@@ -95,10 +95,10 @@ after `v0.2.0`, none of which is out yet. Take it from the same tag as the other
 packages:
   KafkadeKit:
     url: https://github.com/kafkade/kafkade-core
-    exactVersion: 0.2.0
+    exactVersion: 0.2.1
 ```
 
-`KafkadeKit` is in releases from `v0.2.1`, which isn't out yet; `v0.2.0` has no Swift package. Add each
+`KafkadeKit` is in releases from `v0.2.1`; `v0.2.0` has no Swift package. Add each
 product to the target that needs it: `KafkadeKeychain` and `KafkadeProtection` to the app, and
 `KafkadeTestSupport` **only to test targets**. Its Keychain double forgets every key when the app
 stops, so in a release build the app would find its key missing. Every Keychain item names the app's

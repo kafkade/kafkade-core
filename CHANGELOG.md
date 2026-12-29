@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-28
+
+The release the Phase 1 pilots adopt: the first shared Swift package, `KafkadeKit`, with `KafkadeKeychain` and `KafkadeProtection`, and `kafkade-testkit` with the four shared checks. It also fixes `kafkade-store` on Windows. Nothing breaks: an app on 0.2.0 updates without changes. It fixes no security problem.
+
 ### Added
 
 - `kafkade-testkit`, for apps' tests only, and the four shared checks every app passes for Phase 1: nothing readable at rest, no key in files or text, interruptions that leave a library that opens or needs repair and is never missing or replaced, and nothing readable after an interruption. Its scanner searches folders for made-up markers in UTF-8, UTF-16 and file names, and for keys as raw bytes, hexadecimal, base64 and decimal, and fails when it can't read everything; reports hold no scanned content, marker or key. The `kafkade-scan` command runs it on an app's container. Interruption checks run an operation again in a child process and stop it at named points and at repeatable ticks from SQLite's progress handler, then check a witness, scan, and run the test's check. It also has a secrecy check for text and a helper for the shared vector files.

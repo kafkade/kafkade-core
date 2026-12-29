@@ -285,7 +285,7 @@ dependencies = [
 
 [[package]]
 name = "kafkade-crypt"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -302,7 +302,7 @@ dependencies = [
 
 [[package]]
 name = "kafkade-store"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "kafkade-crypt",
  "kafkade-testkit",
@@ -313,7 +313,7 @@ dependencies = [
 
 [[package]]
 name = "kafkade-testkit"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aho-corasick",
  "kafkade-crypt",
