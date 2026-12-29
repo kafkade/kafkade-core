@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-28
+
+`kafkade-store` keeps SQLite's temporary storage in memory, which SQLCipher doesn't encrypt, and refuses database code that can't. Nothing breaks: an app on 0.2.1 with `rusqlite`'s bundled SQLCipher updates without changes, and should drop any `temp_store` setting of its own. It fixes no security problem.
+
 ### Changed
 
 - `kafkade-store` keeps SQLite's temporary storage in memory on every connection it opens to a library, including the one it returns, because SQLCipher doesn't encrypt temporary tables and indexes, sorts or statement journals. `create` and `open` refuse database code that always writes temporary storage to files or doesn't report what it does, and a connection where asking for memory didn't hold, as the new `UnsafeEngine::TemporaryFiles`. `rusqlite`'s bundled SQLCipher passes, so apps need no change; they must not change `temp_store` on a library's connection. The migration runner is unchanged.

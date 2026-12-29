@@ -8,7 +8,8 @@ Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md),
 [docs/vault-format.md](docs/vault-format.md) and
 [docs/conventions.md](docs/conventions.md). Only `kafkade-store`'s migration runner, released
 in 0.1.0, and `kafkade-crypt`'s Phase 1 keys and `kafkade-store`'s safe opening, released in 0.2.0,
-and the `KafkadeKeychain` and `KafkadeProtection` Swift modules and `kafkade-testkit`, released in 0.2.1, are built;
+and the `KafkadeKeychain` and `KafkadeProtection` Swift modules and `kafkade-testkit`, released in 0.2.1, and
+`kafkade-store` keeping SQLite's temporary storage in memory, released in 0.2.2, are built;
 everything else is design, so never describe planned behaviour as working. Don't turn a recommendation
 into a decision; the maintainer decides.
 
