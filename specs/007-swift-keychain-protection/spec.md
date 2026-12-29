@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-27
 
-**Status**: Implemented on 2026-12-27. Pending: the `v0.2.1` release. A run on a physical iPhone is deferred (plan
-Revision 3, amended)
+**Status**: Implemented on 2026-12-27 and released as `v0.2.1` on 2026-12-28. A run on a physical iPhone is deferred
+(plan Revision 3, amended; #40)
 
 **Input**: User description: "#23: the two Swift modules Phase 1 lists. KafkadeKeychain: device-only and synced keys,
 Face ID, clear errors, a test double; holds the database key, the vault key and the key header's Keychain items as the

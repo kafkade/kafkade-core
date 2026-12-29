@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Implemented on 2026-12-27, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable)
+**Status**: Implemented on 2026-12-27, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable). A Windows fix (plan Revision 2) was released in `v0.2.1` on 2026-12-28
 
 **Input**: User description: "Start #19: run /speckit-specify for kafkade-store's safe opening of an
 encrypted library (design.md "Safe opening", vault-format.md "Local library"), to be released with
