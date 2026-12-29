@@ -4,7 +4,8 @@
 
 **Input**: Feature specification from `specs/009-store-temp-memory/spec.md`
 
-**Status**: Accepted on 2026-12-28, with P1 decided as A. Implemented on 2026-12-28; not released
+**Status**: Accepted on 2026-12-28, with P1 decided as A. Implemented on 2026-12-28, and released as `v0.2.2` on
+2026-12-29 (GitHub release, immutable)
 
 ## Summary
 
@@ -169,13 +170,13 @@ None: no rule in the Constitution Check is broken.
 | FR-009 | Crate docs, `Library` and `into_connection` say what [contracts/store.md](contracts/store.md) lists | Pass | Crate docs, `create`, `open`, `Library` and `into_connection`; `RUSTDOCFLAGS="-D warnings" cargo doc --locked -p kafkade-store --no-deps` passed |
 | FR-010 | `docs/design.md` "Safe opening" has the line | Pass | `docs/design.md` "Safe opening" has the line |
 | FR-011 | Not applicable: D2 is option A | — | spec D2 |
-| FR-012 | `CHANGELOG.md` Unreleased entry; `security/affected.json` at release, per P1 | Pass for the changelog; `affected.json` at release | `CHANGELOG.md` Unreleased, two Changed entries; the release's entry is TV06 |
+| FR-012 | `CHANGELOG.md` Unreleased entry; `security/affected.json` at release, per P1 | Pass | Released as `v0.2.2` (#47) with its changelog section and a `security/affected.json` entry listing no fixes, 2026-12-29 |
 | SC-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals temporary_storage` | Pass | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals temporary_storage` passed: create, open, a repairing open for both journals, and `into_connection` |
 | SC-002 | `cargo test --locked -p kafkade-store` and `cargo test --locked -p kafkade-store --features sqlcipher-tests` | Pass | `cargo test --locked` (workspace) and `cargo test --locked -p kafkade-store --features sqlcipher-tests` passed |
 | SC-003 | L19 and L20 run in `engine::check` before any file. L20 on a library connection can't fail with the bundled build (research R6), so it is shown by review of `open`'s and `create`'s refusal paths (task T012), not by a test | Pass | L19 and L20 in `engine::check` run before any file; library-connection L20 by review (T012) |
-| SC-004 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test shared_checks`; then in each pilot | Blocked: needs the release and each pilot's own repository | |
+| SC-004 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test shared_checks`; then in each pilot | Blocked: needs each pilot's own repository | `shared_checks` passed here (#46). `v0.2.2` is released; the pilots (kafkade/kora#82, kafkade/rook#151, kafkade/ldgr#455) haven't moved to it yet |
 | SC-005 | Read `cargo doc --locked -p kafkade-store --no-deps` for `create`, `open` and `Library` | Pass | Read in `cargo doc` output for `create`, `open`, `Library` and `into_connection` |
-| Checks | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `sqlcipher-tests`; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass locally; CI pending | `cargo fmt --check`, both clippy runs, `cargo +1.91 check --locked`, `scripts/check-crypt-deps.sh`, `cargo deny check`, `npm run check:affected` and `npm run lint:markdown` passed on 2026-12-28. The vector check needs Python's `argon2`, missing locally; this change touches no vectors, and CI runs it. Windows runs in CI |
+| Checks | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `sqlcipher-tests`; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass | Local checks passed on 2026-12-28. Pull request #46's CI succeeded in every job, including **Rust**, **Store on Windows**, **Vectors** and **CI Pass**, 2026-12-29; #47's did too |
 
 ## Revisions
 
