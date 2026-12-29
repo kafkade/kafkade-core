@@ -2,8 +2,8 @@
 
 **Branch**: `007-swift-keychain-protection` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
-**Status**: Implemented on 2026-12-27, with Revisions 1 to 3. Pending: the pull request's CI run and the `v0.2.1`
-release. The run on a physical iPhone is deferred (Revision 3, amended).
+**Status**: Implemented on 2026-12-27, with Revisions 1 to 3, and released as `v0.2.1` on 2026-12-28 (GitHub release,
+immutable). The run on a physical iPhone is deferred (Revision 3, amended) and tracked in #40.
 
 ## Summary
 
@@ -175,23 +175,23 @@ No rule is broken, so nothing needs justifying.
 | FR-006 | Behaviour tests read each item's attributes back: "this device only" class, not synchronizable | Passed | Hosted `savedItemsAreDeviceOnly`: each class read back, not synchronizable, 2026-12-27 |
 | FR-007 | Behaviour tests for each read result (R2, R4), against the real Keychain where it can be caused | Passed | `ReadResultMappingTests`: only a confirmed absence is missing; each result from the real Keychain or the double, as SC-001 lists, 2026-12-27 |
 | FR-008 | Behaviour test: a second save without replacing is `alreadyExists`, bytes unchanged | Passed | `KeychainConformance`: a second save without replacing is `alreadyExists`, bytes unchanged, 2026-12-27 |
-| FR-009 | Behaviour tests for Face ID items; review: no `LAContext.evaluatePolicy` gate | Passed in the Simulator; device pending | Access control on the item, `WhenPasscodeSetThisDeviceOnly`; no `evaluatePolicy`; `passcodeNotSet` via the double. Deferred: the run on a physical iPhone (Revision 3, amended) for the prompt, 2026-12-27 |
+| FR-009 | Behaviour tests for Face ID items; review: no `LAContext.evaluatePolicy` gate | Passed in the Simulator; device pending | Access control on the item, `WhenPasscodeSetThisDeviceOnly`; no `evaluatePolicy`; `passcodeNotSet` via the double. Deferred: the run on a physical iPhone (Revision 3, amended, #40) for the prompt, 2026-12-27 |
 | FR-010 | Review: no `kSecAttrSynchronizable: true` anywhere | Passed | `kSecAttrSynchronizable` is only ever `false`, 2026-12-27 |
 | FR-011 | The behaviour tests run against `KeychainDouble` | Passed | `KeychainDouble` in `KafkadeTestSupport` passes `KeychainConformance`; failure controls tested, 2026-12-27 |
-| FR-012 | Protection tests, in the iOS Simulator | Passed with a fake; device pending | `FileProtectorTests` (fake file system); hosted `protectionAppliesAndExclusionReadsBack`. Deferred: the run on a physical iPhone (Revision 3, amended), 2026-12-27 |
+| FR-012 | Protection tests, in the iOS Simulator | Passed with a fake; device pending | `FileProtectorTests` (fake file system); hosted `protectionAppliesAndExclusionReadsBack`. Deferred: the run on a physical iPhone (Revision 3, amended, #40), 2026-12-27 |
 | FR-013 | Protection tests: exclusion read back | Passed | Hosted and macOS tests read the exclusion back, 2026-12-27 |
 | FR-014 | Protection test on macOS: `notSupported` | Passed | `onMacOSProtectionIsNotSupportedButExclusionWorks`, 2026-12-27 |
 | FR-015 | Unit test of `shouldCover`; the modifier in the sample | Passed | `CoverTests`; the modifier hides the content behind an opaque cover, 2026-12-27 |
 | FR-016 | Review: no wipe | Passed | No wipe in `swift/Sources`, 2026-12-27 |
 | FR-017 | The same test functions run against both stores | Passed | `KeychainConformance` runs against both stores, 2026-12-27 |
-| FR-018 | The Swift job in `ci.yml`, and in **CI Pass**'s `needs` | Passed locally | The Swift job in `ci.yml`, in **CI Pass**'s `needs`; the pull request's run is pending, 2026-12-27 |
-| FR-019 | At the release | Pending | At the `v0.2.1` release, after the device run, 2026-12-27 |
+| FR-018 | The Swift job in `ci.yml`, and in **CI Pass**'s `needs` | Passed | Pull request #35: the Swift job and **CI Pass** succeeded, 2026-12-28 |
+| FR-019 | At the release | Passed | Released as `v0.2.1` (#39), with its `security/affected.json` entry; the device run was deferred to #40 (Revision 3, amended), 2026-12-28 |
 | SC-001 | The results table in the Verification evidence, naming where each result was produced | Passed | Real Keychain: found, missing, alreadyExists, saved, deleted. Double, because the Simulator can't cause them: notAvailableNow, cancelled, authenticationFailed, noLongerUsable, passcodeNotSet. Mapping of each status: `ReadResultMappingTests`, 2026-12-27 |
 | SC-002 | `swift test` and `xcodebuild test` both pass | Passed | `swift test` and the hosted run both pass, 2026-12-27 |
 | SC-003 | Attribute read-back tests | Passed | Hosted `savedItemsAreDeviceOnly`, 2026-12-27 |
-| SC-004 | Protection tests, including a file made after the request | Pending | Deferred: the run on a physical iPhone (Revision 3, amended): `protectionReadsBackOnADevice`. The logic is proved with a fake, 2026-12-27 |
+| SC-004 | Protection tests, including a file made after the request | Pending | Deferred: the run on a physical iPhone (Revision 3, amended, #40): `protectionReadsBackOnADevice`. The logic is proved with a fake, 2026-12-27 |
 | SC-005 | The secrecy test | Passed | `SecrecyTests.swift`, 2026-12-27 |
-| SC-006 | The pull request's CI run, with the Swift job under **CI Pass** | Pending | The pull request's CI run, with the Swift job under **CI Pass**, 2026-12-27 |
+| SC-006 | The pull request's CI run, with the Swift job under **CI Pass** | Passed | Pull request #35: the Swift job and **CI Pass** succeeded, 2026-12-28 |
 | SC-007 | The sample test | Passed | Hosted `aPilotKeepsItsKeyAndProtectsItsLibrary`, 2026-12-27 |
 
 ## Revisions

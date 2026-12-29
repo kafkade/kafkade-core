@@ -3,7 +3,8 @@
 **Branch**: `005-store-safe-opening` | **Date**: 2026-12-27 | **Spec**: [spec.md](spec.md)
 
 **Status**: Implemented on 2026-12-27, with Revision 1, and released as `v0.2.0` on 2026-12-27 (GitHub release, immutable).
-Revision 2, for Windows, is accepted and implemented for `v0.2.1`.
+Revision 2, for Windows, was released as `v0.2.1` on 2026-12-28 (#36; the **Store on Windows** job passed). Whether
+the format's row L15 notes it is #41.
 
 ## Summary
 
