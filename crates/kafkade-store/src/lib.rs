@@ -80,6 +80,7 @@ mod set;
 
 pub use create::create;
 pub use error::StoreError;
+pub use files::{CREATING, Leftover, LibraryPaths, WRITING_KEY_CHECK};
 pub use open::open;
 pub use outcome::{KeyCheckState, Library, OpenError, Opened, Provider, Repair, UnsafeEngine};
 pub use runner::Progress;

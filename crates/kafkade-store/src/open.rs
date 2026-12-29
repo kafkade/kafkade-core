@@ -2,7 +2,7 @@
 //! connection (spec 005; data model "What opening decides"; plan Revision 1).
 
 use crate::engine;
-use crate::files::{self, LibraryFiles, ReadMode, Start};
+use crate::files::{self, LibraryPaths, ReadMode};
 use crate::key;
 use crate::outcome::{KeyCheckState, Library, OpenError, Opened, Provider, Repair, code};
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck, KeyCheckResult};
@@ -28,10 +28,12 @@ pub fn open(
     repair: Repair,
 ) -> Result<Opened, OpenError> {
     engine::check(provider)?;
-    let files = LibraryFiles::new(path)?;
-    match files::read_start(&files.db) {
-        Ok(Start::Other) => {}
-        Ok(Start::Empty | Start::PlainSqlite) => return Err(OpenError::NotEncrypted),
+    let files = LibraryPaths::of(path)?;
+    // Never a handle of our own on the database: closing it would release the locks of every connection this process
+    // holds on the file (spec 010, research R11).
+    match std::fs::metadata(&files.db) {
+        Ok(found) if found.len() == 0 => return Err(OpenError::NotEncrypted),
+        Ok(_) => {}
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Err(OpenError::NotFound),
         Err(e) => return Err(e.into()),
     }
@@ -40,8 +42,12 @@ pub fn open(
     let mut repaired = false;
     match read_only_check(&files, key, provider) {
         Ok(()) => {}
-        Err(Probe::DoesntOpen) => return Err(doesnt_open(check)),
+        Err(Probe::DoesntOpen) => {
+            refuse_unencrypted(&files.db)?;
+            return Err(doesnt_open(check));
+        }
         Err(Probe::NeedsRepair) => {
+            refuse_unencrypted(&files.db)?;
             if repair == Repair::AllowIfKeyCheckMatches
                 && check == Check::Found(KeyCheckResult::Matches)
             {
@@ -71,6 +77,24 @@ pub fn open(
     })
 }
 
+/// Refuses an unencrypted SQLite database as [`OpenError::NotEncrypted`], found by reading it through SQLite without a
+/// key. Called when the keyed check didn't read the database, and before any repair, so an unencrypted database is never
+/// repaired. Immutable, so it ignores a journal and writes nothing; it passes only when the read says "not a database".
+pub(crate) fn refuse_unencrypted(db: &Path) -> Result<(), OpenError> {
+    let failed = |e: rusqlite::Error| OpenError::Database(code(&e));
+    let uri = files::read_uri(db, ReadMode::Immutable)?;
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
+        | OpenFlags::SQLITE_OPEN_URI
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(uri, flags).map_err(failed)?;
+    engine::keep_temporary_storage_in_memory(&conn)?;
+    match conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())) {
+        Ok(()) => Err(OpenError::NotEncrypted),
+        Err(e) if code(&e) & 0xff == ffi::SQLITE_NOTADB => Ok(()),
+        Err(e) => Err(failed(e)),
+    }
+}
+
 /// What the key check beside the database says about `key`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Check {
@@ -78,7 +102,7 @@ pub(crate) enum Check {
     Found(KeyCheckResult),
 }
 
-pub(crate) fn read_key_check(files: &LibraryFiles, key: &DatabaseKey, app: &AppId) -> Check {
+pub(crate) fn read_key_check(files: &LibraryPaths, key: &DatabaseKey, app: &AppId) -> Check {
     match std::fs::read(&files.key_check) {
         Ok(bytes) => Check::Found(KeyCheck::compare(&bytes, key, app)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Check::Missing,
@@ -116,7 +140,7 @@ pub(crate) enum Probe {
 /// Opens read-only in the mode the files present call for, applies the key, checks the provider and reads page 1.
 /// Creates and changes nothing: verified in `tests/readonly_probe.rs`.
 pub(crate) fn read_only_check(
-    files: &LibraryFiles,
+    files: &LibraryPaths,
     key: &DatabaseKey,
     provider: Provider,
 ) -> Result<(), Probe> {
@@ -199,7 +223,7 @@ impl Library {
     /// and when it is a newer version than this build knows, which is left alone. The new key check replaces the old
     /// one in one step.
     pub fn repair_key_check(&self, key: &DatabaseKey, app: &AppId) -> Result<(), OpenError> {
-        let files = LibraryFiles::new(&self.db)?;
+        let files = LibraryPaths::of(&self.db)?;
         read_only_check(&files, key, self.provider).map_err(|probe| match probe {
             Probe::DoesntOpen => OpenError::ProbablyWrongKey,
             Probe::NeedsRepair => OpenError::NeedsRepair,

@@ -68,22 +68,44 @@ pub fn beside(db: &Path, suffix: &str) -> PathBuf {
     db.with_file_name(name)
 }
 
-/// Every file in a folder, by name, with its size and SHA-256.
+/// What one folder entry is, as `symlink_metadata` sees it: never following a link.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Snapshot(BTreeMap<String, (u64, [u8; 32])>);
+pub enum Entry {
+    /// A regular file, with its size and SHA-256.
+    File(u64, [u8; 32]),
+    /// A folder; its contents aren't recorded.
+    Folder,
+    /// A link, with where it points.
+    Link(PathBuf),
+    /// Anything else.
+    Other,
+}
+
+/// Every entry in a folder, by name: regular files with their size and SHA-256, and folders and links by kind.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Snapshot(BTreeMap<String, Entry>);
 
 pub fn snapshot(dir: &Path) -> Snapshot {
-    let mut files = BTreeMap::new();
+    let mut entries = BTreeMap::new();
     for entry in fs::read_dir(dir).expect("read the folder") {
         let entry = entry.expect("a folder entry");
-        let bytes = fs::read(entry.path()).expect("read a file");
-        let hash: [u8; 32] = Sha256::digest(&bytes).into();
-        files.insert(
-            entry.file_name().to_string_lossy().into_owned(),
-            (bytes.len() as u64, hash),
-        );
+        let path = entry.path();
+        let kind = fs::symlink_metadata(&path)
+            .expect("read an entry's metadata")
+            .file_type();
+        let recorded = if kind.is_symlink() {
+            Entry::Link(fs::read_link(&path).expect("read a link"))
+        } else if kind.is_dir() {
+            Entry::Folder
+        } else if kind.is_file() {
+            let bytes = fs::read(&path).expect("read a file");
+            Entry::File(bytes.len() as u64, Sha256::digest(&bytes).into())
+        } else {
+            Entry::Other
+        };
+        entries.insert(entry.file_name().to_string_lossy().into_owned(), recorded);
     }
-    Snapshot(files)
+    Snapshot(entries)
 }
 
 impl Snapshot {
@@ -216,5 +238,147 @@ mod sqlcipher {
         conn.execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;")
             .expect("hold the library");
         conn
+    }
+
+    /// What the child process of `hold_in_another_process` does, and where.
+    const CHILD: &str = "KAFKADE_STORE_TEST_CHILD";
+    const CHILD_LIBRARY: &str = "KAFKADE_STORE_TEST_CHILD_LIBRARY";
+    const CHILD_SIGNALS: &str = "KAFKADE_STORE_TEST_CHILD_SIGNALS";
+
+    /// What a child process holds open on a library made with `key(1)`.
+    #[derive(Clone, Copy, Debug)]
+    pub enum Held {
+        /// A rollback write part way through, with changed pages already in the database file.
+        RollbackWrite,
+        /// A committed write that is only in the log.
+        LogWrite,
+        /// An exclusive lock, as `hold` takes.
+        Exclusive,
+    }
+
+    impl Held {
+        fn name(self) -> &'static str {
+            match self {
+                Held::RollbackWrite => "rollback-write",
+                Held::LogWrite => "log-write",
+                Held::Exclusive => "exclusive",
+            }
+        }
+    }
+
+    /// Runs only as the child of `hold_in_another_process`, in every test binary that uses `common`: holds what it is
+    /// asked to until the parent says it is done.
+    #[test]
+    fn child_holding_a_library() {
+        let (Ok(what), Ok(db), Ok(signals)) = (
+            std::env::var(CHILD),
+            std::env::var(CHILD_LIBRARY),
+            std::env::var(CHILD_SIGNALS),
+        ) else {
+            return;
+        };
+        let signals = Path::new(&signals);
+        if what == "read" {
+            // One read with a zero busy timeout, its result left for the parent: "ok" or SQLite's extended code.
+            let reader = keyed(Path::new(&db), &key(1));
+            reader
+                .busy_timeout(std::time::Duration::ZERO)
+                .expect("no busy timeout");
+            let result =
+                match reader.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())) {
+                    Ok(()) => "ok".to_owned(),
+                    Err(rusqlite::Error::SqliteFailure(f, _)) => f.extended_code.to_string(),
+                    Err(other) => panic!("unexpected error: {other}"),
+                };
+            fs::write(signals.join("result"), result).expect("leave the result");
+            return;
+        }
+        let holder = keyed(Path::new(&db), &key(1));
+        let sql = match what.as_str() {
+            "rollback-write" => {
+                "PRAGMA cache_size = 2; BEGIN;
+                 WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+                 INSERT INTO note (body) SELECT printf('%.500c', 'x') FROM n;"
+            }
+            "log-write" => {
+                "PRAGMA wal_autocheckpoint = 0; INSERT INTO note (body) VALUES ('only in the log');"
+            }
+            "exclusive" => "PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;",
+            other => panic!("unknown child: {other}"),
+        };
+        holder.execute_batch(sql).expect("hold the library");
+        fs::write(signals.join("ready"), b"").expect("say ready");
+        let started = std::time::Instant::now();
+        while !signals.join("done").exists() {
+            assert!(
+                started.elapsed().as_secs() < 60,
+                "the parent never finished"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        if what != "log-write" {
+            holder.execute_batch("ROLLBACK;").expect("let go");
+        }
+    }
+
+    /// Runs `while_held` while another process holds `held` on the library at `db`, made with `key(1)`. The signals
+    /// between the two processes live in a folder of their own, so the library's folder holds only the library.
+    pub fn hold_in_another_process(db: &Path, held: Held, while_held: impl FnOnce()) {
+        let signals = TempDir::new();
+        let mut child =
+            std::process::Command::new(std::env::current_exe().expect("this test binary"))
+                .args([
+                    "--exact",
+                    "common::sqlcipher::child_holding_a_library",
+                    "--nocapture",
+                ])
+                .env(CHILD, held.name())
+                .env(CHILD_LIBRARY, db)
+                .env(CHILD_SIGNALS, signals.path())
+                .spawn()
+                .expect("start the child");
+        let started = std::time::Instant::now();
+        while !signals.path().join("ready").exists() {
+            assert!(
+                started.elapsed().as_secs() < 60,
+                "the child never got ready"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        // Tells the child it is done even if `while_held` panics, so it never waits out its time limit.
+        struct Done(PathBuf);
+        impl Drop for Done {
+            fn drop(&mut self) {
+                let _ = fs::write(&self.0, b"");
+            }
+        }
+        {
+            let _done = Done(signals.path().join("done"));
+            while_held();
+        }
+        assert!(child.wait().expect("wait for the child").success());
+    }
+
+    /// Reads the library at `db`, made with `key(1)`, once from another process with a zero busy timeout: `Ok` if it
+    /// read, or SQLite's extended code.
+    pub fn read_from_another_process(db: &Path) -> Result<(), i32> {
+        let signals = TempDir::new();
+        let status = std::process::Command::new(std::env::current_exe().expect("this test binary"))
+            .args([
+                "--exact",
+                "common::sqlcipher::child_holding_a_library",
+                "--nocapture",
+            ])
+            .env(CHILD, "read")
+            .env(CHILD_LIBRARY, db)
+            .env(CHILD_SIGNALS, signals.path())
+            .status()
+            .expect("run the child");
+        assert!(status.success());
+        let result = fs::read_to_string(signals.path().join("result")).expect("the child's result");
+        match result.as_str() {
+            "ok" => Ok(()),
+            code => Err(code.parse().expect("an extended code")),
+        }
     }
 }

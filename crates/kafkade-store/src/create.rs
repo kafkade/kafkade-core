@@ -2,7 +2,7 @@
 //! research R6).
 
 use crate::engine;
-use crate::files::{self, LibraryFiles};
+use crate::files::{self, CREATING, Leftover, LibraryPaths};
 use crate::key;
 use crate::open;
 use crate::outcome::{Library, OpenError, Provider, Repair, code};
@@ -11,8 +11,6 @@ use rusqlite::{Connection, OpenFlags};
 use std::fs::{self, File};
 use std::path::Path;
 use std::time::Duration;
-
-const MARKER: &str = ".creating-";
 
 /// Creates a library at `path`, which names the database file, and returns it open and writable.
 ///
@@ -29,15 +27,15 @@ pub fn create(
     provider: Provider,
 ) -> Result<Library, OpenError> {
     engine::check(provider)?;
-    let files = LibraryFiles::new(path)?;
+    let files = LibraryPaths::of(path)?;
     for file in files.all() {
         if fs::symlink_metadata(file).is_ok() {
             return Err(OpenError::AlreadyExists);
         }
     }
-    files::remove_leftovers(&files, MARKER)?;
+    files::remove_leftovers(&files, &[Leftover::Creating, Leftover::CreatingJournal])?;
 
-    let temporary = files::beside(&files.db, &format!("{MARKER}{}", files::random_suffix()?));
+    let temporary = files::beside(&files.db, &format!("{CREATING}{}", files::random_suffix()?));
     if let Err(e) = make(&temporary, key, provider) {
         remove_temporary(&temporary);
         return Err(e);

@@ -401,3 +401,68 @@ fn temporary_storage_stays_in_memory_on_every_library() {
         in_memory(&opened.library, what);
     }
 }
+
+/// L28 (spec 010, FR-023): opening a library this process holds leaves that connection its locks, so another process
+/// still finds the library busy. On Linux and macOS, closing any handle to the file would release them.
+#[test]
+fn l28_opening_keeps_the_locks_a_connection_in_this_process_holds() {
+    const BUSY: i32 = rusqlite::ffi::SQLITE_BUSY;
+    for journal in [Journal::Rollback, Journal::WriteAhead] {
+        let dir = TempDir::new();
+        library_with_check(&dir.db(), &key(1), &app(), journal);
+        assert_eq!(read_from_another_process(&dir.db()), Ok(()), "{journal:?}");
+        let holder = hold(&dir.db(), &key(1));
+        assert_eq!(
+            read_from_another_process(&dir.db()).map_err(|c| c & 0xff),
+            Err(BUSY),
+            "{journal:?}: the holder must lock out another process"
+        );
+        // As row L15's test: on Windows a holder in exclusive mode leaves a log without its index.
+        let expected = if cfg!(windows) && journal == Journal::WriteAhead {
+            OpenError::NeedsRepair
+        } else {
+            OpenError::Busy
+        };
+        assert_eq!(
+            open(&dir.db(), &key(1)).unwrap_err(),
+            expected,
+            "{journal:?}"
+        );
+        assert_eq!(
+            read_from_another_process(&dir.db()).map_err(|c| c & 0xff),
+            Err(BUSY),
+            "{journal:?}: opening released the holder's locks"
+        );
+        drop(holder);
+    }
+}
+
+/// Spec 010, research R11: an unencrypted database with a journal to roll back is not an encrypted library, whether
+/// repair is allowed or not, and is never repaired.
+#[test]
+fn an_unencrypted_database_with_a_hot_journal_is_not_encrypted_and_never_repaired() {
+    let dir = TempDir::new();
+    let work = TempDir::new();
+    plain_database(&work.db());
+    let writer = rusqlite::Connection::open(work.db()).expect("open the unencrypted database");
+    writer
+        .execute_batch(
+            "PRAGMA cache_size = 2; BEGIN;
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+             INSERT INTO note (body) SELECT printf('%.500c', 'x') FROM n;",
+        )
+        .expect("write part way");
+    fs::copy(work.db(), dir.db()).expect("copy the database");
+    fs::copy(
+        beside(&work.db(), "-journal"),
+        beside(&dir.db(), "-journal"),
+    )
+    .expect("copy the journal");
+    writer.execute_batch("ROLLBACK;").expect("roll back");
+    write_key_check(&dir.db(), &key(1), &app());
+    for repair in [Repair::Refuse, Repair::AllowIfKeyCheckMatches] {
+        refused_unchanged(&dir, OpenError::NotEncrypted, || {
+            open_as(&dir.db(), &key(1), &app(), repair)
+        });
+    }
+}
