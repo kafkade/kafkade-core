@@ -87,7 +87,8 @@ vault, and brega's vault, backup and sync share key material. So this phase cove
 the whole life of a key: create, unlock, recover, change and delete.
 
 - Build `kafkade-crypt`, `kafkade-store`, `kafkade-testkit`, `KafkadeKeychain` and
-  `KafkadeProtection`. Release them on GitHub: `v0.2.0` carries `kafkade-crypt` and safe opening.
+  `KafkadeProtection`. Release them on GitHub: `v0.2.0` carries `kafkade-crypt` and safe opening, and `v0.2.1`
+  adds `KafkadeKeychain`, `KafkadeProtection` and `kafkade-testkit`.
 - Relicense each app before it ships a shared package.
 - **Pilot three apps:** kora, which has no vault yet; rook, the simplest; and ldgr,
   to prove the Protected policy.
