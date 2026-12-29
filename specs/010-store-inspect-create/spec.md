@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-29
 
-**Status**: Accepted on 2026-12-29, and amended the same day with FR-022 and row L27 (plan P2)
+**Status**: Accepted on 2026-12-29, and amended the same day with FR-022 and row L27 (plan P2), then with FR-023,
+row L28 and the narrowed promises of plan Revision 2
 
 **Input**: User description: "#50: feat(store): inspect a library read-only, and create one that appears only when
 migrated"
@@ -63,13 +64,13 @@ it, and confirm the report is exact and every file is byte-for-byte unchanged wi
    report lists each kind of leftover, says no library file is there, and changes nothing.
 3. **Given** a library that reads cleanly, **When** the app inspects it with its key and its migration set, **Then** the
    report gives the key check's state as opening would (matches, needs repair, or unsupported), the database's
-   `application_id`, `user_version` and journal mode, and where the library stands: not started, part way, complete,
+   `application_id`, `user_version` and journal format, and where the library stands: not started, part way, complete,
    newer than the set, or belonging to something else.
 4. **Given** a library with a hot journal, **When** the app inspects it, **Then** the report says a journal must be
-   repaired, and either describes the state the rollback would produce or says the library can't be classified
-   without repair and why (D3). No file changes.
-5. **Given** a library in write-ahead-log mode with and without its log and index beside it, **When** the app
-   inspects it, **Then** the report is exact and no file changes, including the index's.
+   repaired and why, with no header values (D3). No file changes.
+5. **Given** a library in write-ahead-log format with and without its log and index beside it, and no connection to
+   it open in the app's own process, **When** the app inspects it, **Then** the report is exact and no file changes,
+   including the index's.
 6. **Given** a database that doesn't open with the key, **When** the app inspects it, **Then** the report gives the
    same answer the format's key check table gives (probably the wrong key, probably damaged, or unknown), and nothing
    in it says to create, reset or replace a library.
@@ -178,9 +179,17 @@ with the SQLCipher tests feature, and find a test named for each new row.
 ### Edge Cases
 
 - **Inspecting while another connection writes.** The report is a snapshot that may be out of date as soon as it
-  returns, or the result is "busy". The app serializes launch on its own; inspecting doesn't lock.
+  returns, or the result is "busy". The app serializes launch on its own; inspecting doesn't lock. Inspecting and
+  opening read in more than one step, so they rely on that: nothing else, in any process or connection, writes to the library, checkpoints or recovers it, changes its journal format, or creates or removes its journal files during the call
+  ([research R1](research.md#r1-how-to-read-a-library-without-changing-any-file)).
+- **The app's own process holds the library open.** Inspecting may then record a read mark in the log's index, which
+  SQLite shares between the connections of one process; the database, the log and the key check don't change
+  ([research R4](research.md#r4-a-connection-held-open-by-the-same-process)). Neither inspecting nor opening releases
+  the locks that connection holds (FR-023).
 - **A write-ahead log without its index.** It can't be read without writing an index, so the report says the library
-  needs repair and why, as opening does today.
+  needs repair and why, as opening does today. An index that exists, even one of zeros, is read without change.
+- **A name that only looks like a leftover**, such as `library.db.creating-archive`. Not a leftover: only the exact
+  generated names are ([research R12](research.md#r12-two-creations-at-one-path)); it is never reported or removed.
 - **A database at the path with only leftovers beside it.** The leftovers are reported; the library is classified as
   usual. A key check leftover beside a library is a normal remainder of an interrupted key check write.
 - **A creation leftover that is a second name for the published database.** Publishing links the temporary name to
@@ -188,17 +197,23 @@ with the SQLCipher tests feature, and find a test named for each new row.
   beside the library; removing that name later never removes the library.
 - **Leftovers that aren't files**, such as a folder with a leftover's prefix. Reported as present, never removed or
   followed, as creation treats them today.
-- **A link at a library file's path.** Reported as present, and never followed for writing; creation refuses, as today.
-- **A migration set that is invalid** (gaps, no name). Inspecting and creating refuse it before touching any file.
+- **A link, or something other than a file, at a library file's path.** Reported as present and never read through:
+  a database that isn't a file is reported as such, and a key check that isn't a readable file as needing repair,
+  never as absent. Creation refuses, as today
+  ([research R13](research.md#r13-links-and-other-non-files-at-a-librarys-paths)).
+- **A migration set that is invalid** (gaps, no name). Creating refuses it before touching any file; asking a report
+  for its standing against it gives the runner's refusal.
 - **A creation step of 0, or past the set's last step.** Refused before touching any file: a library must be created
   at a real step of its set.
 - **Migrations that need more than one connection or a temporary table.** They run on the temporary database with
   temporary storage in memory, as on any connection this package opens (spec 009).
 - **An app still calls `create` the old way.** It no longer builds: `create` itself takes the set and step (D1).
-- **Two processes create at the same path at once.** One publishes; the other's publishing step finds the database
-  already there and is refused with nothing published by it. Its temporary database is a leftover.
-- **The plain build without SQLCipher.** Inspecting still lists the files, which needs no database code; everything
-  that reads the database refuses as unsafe database code, as creating and opening do.
+- **Two processes create at the same path at once.** Apps must not: they serialize creating at one path, as they
+  serialize launch. If they do, a creation can remove the other's temporary database as a leftover, and the other then
+  fails with nothing published by it. Either way, a library at the path is always at its creation step
+  ([research R12](research.md#r12-two-creations-at-one-path)).
+- **The plain build without SQLCipher.** Inspecting and creating refuse as unsafe database code before touching any
+  file, as opening does.
 
 ## Requirements *(mandatory)*
 
@@ -207,23 +222,24 @@ with the SQLCipher tests feature, and find a test named for each new row.
 #### Inspecting
 
 - **FR-001**: The package MUST offer a call that inspects a library's path, given the key, the app id, the crypto
-  provider and optionally a migration set, and never creates, writes, repairs, renames or removes any file, and
-  leaves no file behind, in every state the tests build.
+  provider, and never creates, writes, repairs, renames or removes any file, and leaves no file behind, in every state
+  the tests build with no connection to the library open in the same process. The report MUST offer the standing
+  against any migration set the app gives it.
 - **FR-002**: The report MUST list which library files are present (database, rollback journal, write-ahead log, its
   index, key check) and which kinds of leftover are present (database being created, its journal, key check being
   written).
 - **FR-003**: When a key check is present, the report MUST give its state as opening reports it: matches, needs
-  repair, or unsupported.
+  repair, or unsupported. A key check that is present but can't be read is reported as needing repair, never as
+  absent.
 - **FR-004**: When the database reads cleanly, the report MUST give its `application_id`, `user_version` and journal
-  mode, and, given a migration set, where it stands: not started, part way (with the step), complete, newer than the
+  format (rollback or write-ahead log, the only journal fact the file records), read from one snapshot, and, given a
+  migration set, where it stands: not started, part way (with the step), complete, newer than the
   set, another set's, or unmarked but not empty.
-- **FR-005**: When a journal must be repaired before the database can be read, the report MUST say so, and MUST either
-  describe the state the rollback would produce, read without changing any file, or say the library can't be
-  classified without repair and why (D3).
+- **FR-005**: When a journal must be repaired before the database can be read, the report MUST say so and why, and
+  report no header values (D3).
 - **FR-006**: When the database doesn't open with the key, the report MUST give the format's key check table's answer,
   as opening does.
-- **FR-007**: Inspecting MUST refuse unsafe database code before reading the database, as creating and opening do;
-  listing the files MAY still be returned, since it reads no database.
+- **FR-007**: Inspecting MUST refuse unsafe database code before touching any file, as creating and opening do.
 - **FR-008**: The report's description MUST name the state only, never a path, key, key check bytes or content.
 
 #### Creating
@@ -233,7 +249,7 @@ with the SQLCipher tests feature, and find a test named for each new row.
 - **FR-010**: A library at the path after any creation, complete or interrupted, MUST have reached at least the
   creation step. An interrupted creation MUST leave no library file at the path before publishing; only leftovers.
 - **FR-011**: The next creation MUST remove the leftovers of an earlier one, including a temporary database's own
-  journal, and never remove a library file.
+  journal, and never remove a library file or any name that isn't exactly a generated leftover name.
 - **FR-012**: The key check MUST be written after publishing (D4). A creation stopped between the two MUST leave a
   library that opens and reports its key check as needing repair.
 - **FR-013**: A failure MUST say whether the library was published and, if so, whether its key check was written. A
@@ -251,8 +267,8 @@ with the SQLCipher tests feature, and find a test named for each new row.
 - **FR-017**: The format and the package's documentation MUST state when an app may reuse a key it saved before an
   interrupted creation, in terms of the inspection report (D2), and that in every other state it opens or refuses.
 - **FR-018**: The format's local library rows MUST gain one row per new case, with its exact result, approved by the
-  maintainer before the code changes; each row MUST have a test in the plain build and with the SQLCipher tests
-  feature.
+  maintainer before the code changes; each row MUST have a test with the SQLCipher tests feature, and the plain build
+  MUST refuse inspecting and creating as unsafe database code with no file touched.
 - **FR-019**: The interruption tests MUST stop creation at every step, including after each migration step, with a real
   kill, and confirm FR-010 and FR-012.
 - **FR-020**: The design's [safe opening](../../docs/design.md#safe-opening) rules and the
@@ -261,10 +277,15 @@ with the SQLCipher tests feature, and find a test named for each new row.
 
 #### Opening (amendment, plan P2)
 
-- **FR-022**: Opening MUST NOT create, change or remove any file before it decides, in every state inspecting is tested
-  with, including a library in write-ahead-log format with a stray rollback journal and no log; every result other
-  than an open library leaves the files as they were, as spec 005 requires. Opening's results for rows L1 to L20 don't
+- **FR-022**: Opening's read-only check MUST NOT create, change or remove any file, in every state inspecting is tested
+  with and under the same conditions (no connection to the library open in the same process; see FR-001), including a library in write-ahead-log format with a stray rollback journal and no log, so every refusal it
+  makes leaves the files as they were. What SQLite does when the writable open itself fails is unchanged
+  ([research R10](research.md#r10-opening-has-the-same-stray-journal-state)). Opening's results for rows L1 to L20 don't
   change.
+- **FR-023**: Opening and inspecting MUST NOT open the database file except through SQLite, so they never release the
+  locks this process's own connections hold on it. An empty file is recognised from its size, and an unencrypted
+  SQLite database by a read-only SQLite read without a key; rows L5 and L6 keep their results
+  ([research R11](research.md#r11-opening-the-database-file-outside-sqlite)).
 
 #### Release
 
@@ -274,8 +295,8 @@ with the SQLCipher tests feature, and find a test named for each new row.
 ### Key Entities
 
 - **Inspection report**: what is at a library's path: the library files and leftovers present; the key check's state;
-  whether a journal needs repair and why; the database's header values and journal mode; and its standing against a
-  migration set. Read-only, a snapshot.
+  whether a journal needs repair and why; the database's header values and journal format; and its standing against
+  a migration set. Read-only, a snapshot.
 - **Library file names**: the database and the four names beside it (`-journal`, `-wal`, `-shm`, `.kchk`), and the
   leftover prefixes (`.creating-`, `.kchk.tmp-`), as values of the database's path.
 - **Creation result**: an open library at the creation step, or a failure that names the stage reached: nothing
@@ -284,20 +305,21 @@ with the SQLCipher tests feature, and find a test named for each new row.
 
   | Id | What is wrong | Result |
   | --- | --- | --- |
-  | L21 | Inspecting any state: no library, leftovers only, a library, a hot journal, a write-ahead log with or without its index | Reported; no file changed and none left behind |
-  | L22 | Inspecting a library whose journal must be repaired | Needs repair, with the reason, or the state the rollback would produce (D3); no file changed |
+  | L21 | Inspecting any state, with no connection to the library open in the same process: no library, leftovers only, a library, a write-ahead log with or without its index | Reported; no file changed and none left behind |
+  | L22 | Inspecting a library whose journal must be rolled back, or whose log has no index | Needs repair, with the reason; no file changed |
   | L23 | Creating, stopped before publishing at any step, including part way through the migrations | No library file at the path; only leftovers, which the next creation removes |
   | L24 | Creating, stopped after publishing and before the key check | A library at the creation step that opens, and says its key check needs repair |
   | L25 | Creating with a migration step that fails | The step is reported; nothing published |
   | L26 | Creating with a creation step of 0, past the set's last step, or an invalid set | Refused before any file is touched |
-  | L27 | Opening a library in write-ahead-log format with a stray rollback journal and no log | No file created or changed before opening decides; any result but an open library leaves every file as it was |
+  | L27 | Opening a library in write-ahead-log format with a stray rollback journal and no log | Its read-only check creates and changes nothing; a refusal it makes leaves every file as it was |
+  | L28 | Opening or inspecting a library that a connection in the same process holds | That connection keeps its locks: another process still finds the library busy |
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: Inspecting leaves every file byte-for-byte unchanged, and no new file, in 100% of the states the tests
-  build, in each build this repository tests.
+  build with no connection to the library open in the same process, on every platform CI runs.
 - **SC-002**: Killed at every step of creation, 100% of runs leave either no library file at the path or a library at
   or past the creation step.
 - **SC-003**: Every failure after publishing names the stage reached, and in every test the stage matches what is on
@@ -305,7 +327,8 @@ with the SQLCipher tests feature, and find a test named for each new row.
 - **SC-004**: kora's pilot can drop its creation marker, its own pointer states for creation, its second "resume
   creation" open mode and its hard-coded file names, and still pass the shared checks C1 to C4 (to be confirmed by
   kora when it resumes on the release).
-- **SC-005**: Every new row has at least one test in each build, and all pass.
+- **SC-005**: Every new row has at least one test in the SQLCipher build, the plain build refuses both calls, and all
+  pass.
 - **SC-006**: An app developer can decide, from the package's documentation and the format alone, what to do at launch
   for every state inspecting reports.
 
@@ -348,6 +371,7 @@ with the SQLCipher tests feature, and find a test named for each new row.
 | Stopped creation | Leaves no library, or an empty library with or without its key check; tested at every step with a real kill | [`create.rs`](../../crates/kafkade-store/src/create.rs) `interrupted` |
 | A failure after publishing | Returns the same kind of error as one before; a retry then gets "already exists" | [`create.rs`](../../crates/kafkade-store/src/create.rs), row L16 |
 | Migration progress | `MigrationSet::progress` reads it from any connection, changing nothing; needs an open connection | [`runner.rs`](../../crates/kafkade-store/src/runner.rs) |
+| Opening's first look at the database | Opens the database file with the standard library to read 16 bytes, then closes it. On POSIX that close releases every lock this process's SQLite connections hold on the file | [`files.rs`](../../crates/kafkade-store/src/files.rs) `read_start`, [research R11](research.md#r11-opening-the-database-file-outside-sqlite) |
 | Opening's read-only check with a journal and no log | Plain read-only mode. For a library in write-ahead-log format with a stray journal, SQLite then creates `-shm` and `-wal` before opening decides (verified while planning, [research R10](research.md#r10-opening-has-the-same-stray-journal-state)) | [`files.rs`](../../crates/kafkade-store/src/files.rs) `read_mode` |
 | kora's pilot | Hard-codes `.creating-` and `.kchk.tmp-`; adds a creation marker excluded from backups, pointer states and a resume-creation open mode | kora spec 006 research R22, R23, P14, P15 |
 
@@ -361,8 +385,11 @@ with the SQLCipher tests feature, and find a test named for each new row.
   writes it anywhere. The key reuse guidance (D2) never allows a key to open, replace or overwrite a library.
 - **Interruption and recovery**: A stop before publishing leaves only leftovers, which the next creation removes. A
   stop after publishing leaves a library at the creation step, whose key check opening repairs as today. Inspecting
-  changes nothing, so a stop during it changes nothing.
+  changes nothing, so a stop during it changes nothing. Apps serialize launch and creating at one path; the
+  guarantees rely on it.
 - **Privacy**: Reports and errors name states and stages only. No paths, keys, key check bytes or content in messages.
+  A failed migration step's error still carries SQLite's own error, as the runner's errors do today; a category-only
+  error is the rest of P10, out of scope.
 
 ## Out of scope
 
@@ -442,3 +469,4 @@ The issue proposes "exactly when `inspect` finds no library files, only leftover
 | 2026-12-29 | Decisions | D1 to D4 decided by the maintainer, each as recommended, as recorded above |
 | 2026-12-29 | Spec | Accepted by the maintainer, with D1 to D4 as recorded above. Implementation isn't authorized by this |
 | 2026-12-29 | Amendment | FR-022 and row L27 added: the maintainer chose to fix opening's stray-journal case in this spec (plan P2, option B), "since this one is a breaking change either way" |
+| 2026-12-29 | Amendment | After `/speckit-analyze` and an independent review (plan Revision 2), the maintainer said "go ahead and apply the remediations". Applied with the recommended options for the two open choices: opening's file handle is fixed here (FR-023, row L28), and apps serialize creating at one path. FR-001, FR-004, FR-005, FR-007, FR-018, FR-022, SC-001, SC-005, L21 and L22 narrowed or corrected to match the research. The maintainer can reverse either choice |

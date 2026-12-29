@@ -2,7 +2,8 @@
 
 `open`, `Library`, `Library::repair_key_check`, `Opened`, `OpenError`, `Repair`, `KeyCheckState` and the migration
 runner keep their signatures and behaviour, except that opening's read-only check no longer creates files for a
-write-ahead-log library with a stray journal (FR-022, row L27). `create` changes (spec D1). Everything else is new. The values are
+write-ahead-log library with a stray journal (FR-022, row L27), and opening no longer opens the database file outside
+SQLite (FR-023, row L28). `create` changes (spec D1). Everything else is new. The values are
 described in the [data model](../data-model.md); messages name states and stages only, never a path, key, key check
 bytes or content.
 
@@ -28,7 +29,8 @@ impl LibraryPaths {
     pub fn key_check(&self) -> &Path;
     /// The folder the library lives in.
     pub fn folder(&self) -> &Path;
-    /// Which leftover `file_name`, a name in the folder, is, if any.
+    /// Which leftover `file_name`, a name in the folder, is, if any: only the exact generated names (the prefix, 16
+    /// lowercase hexadecimal digits, and for a creation leftover an optional `-journal`), compared as bytes.
     pub fn leftover(&self, file_name: &OsStr) -> Option<Leftover>;
 }
 
@@ -59,7 +61,7 @@ pub fn inspect(
 #[non_exhaustive]
 pub struct Inspection {
     pub present: Present,
-    /// `None` when there is no key check.
+    /// `None` only when nothing has the key check's name. A key check that isn't a readable file is `NeedsRepair`.
     pub key_check: Option<KeyCheckState>,
     pub database: Database,
 }
@@ -88,6 +90,8 @@ impl Present {
 #[non_exhaustive]
 pub enum Database {
     Absent,
+    /// The database's name is a link, a folder or anything but a regular file. Nothing was read through it.
+    NotAFile,
     NotEncrypted,
     /// One of `OpenError::ProbablyWrongKey`, `ProbablyDamaged` or `WrongKeyOrDamaged`, as opening would say.
     DoesntOpen(OpenError),
@@ -100,7 +104,7 @@ pub enum Database {
 pub enum RepairReason {
     /// A rollback journal must be rolled back.
     RollbackJournal,
-    /// A write-ahead log's index is missing or unusable.
+    /// A write-ahead log has no index beside it. An index of zeros is read, not reported.
     LogIndex,
 }
 
@@ -138,13 +142,18 @@ pub enum Standing {
 }
 ```
 
-Errors: `UnsafeEngine(_)` before any file is read, as rows L1 to L3 and L19; `Busy` when another connection holds
-the library; `File(_)` when the folder or a file can't be read. A missing database is `Database::Absent`, not
-`NotFound`.
+Errors: `UnsafeEngine(_)` before any file is touched, as rows L1 to L3 and L19; `Busy` when another connection holds
+the library; `File(_)` when the folder can't be listed or a name's metadata can't be read; `Database(_)` for any other
+SQLite result while reading. A missing database is `Database::Absent`, not `NotFound`. A file that exists but can't be
+read is never reported as absent.
 
-Documented: inspect before opening. While this process holds the library open, SQLite may record a read mark in the
-log's index ([research R4](../research.md#r4-a-connection-held-open-by-the-same-process)); the database, the log and
-the key check never change. A report is a snapshot.
+`inspect` never opens the database file except through SQLite (FR-023), and reads the three header values in one read
+transaction with the runner's header read.
+
+Documented: inspect before opening; the app serializes launch: nothing else, in any process or connection, writes to the library, checkpoints or recovers it, changes its journal format, or creates or removes its journal files during the call ([research R1](../research.md#r1-how-to-read-a-library-without-changing-any-file)). While this
+process holds the library open, SQLite may record a read mark in the log's index
+([research R4](../research.md#r4-a-connection-held-open-by-the-same-process)); the database, the log and the key check
+never change, and the holder keeps its locks. A report is a snapshot.
 
 ## Creating
 
@@ -164,29 +173,36 @@ impl MigrationSet {
     pub fn last_step(&self) -> u32;
 }
 
-/// Why creating didn't return a library, and what it left at the path.
+/// Why creating didn't return a library, and what this call left at the path.
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum CreateError {
-    /// No library file was put at the path; at most leftovers, which the next `create` removes.
+    /// This call put no library file at the path; it may have left leftovers, which the next `create` removes. With
+    /// `OpenError::AlreadyExists`, a library file was already there, and nothing was changed.
     NotCreated(OpenError),
-    /// The set or step is invalid, or a step failed on the temporary database. Nothing was published.
+    /// The set or step is invalid, or a step failed on the temporary database. This call put nothing at the path.
     Migration(StoreError),
-    /// The library is at the path, at the creation step, without its key check. Open it; opening says the key check
-    /// needs repair.
+    /// This call put the library at the path, at the creation step, without its key check. Open it; opening says the
+    /// key check needs repair.
     PublishedWithoutKeyCheck(OpenError),
-    /// The library and its key check are at the path. Open it.
+    /// This call put the library and its key check at the path. Open it.
     Published(OpenError),
 }
 
 impl CreateError {
-    /// A library is at the path.
+    /// This call put a library at the path. `false` doesn't mean the path is empty: before creating again or reusing a
+    /// saved key, inspect it (spec D2).
     pub fn published(&self) -> bool;
 }
 ```
 
-`CreateError` implements `Display` and `Error`; `source` is the `StoreError` for `Migration`. Errors of the old
-`create` map as: `AlreadyExists` and every refusal before the link → `NotCreated`.
+`CreateError` implements `Display` and `Error`; `Display` names the stage only. `source` is the `StoreError` for
+`Migration`, which, like the runner's errors today, may carry SQLite's own error and its message; a category-only
+error is out of scope (the rest of P10). Errors of the old `create` map as: `AlreadyExists` and every refusal before
+the link → `NotCreated`. An error reading whether a library file is there, other than "not found", is
+`NotCreated(OpenError::File(_))`; it is never taken as absence.
+
+Documented: the app serializes creating at one path ([research R12](../research.md#r12-two-creations-at-one-path)).
 
 Refused before any file is touched, as `Migration(StoreError::InvalidSet { .. })`: a set that fails `check`, a step of
 0, or a step past the set's last.

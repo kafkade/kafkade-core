@@ -25,7 +25,10 @@ and for a 512-byte one of zeros. The same read with `nolock=1` added changes not
 | WAL format, stray journal | **creates `-shm` and `-wal`** | `CANTOPEN`, unchanged | — |
 | WAL format, `-shm` only | — | `CANTOPEN`, unchanged | reads, unchanged |
 | WAL format, `-wal` and a usable `-shm` | — | — | `readonly_shm=1`: reads, unchanged (spec 005) |
-| WAL format, `-wal` without `-shm`, or a zeroed `-shm` | — | — | `readonly_shm=1`: `CANTOPEN`, unchanged (spec 005) |
+| WAL format, `-wal` without `-shm` | — | — | `readonly_shm=1`: `CANTOPEN` on Unix, unchanged; Windows creates the index, so opening refuses first (spec 005) |
+| WAL format, `-wal` with a `-shm` of zeros | — | — | `readonly_shm=1`: reads the log, unchanged (`readonly_probe.rs`, `a_log_with_a_usable_index_…`) |
+| Rollback format, an empty stray `-wal` | — | — | `readonly_shm=1`: reads, unchanged |
+| WAL format, an empty stray `-wal` and no `-shm` | — | — | `readonly_shm=1`: `CANTOPEN`, unchanged |
 | Rollback format, a writer in another process part way through a write, its pages spilled to the file | busy (with no busy timeout) | **reads past the write, with no error** | — |
 
 The last row (verified across two processes, 2026-12-29) means a `nolock` read can't be trusted for anything it
@@ -35,10 +38,13 @@ reads: without locks it doesn't see a writer, and reads a file that is being cha
 steps, and opening's read-only check uses the same for the no-log cases (plan P2, FR-022):
 
 1. **A log is present**: read with `readonly_shm=1`, as opening does today, including its Windows rule that a log
-   without its index needs repair before SQLite sees the files.
-2. **No log**: a probe with `mode=ro&nolock=1`. `CANTOPEN` means the header says write-ahead log and no journal is hot
-   (SQLite checks for a hot journal before it looks at the format). Any other result means rollback format, as far as
-   the file says. Inspecting does this with or without a journal; opening needs it only when a journal is present.
+   without its index needs repair before SQLite sees the files. Only a missing index needs repair; an index of zeros
+   is read without change.
+2. **No log**: a probe with `mode=ro&nolock=1`, keeping SQLite's extended result code. Exactly `SQLITE_CANTOPEN` on
+   the first read after the key means the header says write-ahead log and no journal is hot (SQLite checks for a hot
+   journal before it looks at the format). A read, `SQLITE_READONLY_ROLLBACK` or `SQLITE_NOTADB` means rollback format
+   as far as the file says, and step 3 decides. Any other result is reported as the database error it is, never as a
+   format. Inspecting does this with or without a journal; opening needs it only when a journal is present.
 3. **Rollback format**: a locked read-only read with no busy timeout. It reports busy, a journal to roll back, doesn't
    open, or the values. It is safe: the file's header says write-ahead log only after a writer has written page 1,
    which it does while holding an exclusive lock, so this read is then busy instead. Opening without a journal keeps
@@ -46,11 +52,20 @@ steps, and opening's read-only check uses the same for the no-log cases (plan P2
 4. **Write-ahead-log format with no log**: an immutable read. With no log, the database file holds everything, and
    any journal isn't hot.
 
+**Precondition** (independent review, 2026-12-29): these steps are separate observations. A process that switches the
+library's journal format and closes between step 2 and step 3 can make step 3's locked read create `-shm` and `-wal`;
+a log that appears or disappears between the listing and step 1 or 4 can make the chosen mode wrong. Checking again
+afterwards can't undo a write. A writer that keeps the format but creates or removes `-wal` or `-shm`, checkpoints or
+recovers has the same effect. So inspecting and opening rely on the app serializing launch: nothing else, in any process or connection, writes to the library, checkpoints or recovers it, changes its journal format, or creates or removes its journal files during the call. Opening
+already relied on this for spec 005's modes. The documentation, the format and rows L21 and L27 say so (independent
+review, round 2).
+
 **Alternatives considered**: opening's existing modes (they write in the WAL-format-with-journal state); immutable
 alone (it reads past a hot journal, and can't tell the formats apart, R2); reading values through the `nolock` probe
-(it reads past a live write).
+(it reads past a live write); a lock held across the steps (SQLite offers none to a read-only connection that doesn't
+also risk the writes this avoids).
 
-## R2: Reading the journal mode
+## R2: Reading the journal format
 
 **Finding** (verified): SQLite keeps only one fact about the journal in the file: rollback or write-ahead log
 (header bytes 18 and 19). `PRAGMA journal_mode` reports the connection's mode, not the file's: an immutable connection
@@ -63,8 +78,8 @@ read from the file, and the bundled build has no `sqlite_dbpage` table to read t
 is what the file actually records, and it answers kora's P14 (an incoming WAL-format library). Rollback journal
 variants such as `persist` or `truncate` are a connection's setting and aren't in the file.
 
-**Unverified on Windows**: the `nolock` probe's `CANTOPEN`. The kept test runs there; if Windows differs, the plan
-gains a revision before inspecting ships.
+**Unverified on Windows**: the `nolock` probe's `CANTOPEN`, and R11's keyless read. The kept tests run there; if
+Windows differs, the plan gains a revision before inspecting ships.
 
 ## R3: Spec D3, option B: rolling back a copy in memory
 
@@ -91,13 +106,13 @@ already refused by the boundary on cryptography.
 changed `-shm`'s content: SQLite shares one mapping of the index between all connections of a process, so the reader
 used the writer's read-write mapping and recorded a read mark. The database and the log didn't change.
 
-**Decision**: the byte-for-byte promise (spec SC-001) covers every state with no connection open in the same process,
-and the database, log and key check in every state. The documentation says to inspect before opening, and that
+**Decision**: the byte-for-byte promise (spec SC-001, row L21) covers every state with no connection open in the same
+process, and the database, log and key check in every state. The documentation says to inspect before opening, and that
 inspecting while this process holds the library may update the log's index, which SQLite owns.
 
 **Also**: R1's `nolock` probe reads past a writer in another process part way through a write, so its result is used
 only to choose the format, and the locked read that follows reports busy. A report is a snapshot, and the
-documentation says so.
+documentation says so. A connection in the same process has a worse problem than a read mark, which R11 covers.
 
 ## R5: Running the migrations on the temporary database
 
@@ -143,7 +158,9 @@ the app opens it, as the format says.
 **Decision**: inspecting reads those three values once, and the report offers the standing against any set the app
 passes, as a pure function over them: not started, part way, complete, newer, another set's, unmarked but not empty,
 or unmarked but numbered. It shares the runner's classification, so the two can't disagree. `inspect` itself then
-needs no set, and an invalid set is the runner's existing `StoreError::InvalidSet`.
+needs no set, and an invalid set is the runner's existing `StoreError::InvalidSet`. The three values are read by the
+runner's own header read inside one read transaction, with its conversion of SQLite's signed numbers, so they come
+from one snapshot.
 
 ## R8: Making the names public
 
@@ -162,7 +179,7 @@ raises the middle number ([conventions](../../docs/conventions.md#releases)).
 **Decision**: the changelog entry says what breaks and how to move. The maintainer chooses the number and cuts the
 release. Whether the release records a fixed security problem is P1 in the plan.
 
-## R10: Opening has the same stray-journal state (not changed here)
+## R10: Opening has the same stray-journal state
 
 **Finding** (verified, R1): `open`'s read-only check uses plain `mode=ro` when a journal is present, so for a
 WAL-format library with a stray journal it creates `-shm` and `-wal` before deciding. When it then opens the library,
@@ -170,4 +187,64 @@ which is the usual result, those files would have appeared anyway. Only if the w
 as busy, does a result other than `Opened` leave them behind.
 
 **Decision**: fixed in this spec. The maintainer chose plan P2 option B, and the spec gained FR-022 and row L27:
-opening's read-only check uses R1's steps when a journal is present without a log.
+opening's read-only check uses R1's steps when a journal is present without a log, so every refusal it makes leaves
+the files as they were. A failure of the writable open itself, such as busy or can't write, after a read-only check
+that passed is unchanged: SQLite may already have made `-shm` and `-wal` for a WAL-format library by then, as before
+this spec. The tests stop opening between the two to prove the read-only check's part (plan Revision 2).
+
+## R11: Opening the database file outside SQLite
+
+**Finding** (source, independent review 2026-12-29): `files::read_start` opens the database with `std::fs::File` to
+read 16 bytes, and `open` calls it first; `inspect` was planned to. On POSIX systems, closing any descriptor of a file
+releases every lock the process holds on it, including those of SQLite connections the app already has open
+([SQLite: "How To Corrupt An SQLite Database File", section 2.2](https://www.sqlite.org/howtocorrupt.html)). SQLite
+avoids this for its own descriptors; it can't for one this package opens. An app that opens or inspects while it
+holds the library would lose its locks, and another process could then write at the same time.
+
+**Finding** (verified, 2026-12-29): a read-only SQLite connection **without a key**, immutable or with `nolock=1`,
+reads an unencrypted SQLite database (`sqlite_schema` count) and gets `SQLITE_NOTADB` from an encrypted library, a
+WAL-format one, and a file of other bytes, changing nothing in every case.
+
+**Decision**: neither `open` nor `inspect` opens the database file except through SQLite (spec FR-023). An empty file
+is recognised from `symlink_metadata`'s size, which opens nothing. An unencrypted SQLite database is recognised by a
+keyless immutable read-only read, with temporary storage in memory like every connection this package opens, run when
+the keyed read-only check finds that the database doesn't open, and before any repair. Its result decides exactly:
+it reads → `NotEncrypted`, whatever the journal (an immutable read ignores a hot journal, so an unencrypted database
+with one is `NotEncrypted` whether repair is allowed or not, and is never repaired); exactly `SQLITE_NOTADB` → the
+existing decision continues (the key check table, or the repair); any other result → that database error, with no
+repair. Rows L5 and L6 keep their results; the new row L28 proves a connection in the
+same process keeps its locks. Windows locks belong to each handle, so the fix matters on POSIX; the tests run on both.
+
+**Alternatives considered**: documenting "never open or inspect while holding the library" (an app can't easily see
+every connection it holds, and the failure is silent corruption); keeping the descriptor open (the lock is released on
+any close, whenever it happens).
+
+## R12: Two creations at one path
+
+**Finding** (source, independent review 2026-12-29): `create` removes every name starting with the database's name and
+`.creating-` before making its own. A second `create` at the same path, running while the first migrates, removes the
+first one's temporary database. The first keeps writing the unlinked file through its open connection; its hard link
+then fails because the temporary name is gone, so it returns "nothing published". The second publishes its own.
+
+**Decision**: the guarantee that matters holds: a library at the path is always at its creation step. The spec's edge
+case is corrected: apps serialize creating at one path, as they serialize launch, and the result for a creation that
+runs at the same time as another isn't promised.
+
+**Finding** (round 2): `remove_leftovers` removes every regular file whose name merely starts with the database's name
+and the prefix, so creating `library.db` would remove an unrelated `library.db.creating-archive`.
+
+**Decision**: a leftover is exactly the generated grammar: the database's file name, the prefix, exactly 16 lowercase
+hexadecimal digits, and, for a creation leftover only, an optional `-journal`; nothing else. `LibraryPaths::leftover`
+and the removal use the same match, on the name's bytes without lossy conversion. Any other name is left alone. Applied with the recommended option, on the maintainer's instruction
+"go ahead and apply the remediations"; the alternative, each creation owning its leftovers, would need a lock or a
+naming scheme that this package doesn't have.
+
+## R13: Links and other non-files at a library's paths
+
+**Finding** (source): `read_start` and `read_key_check` follow symbolic links, and a failed read of a key check that
+exists is "unreadable", but a dangling link reads as "not found".
+
+**Decision**: inspecting takes presence from `symlink_metadata`, which never follows a link, and never reads through a
+name that isn't a regular file. A database path that isn't a regular file is reported as `Database::NotAFile`, with
+nothing read. A key check path that exists but isn't a readable regular file is reported as needing repair, never as
+absent. Opening keeps its existing behaviour for links; this spec doesn't change it.
