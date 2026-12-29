@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-28
 
-**Status**: Accepted on 2026-12-28. Implemented on 2026-12-28; not released
+**Status**: Accepted on 2026-12-28. Implemented on 2026-12-28, and released as `v0.2.2` on 2026-12-29 (GitHub release,
+immutable)
 
 **Input**: User description: "Start #38 with /speckit-specify: kafkade-store must keep SQLite's temporary storage in
 memory, because SQLCipher doesn't encrypt temporary files and no scan can see them (spec 008 research R6). Its options

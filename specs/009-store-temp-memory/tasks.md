@@ -5,8 +5,8 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Implementation started on 2026-12-28, when the maintainer ran `/speckit-implement`. The plan is accepted
-with P1 decided as A.
+**Status**: Implemented on 2026-12-28 (implementation started when the maintainer ran `/speckit-implement`), and
+released as `v0.2.2` on 2026-12-29. The plan is accepted with P1 decided as A.
 
 **Tests**: Included. The spec requires them: each new refusal row is a test in both builds (FR-008), and SC-001 to
 SC-003 are test results. In each story, the tests are written first and must fail before the code is written.
@@ -139,8 +139,8 @@ lists (SC-005).
 - [x] TV02 In `CHANGELOG.md` under `Unreleased`: a "Changed" entry for `kafkade-store` keeping temporary storage in memory and refusing code that can't, with the new `UnsafeEngine::TemporaryFiles`, and a second "Changed" entry for the vault format's rows L19 and L20 (no byte changes) (FR-012) (verified: two Changed entries under Unreleased)
 - [x] TV03 Update `specs/009-store-temp-memory/spec.md` and `plan.md` **Status** to "Implemented" with the date, only once TV01 passes (verified: spec and plan say implemented on 2026-12-28, not released)
 - [x] TV04 Stage the work and propose a commit as `/speckit-git-commit` describes (verified: staged; commit proposed)
-- [ ] TV05 **Maintainer**: commit, push and open the pull request; CI, including **Store on Windows**, must pass
-- [ ] TV06 **Maintainer**: at release, add the `security/affected.json` entry with no fixes (plan P1, decided A), and cut the release (research R8)
+- [x] TV05 **Maintainer**: commit, push and open the pull request; CI, including **Store on Windows**, must pass (verified: pull request #46 merged on 2026-12-29; every CI job succeeded, including **Store on Windows**, **Vectors** and **CI Pass**)
+- [x] TV06 **Maintainer**: at release, add the `security/affected.json` entry with no fixes (plan P1, decided A), and cut the release (research R8) (verified: released as `v0.2.2` (#47) on 2026-12-29, GitHub release immutable, with its `security/affected.json` entry listing no fixes)
 
 ---
 
