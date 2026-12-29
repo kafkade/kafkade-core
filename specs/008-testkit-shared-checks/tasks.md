@@ -182,7 +182,7 @@ and a scan run, and any failure repeats from its number.
 - [x] TV01 Fill the plan's Verification table with each command, result and evidence (verified: the plan's Verification table is filled; 33 rows passed, FR-025 waits for the release)
 - [x] TV02 Check that T030 and T031 cover every document and changelog line the change touches (verified: T030 and T031 cover the documents and changelog; research R3 and the interruption contract also record `--include-ignored` and `try_run_stop`)
 - [x] TV03 Nothing in the release contract or issues changes from an agent; the maintainer updates #24 and the Phase 1 roadmap issue, #26, as the evidence supports (verified: nothing changed by an agent; #24 and #26 are the maintainer's)
-- [ ] T033 **Maintainer**: review, commit, push and open the pull request; after it merges, release it with its `security/affected.json` entry (FR-025)
+- [x] T033 **Maintainer**: review, commit, push and open the pull request; after it merges, release it with its `security/affected.json` entry (FR-025) (verified: pull request #37's **CI Pass** succeeded, with **Rust** and **Store on Windows**; released as `v0.2.1` (#39) on 2026-12-28 with its `security/affected.json` entry)
 
 ---
 
