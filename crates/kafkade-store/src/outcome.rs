@@ -48,6 +48,9 @@ pub enum KeyCheckState {
 }
 
 /// An open, writable library. It derefs to its [`rusqlite::Connection`], ready for the migration runner.
+///
+/// Its connection keeps SQLite's temporary storage, which SQLCipher doesn't encrypt, in memory: `PRAGMA temp_store` is
+/// 2, and the database code lets that hold. The app must not change `temp_store`; nothing stops it or notices.
 pub struct Library {
     pub(crate) conn: Connection,
     pub(crate) db: PathBuf,
@@ -55,7 +58,8 @@ pub struct Library {
 }
 
 impl Library {
-    /// The connection, for an app that keeps it on its own.
+    /// The connection, for an app that keeps it on its own. It still keeps temporary storage in memory, and the app
+    /// must not change that.
     pub fn into_connection(self) -> Connection {
         self.conn
     }
@@ -104,6 +108,8 @@ pub enum UnsafeEngine {
     WrongProvider,
     /// This package was built without its `sqlcipher` feature, so it can't give SQLCipher a key.
     KeySupportNotBuilt,
+    /// The database code could keep temporary storage, which SQLCipher doesn't encrypt, in files.
+    TemporaryFiles,
 }
 
 /// Why creating, opening or repairing a key check didn't happen. None of these means "make a new library".
@@ -156,6 +162,9 @@ impl fmt::Display for OpenError {
             }
             OpenError::UnsafeEngine(UnsafeEngine::KeySupportNotBuilt) => {
                 f.write_str("kafkade-store was built without its sqlcipher feature")
+            }
+            OpenError::UnsafeEngine(UnsafeEngine::TemporaryFiles) => {
+                f.write_str("the database code could keep temporary storage in unencrypted files")
             }
             OpenError::NotFound => f.write_str("there is no library here"),
             OpenError::NotEncrypted => f.write_str("the file isn't an encrypted library"),

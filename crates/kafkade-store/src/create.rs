@@ -20,6 +20,8 @@ const MARKER: &str = ".creating-";
 /// file if the database code isn't safe. The database is made under a temporary name and appears at `path` in one
 /// step, complete; its key check follows. If creating stops part way, opening the path later finds no library, or a
 /// complete one whose key check needs repair.
+///
+/// The returned connection keeps SQLite's temporary storage in memory; the app must not change that (spec 009).
 pub fn create(
     path: &Path,
     key: &DatabaseKey,
@@ -61,6 +63,8 @@ fn make(temporary: &Path, key: &DatabaseKey, provider: Provider) -> Result<(), O
         | OpenFlags::SQLITE_OPEN_CREATE
         | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let conn = Connection::open_with_flags(temporary, flags).map_err(failed)?;
+    // `VACUUM` below builds into a temporary database (spec 009, research R1).
+    engine::keep_temporary_storage_in_memory(&conn)?;
     conn.busy_timeout(Duration::ZERO).map_err(failed)?;
     key::apply(&conn, key)?;
     engine::check_provider(&conn, provider)?;
