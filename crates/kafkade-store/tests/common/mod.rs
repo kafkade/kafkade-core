@@ -112,6 +112,11 @@ impl Snapshot {
     pub fn names(&self) -> Vec<&str> {
         self.0.keys().map(String::as_str).collect()
     }
+
+    /// The entry called `name`, if there is one.
+    pub fn entry(&self, name: &str) -> Option<&Entry> {
+        self.0.get(name)
+    }
 }
 
 /// Writes a key check for `key` beside the database.

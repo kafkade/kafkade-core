@@ -114,7 +114,7 @@ pub(crate) fn read_key_check(files: &LibraryPaths, key: &DatabaseKey, app: &AppI
     }
 }
 
-fn state(check: Check) -> KeyCheckState {
+pub(crate) fn state(check: Check) -> KeyCheckState {
     match check {
         Check::Found(KeyCheckResult::Matches) => KeyCheckState::Matches,
         Check::Found(KeyCheckResult::Unsupported) => KeyCheckState::Unsupported,
@@ -123,7 +123,7 @@ fn state(check: Check) -> KeyCheckState {
 }
 
 /// The format's key check table, for a database that doesn't open.
-fn doesnt_open(check: Check) -> OpenError {
+pub(crate) fn doesnt_open(check: Check) -> OpenError {
     match check {
         Check::Found(KeyCheckResult::Matches) => OpenError::ProbablyDamaged,
         Check::Found(KeyCheckResult::DoesntMatch) => OpenError::ProbablyWrongKey,
@@ -164,8 +164,6 @@ pub(crate) fn read_only_check(
 /// A read-only connection that proved the key, and the journal format the file records.
 pub(crate) struct ReadOnly {
     pub(crate) conn: Connection,
-    // Read by `inspect` (spec 010, T016).
-    #[allow(dead_code)]
     pub(crate) journal: JournalFormat,
 }
 

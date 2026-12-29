@@ -402,10 +402,10 @@ fn temporary_storage_stays_in_memory_on_every_library() {
     }
 }
 
-/// L28 (spec 010, FR-023): opening a library this process holds leaves that connection its locks, so another process
-/// still finds the library busy. On Linux and macOS, closing any handle to the file would release them.
+/// L28 (spec 010, FR-023): opening or inspecting a library this process holds leaves that connection its locks, so
+/// another process still finds the library busy. On Linux and macOS, closing any handle to the file would release them.
 #[test]
-fn l28_opening_keeps_the_locks_a_connection_in_this_process_holds() {
+fn l28_opening_and_inspecting_keep_the_locks_a_connection_in_this_process_holds() {
     const BUSY: i32 = rusqlite::ffi::SQLITE_BUSY;
     for journal in [Journal::Rollback, Journal::WriteAhead] {
         let dir = TempDir::new();
@@ -432,6 +432,15 @@ fn l28_opening_keeps_the_locks_a_connection_in_this_process_holds() {
             read_from_another_process(&dir.db()).map_err(|c| c & 0xff),
             Err(BUSY),
             "{journal:?}: opening released the holder's locks"
+        );
+        let inspected = kafkade_store::inspect(&dir.db(), &key(1), &app(), PROVIDER);
+        if expected == OpenError::Busy {
+            assert_eq!(inspected.unwrap_err(), OpenError::Busy, "{journal:?}");
+        }
+        assert_eq!(
+            read_from_another_process(&dir.db()).map_err(|c| c & 0xff),
+            Err(BUSY),
+            "{journal:?}: inspecting released the holder's locks"
         );
         drop(holder);
     }
