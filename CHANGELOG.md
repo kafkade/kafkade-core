@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Vault format, version 0: the local library rows say how L15 behaves on Windows, where a library another connection holds in exclusive locking mode is reported as needing repair rather than busy. No byte or behaviour changes.
+
 ## [0.3.0] - 2026-12-29
 
 `kafkade-store` can inspect a library without changing any file, and creates a library that appears only once it is migrated ([spec 010](specs/010-store-inspect-create/spec.md)). This breaks apps that call `create`: it takes the migration set and the creation step, and returns a `CreateError`. It fixes no security problem.

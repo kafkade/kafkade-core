@@ -305,3 +305,4 @@ on Windows"). The check would leave a new file behind, which every refusal row f
 | 2026-12-27 | Plan | Accepted by the maintainer, with P1 to P3 as recorded above. Implementation isn't authorized by this |
 | 2026-12-27 | Revision 1 | Accepted by the maintainer: the read-only check chooses its mode from the files present |
 | 2026-12-28 | Revision 2 | Accepted by the maintainer (option A, then A1): on Windows, a `-wal` without a `-shm` needs repair, decided before SQLite opens anything |
+| 2026-12-30 | Contract note | Decided by the maintainer (#41, option A): the format contract's local library rows say how L15 behaves on Windows; wording only |

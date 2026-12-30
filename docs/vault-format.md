@@ -1219,6 +1219,11 @@ salts every file at random.
 
 L13 is the one row where files change: that is the repair.
 
+On Windows, a library that another connection holds in exclusive locking mode is reported as
+needing repair rather than busy (L15), and no file changes; with repair allowed, opening it for
+writing reports busy. Such a holder keeps the log's index in memory, so the library looks like a
+log without its index, and the read-only check refuses that before SQLite opens anything.
+
 ## Limits of the protection
 
 **What a sync service can see:** that the account uses the app, record names, kinds, key
