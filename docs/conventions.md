@@ -65,6 +65,14 @@ Swift Package Manager downloads the whole repository, so keep large files out.
 - **A saved format has its own version.** Release notes say when it changes.
 - **Tags never move.** A bad release is replaced by a new version. GitHub enforces
   this for every `v*` tag.
+- **A release starts as a pull request** from a `release/vX.Y.Z` branch, as #39, #47 and
+  #52 were. `release prepare <major|minor|patch>` raises every version and dates the
+  `Unreleased` section of `CHANGELOG.md`, without committing. Then, by hand: a summary
+  paragraph under the version's heading, the version's
+  [`security/affected.json`](../security/affected.json) entry, the tag in
+  [Using a release in an app](#using-a-release-in-an-app), and the status lines in
+  `README.md`, `AGENTS.md` and [the roadmap](roadmap.md). After the tag, a second pull
+  request records the release in each spec it carries, as #45, #49 and #53 did.
 - The maintainer makes every release, with `release tag --push`. That also starts the
   private version check, and the tag publishes a GitHub release whose notes are that
   version's section of `CHANGELOG.md`. A tag without a section fails to publish.
