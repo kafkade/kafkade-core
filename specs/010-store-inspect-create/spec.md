@@ -5,7 +5,8 @@
 **Created**: 2026-12-29
 
 **Status**: Accepted on 2026-12-29, and amended the same day with FR-022 and row L27 (plan P2), then with FR-023,
-row L28 and the narrowed promises of plan Revision 2
+row L28 and the narrowed promises of plan Revision 2. Implemented on 2026-12-29 (#51), and released as `v0.3.0` on
+2026-12-30 (#52, GitHub release, immutable)
 
 **Input**: User description: "#50: feat(store): inspect a library read-only, and create one that appears only when
 migrated"
