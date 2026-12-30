@@ -6,7 +6,8 @@ Shared privacy and vault code for the kafkade apps, in Rust and Swift.
 in 0.1.0 and used by toku and fond. `kafkade-crypt`'s keys and `kafkade-store`'s safe opening
 followed in 0.2.0, for the pilot apps to adopt. The first Swift modules, `KafkadeKeychain` and
 `KafkadeProtection`, and `kafkade-testkit`, with the shared checks, followed in 0.2.1, and 0.2.2 keeps
-SQLite's temporary storage in memory.
+SQLite's temporary storage in memory. 0.3.0 adds inspecting a library, and creates one that appears only once it is
+migrated.
 Everything else is design. 0.0.1 and 0.0.2 were
 a rehearsal of a security release. The runner was reviewed by two AI models; nothing here
 has had an outside expert's review.
