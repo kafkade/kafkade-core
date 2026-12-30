@@ -5,10 +5,9 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: In progress: implementation started when the maintainer ran `/speckit-implement` on 2026-12-29. Revised
-for plan Revision 2. The spec is accepted with D1 to D4, and amended with FR-022, FR-023
-and rows L27 and L28; the plan is accepted with P1 as A and P2 as B, and Revisions 1 and 2. Implementation isn't
-authorized yet.
+**Status**: Implemented on 2026-12-29 (implementation started when the maintainer ran `/speckit-implement`), and
+released as `v0.3.0` on 2026-12-30. The spec is accepted with D1 to D4, and amended with FR-022, FR-023 and rows L27
+and L28; the plan is accepted with P1 as A and P2 as B, and Revisions 1 to 3.
 
 **Tests**: Included. The spec requires them: each new row is a test in the SQLCipher build, and the plain build
 refuses both calls (FR-018); interruption tests stop creation at every step (FR-019); SC-001 to SC-003 and SC-005 are
@@ -198,7 +197,7 @@ to L28 has a named test, listed on T032's line.
 - [x] T033 In `CHANGELOG.md` under `Unreleased`: **Added** `inspect` and its types, `LibraryPaths`, `CREATING`, `WRITING_KEY_CHECK`, `Leftover`, `MigrationSet::last_step`; **Changed** (breaking) `create` takes the set and step and returns `CreateError`, with how to move, and apps serialize launch and creating at one path; **Fixed** opening no longer creates `-shm` and `-wal` for a write-ahead-log library with a stray journal, and no longer opens the database file outside SQLite, which on Linux and macOS released the locks of the app's own open connections. Say whether it fixes a security problem as plan P1 decides. Run `npm run lint:markdown` (verified: `CHANGELOG.md` Unreleased: a summary that says it breaks `create` and fixes no security problem (P1), Added, Changed (breaking, with the one-line move) and Fixed (the lock release, the stray-journal side files); `npm run lint:markdown` and `npm run check:affected` passed)
 - [x] T034 Run every check in [quickstart.md](quickstart.md) and the repository's: `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `--features sqlcipher-tests`; `cargo test --locked` and `cargo test --locked --features sqlcipher-tests`; `cargo +1.91 check --locked`; `scripts/check-crypt-deps.sh`; `cargo deny check`; `vectors/crypt/make.py --check vectors/crypt/v0.json`; `npm run lint:markdown`; `npm run check:affected` (verified: on macOS, 2026-12-29: `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` plain and with `--features sqlcipher-tests`, `cargo test --locked` and `cargo test --locked --features sqlcipher-tests`, `cargo +1.91 check --locked`, `scripts/check-crypt-deps.sh`, `cargo deny check`, `npm run lint:markdown`, `npm run check:affected` and `cargo doc -D warnings` all exited 0. `vectors/crypt/make.py --check vectors/crypt/v0.json` couldn't run locally (`No module named 'argon2'` in the system Python, which the repository's rules say not to install into); nothing under `crates/kafkade-crypt` or `vectors/` changed on this branch, and CI's **Vectors** job passed on every run)
 - [x] T035 Fill the plan's Verification table with each command, result and evidence; SC-004 stays "Blocked: needs kora" until kafkade/kora#82 resumes on the release (verified: the plan's Verification table has a result and evidence for every row, with real CI run ids; SC-004 is "Blocked: needs kora")
-- [ ] T036 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows** and **CI Pass**. The release (its number, `security/affected.json` entry per P1, and tag) is the maintainer's, later
+- [x] T036 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows** and **CI Pass**. The release (its number, `security/affected.json` entry per P1, and tag) is the maintainer's, later (verified: pull request #51 merged on 2026-12-30 UTC with every check successful, and CI on `main` passed (run 52656963601); released as `v0.3.0` (#52) on 2026-12-30, GitHub release published and immutable, with a `security/affected.json` entry listing no fixes)
 
 ---
 
