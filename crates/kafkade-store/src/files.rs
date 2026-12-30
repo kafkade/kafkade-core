@@ -242,16 +242,50 @@ pub(crate) fn remove_leftovers(files: &LibraryPaths, kinds: &[Leftover]) -> io::
     Ok(())
 }
 
+/// A file operation that failed, and whether its one visible step (a rename or a link) had already happened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Failed {
+    pub(crate) error: OpenError,
+    /// The new name was already in place when it failed: only the folder's sync or the cleanup after it failed.
+    pub(crate) in_place: bool,
+}
+
+impl Failed {
+    fn before(error: impl Into<OpenError>) -> Failed {
+        Failed {
+            error: error.into(),
+            in_place: false,
+        }
+    }
+
+    fn after(error: impl Into<OpenError>) -> Failed {
+        Failed {
+            error: error.into(),
+            in_place: true,
+        }
+    }
+}
+
+impl From<Failed> for OpenError {
+    fn from(failed: Failed) -> OpenError {
+        failed.error
+    }
+}
+
 /// Writes `bytes` to `target` so that a reader sees the old file or the new one, never part of one (research R7).
+/// A failure says whether the new file was already in place.
 pub(crate) fn write_in_one_step(
     files: &LibraryPaths,
     target: &Path,
     bytes: &[u8],
-) -> Result<(), OpenError> {
-    remove_leftovers(files, &[Leftover::WritingKeyCheck])?;
+) -> Result<(), Failed> {
+    remove_leftovers(files, &[Leftover::WritingKeyCheck]).map_err(Failed::before)?;
     let temporary = beside(
         &files.db,
-        &format!("{WRITING_KEY_CHECK}{}", random_suffix()?),
+        &format!(
+            "{WRITING_KEY_CHECK}{}",
+            random_suffix().map_err(Failed::before)?
+        ),
     );
     let written = (|| -> io::Result<()> {
         let mut file = File::options()
@@ -262,31 +296,36 @@ pub(crate) fn write_in_one_step(
         file.sync_all()?;
         #[cfg(test)]
         tests::stop_point("after the temporary file")?;
-        fs::rename(&temporary, target)?;
-        #[cfg(test)]
-        tests::stop_point("after the rename")?;
-        sync_folder(files.folder())
+        fs::rename(&temporary, target)
     })();
-    if written.is_err() {
+    if let Err(e) = written {
         let _ = fs::remove_file(&temporary);
+        return Err(Failed::before(e));
     }
-    Ok(written?)
+    #[cfg(test)]
+    tests::stop_point("after the rename").map_err(Failed::after)?;
+    sync_folder(files.folder()).map_err(Failed::after)
 }
 
 /// Puts `temporary` in place as `target` with a hard link, which fails if `target` exists, then removes the temporary
-/// name (research R6).
+/// name and syncs the folder (spec 005, research R6). A failure says whether the link had happened (spec 010, R6).
 pub(crate) fn link_into_place(
     files: &LibraryPaths,
     temporary: &Path,
     target: &Path,
-) -> Result<(), OpenError> {
-    fs::hard_link(temporary, target).map_err(|e| match e.kind() {
-        io::ErrorKind::AlreadyExists => OpenError::AlreadyExists,
-        kind => OpenError::File(kind),
+) -> Result<(), Failed> {
+    #[cfg(test)]
+    tests::run_before_link();
+    fs::hard_link(temporary, target).map_err(|e| {
+        Failed::before(match e.kind() {
+            io::ErrorKind::AlreadyExists => OpenError::AlreadyExists,
+            kind => OpenError::File(kind),
+        })
     })?;
-    fs::remove_file(temporary)?;
-    sync_folder(files.folder())?;
-    Ok(())
+    #[cfg(test)]
+    tests::stop_point("linked").map_err(Failed::after)?;
+    fs::remove_file(temporary).map_err(Failed::after)?;
+    sync_folder(files.folder()).map_err(Failed::after)
 }
 
 /// A point an interruption check can stop at, in this crate's own unit tests only (spec 008). Does nothing in any
@@ -306,6 +345,7 @@ pub(crate) mod tests {
 
     thread_local! {
         static STOP_AT: Cell<Option<&'static str>> = const { Cell::new(None) };
+        static BEFORE_LINK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
     }
 
     /// Makes the step named `name` fail as if the process stopped there, until the returned guard is dropped.
@@ -318,6 +358,37 @@ pub(crate) mod tests {
         }
         STOP_AT.with(|s| s.set(Some(name)));
         Guard
+    }
+
+    /// A made-up two-step migration set for this crate's unit tests.
+    #[cfg(feature = "sqlcipher-tests")]
+    pub(crate) static TWO_STEPS: crate::MigrationSet = crate::MigrationSet::new(
+        "test-widgets",
+        &[
+            crate::Migration {
+                step: 1,
+                name: "widgets",
+                sql: "CREATE TABLE widget (id INTEGER PRIMARY KEY);",
+            },
+            crate::Migration {
+                step: 2,
+                name: "gadgets",
+                sql: "CREATE TABLE gadget (id INTEGER PRIMARY KEY);",
+            },
+        ],
+    );
+
+    /// Runs `then` once, right before the next link into place on this thread: for a test where something else
+    /// appears at the path while creating.
+    #[cfg(feature = "sqlcipher-tests")]
+    pub(crate) fn before_the_next_link(then: impl FnOnce() + 'static) {
+        BEFORE_LINK.with(|b| *b.borrow_mut() = Some(Box::new(then)));
+    }
+
+    pub(crate) fn run_before_link() {
+        if let Some(then) = BEFORE_LINK.with(|b| b.borrow_mut().take()) {
+            then();
+        }
     }
 
     pub(crate) fn stop_point(name: &'static str) -> io::Result<()> {
@@ -409,7 +480,7 @@ pub(crate) mod tests {
         fs::write(&temporary, b"new").unwrap();
         fs::write(&files.db, b"old").unwrap();
         assert_eq!(
-            link_into_place(&files, &temporary, &files.db),
+            link_into_place(&files, &temporary, &files.db).map_err(OpenError::from),
             Err(OpenError::AlreadyExists)
         );
         assert_eq!(fs::read(&files.db).unwrap(), b"old");

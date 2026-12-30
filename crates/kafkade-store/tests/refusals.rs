@@ -10,12 +10,25 @@
 mod common;
 use common::*;
 use kafkade_crypt::{AppId, DatabaseKey};
-use kafkade_store::{KeyCheckState, OpenError, Opened, Provider, Repair, UnsafeEngine};
+use kafkade_store::{
+    CreateError, KeyCheckState, Migration, MigrationSet, OpenError, Opened, Provider, Repair,
+    UnsafeEngine,
+};
 use std::fs;
 use std::path::Path;
 
 /// The provider this repository's SQLCipher test build uses.
 const PROVIDER: Provider = Provider::OpenSsl;
+
+/// A made-up migration set to create libraries with.
+static SET: MigrationSet = MigrationSet::new(
+    "test-notes",
+    &[Migration {
+        step: 1,
+        name: "settings",
+        sql: "CREATE TABLE setting (id INTEGER PRIMARY KEY);",
+    }],
+);
 
 fn open(db: &Path, key: &DatabaseKey) -> Result<Opened, OpenError> {
     kafkade_store::open(db, key, &app(), PROVIDER, Repair::Refuse)
@@ -79,9 +92,22 @@ fn l3_another_provider_is_refused_before_any_file_is_touched() {
         );
     }
     let empty = TempDir::new();
-    let err =
-        kafkade_store::create(&empty.db(), &key(1), &app(), Provider::CommonCrypto).unwrap_err();
-    assert_eq!(err, OpenError::UnsafeEngine(UnsafeEngine::WrongProvider));
+    let err = kafkade_store::create(
+        &empty.db(),
+        &key(1),
+        &app(),
+        Provider::CommonCrypto,
+        &SET,
+        1,
+    )
+    .unwrap_err();
+    assert!(
+        matches!(
+            err,
+            CreateError::NotCreated(OpenError::UnsafeEngine(UnsafeEngine::WrongProvider))
+        ),
+        "{err:?}"
+    );
     assert!(snapshot(empty.path()).names().is_empty());
 }
 
@@ -233,8 +259,11 @@ fn l16_creating_where_anything_of_a_library_exists_is_refused() {
         let dir = TempDir::new();
         fs::write(beside(&dir.db(), suffix), b"made-up").unwrap();
         let before = snapshot(dir.path());
-        let err = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER).unwrap_err();
-        assert_eq!(err, OpenError::AlreadyExists, "with {suffix:?}");
+        let err = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER, &SET, 1).unwrap_err();
+        assert!(
+            matches!(err, CreateError::NotCreated(OpenError::AlreadyExists)),
+            "with {suffix:?}: {err:?}"
+        );
         assert_eq!(
             snapshot(dir.path()),
             before,
@@ -383,7 +412,7 @@ fn temporary_storage_stays_in_memory_on_every_library() {
     }
 
     let dir = TempDir::new();
-    let created = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER).unwrap();
+    let created = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER, &SET, 1).unwrap();
     in_memory(&created, "created");
     in_memory(&created.into_connection(), "created, into_connection");
 

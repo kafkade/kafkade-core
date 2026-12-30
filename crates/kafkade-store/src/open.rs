@@ -321,6 +321,7 @@ impl Library {
                 let check =
                     KeyCheck::make(key, app).map_err(|_| OpenError::File(io::ErrorKind::Other))?;
                 files::write_in_one_step(&files, &files.key_check, &check.to_bytes())
+                    .map_err(OpenError::from)
             }
         }
     }
@@ -347,7 +348,16 @@ mod interrupted {
         let work = Folder::new();
         let source = work.0.join("library.db");
         let key = DatabaseKey::from_bytes(&KEY);
-        let library = crate::create(&source, &key, &app(), Provider::OpenSsl).unwrap();
+        let set = &crate::files::tests::TWO_STEPS;
+        let library = crate::create(
+            &source,
+            &key,
+            &app(),
+            Provider::OpenSsl,
+            set,
+            set.last_step(),
+        )
+        .unwrap();
         library
             .execute_batch(&format!(
                 "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
@@ -436,8 +446,16 @@ mod interrupted {
     /// row L27).
     fn write_ahead_library_with_stray_journal(dir: &Path, journal: &[u8]) {
         let key = DatabaseKey::from_bytes(&KEY);
-        let library =
-            crate::create(&dir.join("library.db"), &key, &app(), Provider::OpenSsl).unwrap();
+        let set = &crate::files::tests::TWO_STEPS;
+        let library = crate::create(
+            &dir.join("library.db"),
+            &key,
+            &app(),
+            Provider::OpenSsl,
+            set,
+            set.last_step(),
+        )
+        .unwrap();
         let mode: String = library
             .query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))
             .unwrap();

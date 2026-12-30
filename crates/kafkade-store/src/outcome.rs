@@ -214,6 +214,67 @@ impl fmt::Display for OpenError {
 
 impl std::error::Error for OpenError {}
 
+/// Why [`create`](crate::create) didn't return a library, and what this call left at the path (spec 010, research R6).
+///
+/// The stages are about what this call did, never about what else may be at the path: `published() == false` doesn't
+/// mean the path is empty. Before creating again or reusing a saved key, inspect it. Messages name the stage only;
+/// [`source`](std::error::Error::source) gives the cause.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum CreateError {
+    /// This call put none of the library's files at the path; it may have left leftovers, which the next creation
+    /// removes. With [`OpenError::AlreadyExists`], a library file was already there, and nothing was changed.
+    NotCreated(OpenError),
+    /// The migration set or the step is invalid, and no file was touched; or a step failed on the temporary database,
+    /// which was removed. Either way this call put nothing at the path. Like the runner's errors, a failed step carries
+    /// SQLite's own error.
+    Migration(crate::StoreError),
+    /// This call put the library at the path, at the creation step, but not its key check. Open it: opening says the
+    /// key check needs repair, and [`Library::repair_key_check`] writes it.
+    PublishedWithoutKeyCheck(OpenError),
+    /// This call put the library and its key check at the path, but syncing the folder or opening the library failed.
+    /// Open it.
+    Published(OpenError),
+}
+
+impl CreateError {
+    /// This call put a library at the path. `false` doesn't mean the path is empty.
+    pub fn published(&self) -> bool {
+        matches!(
+            self,
+            CreateError::PublishedWithoutKeyCheck(_) | CreateError::Published(_)
+        )
+    }
+}
+
+impl fmt::Display for CreateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            CreateError::NotCreated(_) => "no library was created",
+            CreateError::Migration(_) => {
+                "no library was created: the migration set or a step failed"
+            }
+            CreateError::PublishedWithoutKeyCheck(_) => {
+                "the library was created without its key check"
+            }
+            CreateError::Published(_) => {
+                "the library and its key check were created, but it didn't open"
+            }
+        })
+    }
+}
+
+impl std::error::Error for CreateError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            CreateError::NotCreated(e)
+            | CreateError::PublishedWithoutKeyCheck(e)
+            | CreateError::Published(e) => Some(e),
+            CreateError::Migration(e) => Some(e),
+        }
+    }
+}
+
 impl From<std::io::Error> for OpenError {
     fn from(e: std::io::Error) -> OpenError {
         OpenError::File(e.kind())

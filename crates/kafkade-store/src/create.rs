@@ -1,23 +1,31 @@
-//! Creating a library: built under a temporary name, put in place in one step, then given its key check (spec 005,
-//! research R6).
+//! Creating a library: built and migrated under a temporary name, put in place in one step, then given its key check
+//! (spec 005, research R6; spec 010, research R5 and R6).
 
 use crate::engine;
 use crate::files::{self, CREATING, Leftover, LibraryPaths};
 use crate::key;
 use crate::open;
-use crate::outcome::{Library, OpenError, Provider, Repair, code};
+use crate::outcome::{CreateError, Library, OpenError, Provider, Repair, code};
+use crate::{MigrationSet, StoreError};
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck};
 use rusqlite::{Connection, OpenFlags};
 use std::fs::{self, File};
+use std::io;
 use std::path::Path;
 use std::time::Duration;
 
-/// Creates a library at `path`, which names the database file, and returns it open and writable.
+/// Creates a library at `path`, which names the database file, migrated to `step` of `set`, and returns it open and
+/// writable. Use [`MigrationSet::last_step`] to create with the whole set.
 ///
-/// It refuses if the database, any of its journal files or its key check is already there, and before touching any
-/// file if the database code isn't safe. The database is made under a temporary name and appears at `path` in one
-/// step, complete; its key check follows. If creating stops part way, opening the path later finds no library, or a
-/// complete one whose key check needs repair.
+/// It refuses an invalid set, and a step of 0 or past the set's last, before touching any file; then unsafe database
+/// code, as [`open`](crate::open) does; then any of the library's files already at the path. The database is made and
+/// migrated under a temporary name, and appears at `path` in one step only once it has reached `step`; its key check
+/// follows. So a library at the path has always reached its creation step: if creating stops before then, only
+/// leftovers remain, which the next creation removes; if it stops after, opening says whether the key check needs
+/// repair. A [`CreateError`] says what this call left at the path.
+///
+/// Create at one path one at a time: a creation running beside another may remove the other's temporary database,
+/// which then fails with nothing created.
 ///
 /// The returned connection keeps SQLite's temporary storage in memory; the app must not change that (spec 009).
 pub fn create(
@@ -25,51 +33,105 @@ pub fn create(
     key: &DatabaseKey,
     app: &AppId,
     provider: Provider,
-) -> Result<Library, OpenError> {
-    engine::check(provider)?;
-    let files = LibraryPaths::of(path)?;
+    set: &MigrationSet,
+    step: u32,
+) -> Result<Library, CreateError> {
+    set.check().map_err(CreateError::Migration)?;
+    if step == 0 {
+        return Err(CreateError::Migration(StoreError::InvalidSet {
+            reason: "a library is created at step 1 or later",
+        }));
+    }
+    if step > set.last_step() {
+        return Err(CreateError::Migration(StoreError::InvalidSet {
+            reason: "the requested step is past the set's last",
+        }));
+    }
+    let not_created = CreateError::NotCreated;
+    engine::check(provider).map_err(not_created)?;
+    let files = LibraryPaths::of(path).map_err(not_created)?;
     for file in files.all() {
-        if fs::symlink_metadata(file).is_ok() {
-            return Err(OpenError::AlreadyExists);
+        match fs::symlink_metadata(file) {
+            Ok(_) => return Err(CreateError::NotCreated(OpenError::AlreadyExists)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(CreateError::NotCreated(e.into())),
         }
     }
-    files::remove_leftovers(&files, &[Leftover::Creating, Leftover::CreatingJournal])?;
+    files::remove_leftovers(&files, &[Leftover::Creating, Leftover::CreatingJournal])
+        .map_err(|e| not_created(e.into()))?;
 
-    let temporary = files::beside(&files.db, &format!("{CREATING}{}", files::random_suffix()?));
-    if let Err(e) = make(&temporary, key, provider) {
+    let suffix = files::random_suffix().map_err(not_created)?;
+    let temporary = files::beside(&files.db, &format!("{CREATING}{suffix}"));
+    let mut conn = match make(&temporary, key, provider) {
+        Ok(conn) => conn,
+        Err(e) => {
+            remove_temporary(&temporary);
+            return Err(not_created(e));
+        }
+    };
+    stop_point("made under a temporary name").map_err(not_created)?;
+    if let Err(e) = set.migrate_to(&mut conn, step) {
+        drop(conn);
         remove_temporary(&temporary);
-        return Err(e);
+        return Err(CreateError::Migration(e));
     }
-    stop_point("made under a temporary name")?;
-    if let Err(e) = files::link_into_place(&files, &temporary, &files.db) {
+    if let Err(e) = finish(conn, &temporary) {
         remove_temporary(&temporary);
-        return Err(e);
+        return Err(not_created(e));
     }
-    stop_point("put in place")?;
+    stop_point("migrated under a temporary name").map_err(not_created)?;
 
-    let check = KeyCheck::make(key, app).map_err(|_| OpenError::File(std::io::ErrorKind::Other))?;
-    files::write_in_one_step(&files, &files.key_check, &check.to_bytes())?;
-    stop_point("key check written")?;
+    match files::link_into_place(&files, &temporary, &files.db) {
+        Ok(()) => {}
+        Err(failed) if failed.in_place => {
+            return Err(CreateError::PublishedWithoutKeyCheck(failed.error));
+        }
+        Err(failed) => {
+            remove_temporary(&temporary);
+            return Err(not_created(failed.error));
+        }
+    }
+    stop_point("put in place").map_err(CreateError::PublishedWithoutKeyCheck)?;
 
-    Ok(open::open(&files.db, key, app, provider, Repair::Refuse)?.library)
+    let check = KeyCheck::make(key, app).map_err(|_| {
+        CreateError::PublishedWithoutKeyCheck(OpenError::File(io::ErrorKind::Other))
+    })?;
+    files::write_in_one_step(&files, &files.key_check, &check.to_bytes()).map_err(|failed| {
+        if failed.in_place {
+            CreateError::Published(failed.error)
+        } else {
+            CreateError::PublishedWithoutKeyCheck(failed.error)
+        }
+    })?;
+    stop_point("key check written").map_err(CreateError::Published)?;
+
+    open::open(&files.db, key, app, provider, Repair::Refuse)
+        .map(|opened| opened.library)
+        .map_err(CreateError::Published)
 }
 
-/// Makes an empty encrypted database at `temporary` with page 1 written, and syncs it to disk.
-fn make(temporary: &Path, key: &DatabaseKey, provider: Provider) -> Result<(), OpenError> {
+/// Makes an empty encrypted database at `temporary` with page 1 written, and returns its connection for the runner.
+fn make(temporary: &Path, key: &DatabaseKey, provider: Provider) -> Result<Connection, OpenError> {
     let failed = |e: rusqlite::Error| OpenError::Database(code(&e));
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
         | OpenFlags::SQLITE_OPEN_CREATE
         | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let conn = Connection::open_with_flags(temporary, flags).map_err(failed)?;
-    // `VACUUM` below builds into a temporary database (spec 009, research R1).
+    // `VACUUM` below, and the migrations, may build temporary databases (spec 009, research R1).
     engine::keep_temporary_storage_in_memory(&conn)?;
     conn.busy_timeout(Duration::ZERO).map_err(failed)?;
     key::apply(&conn, key)?;
     engine::check_provider(&conn, provider)?;
     // Writes page 1 and nothing else: no schema, and `user_version` and `application_id` stay 0 for the runner
-    // (research R6, verified).
+    // (spec 005, research R6, verified).
     conn.execute_batch("VACUUM;").map_err(failed)?;
-    conn.close().map_err(|(_, e)| failed(e))?;
+    Ok(conn)
+}
+
+/// Closes the migrated temporary database and syncs it to disk.
+fn finish(conn: Connection, temporary: &Path) -> Result<(), OpenError> {
+    conn.close()
+        .map_err(|(_, e)| OpenError::Database(code(&e)))?;
     // Opened for writing: on Windows, syncing a file needs write access (FlushFileBuffers).
     File::options().write(true).open(temporary)?.sync_all()?;
     Ok(())
@@ -91,110 +153,198 @@ fn stop_point(_name: &'static str) -> Result<(), OpenError> {
     Ok(())
 }
 
-/// SC-005 and FR-010: stopped after any step, creating leaves no library, or one that opens.
+/// Spec 010, rows L23 and L24, and FR-010 to FR-013 and FR-019: creating, stopped at every step by a real kill or an
+/// injected failure, leaves none of the library's files and only leftovers before it links the library into place,
+/// and the library at its creation step from then on; a failure says which.
 #[cfg(all(test, feature = "sqlcipher-tests"))]
 mod interrupted {
     use super::*;
-    use crate::files::tests::{Folder, stop_at};
+    use crate::files::tests::{Folder, TWO_STEPS, before_the_next_link, stop_at};
     use crate::outcome::KeyCheckState;
+    use crate::{Progress, inspect};
+    use kafkade_testkit::interrupt::{Interruption, Stop};
 
-    const STEPS: [&str; 5] = [
-        "made under a temporary name",
-        "put in place",
-        "after the temporary file",
-        "after the rename",
-        "key check written",
-    ];
+    const KEY: [u8; 32] = [7; 32];
 
     fn app() -> AppId {
         AppId::new("test-app").unwrap()
     }
 
-    /// Spec 008, C2 to C4: creating, stopped by a real kill at each of its steps, leaves no library or one that opens,
-    /// and never the key in a file.
+    fn key() -> DatabaseKey {
+        DatabaseKey::from_bytes(&KEY)
+    }
+
+    fn make(db: &Path) -> Result<Library, CreateError> {
+        create(db, &key(), &app(), Provider::OpenSsl, &TWO_STEPS, 2)
+    }
+
+    /// Every point a creation passes, in order, as the kill test counts them.
+    const POINTS: [&str; 14] = [
+        "made under a temporary name#1",
+        "before the commit of a step#1",
+        "after the commit of a step#1",
+        "before the commit of a step#2",
+        "after the commit of a step#2",
+        "migrated under a temporary name#1",
+        "linked#1",
+        "put in place#1",
+        "after the temporary file#1",
+        "after the rename#1",
+        "key check written#1",
+        "after the read-only check#1",
+        "before the writable open#1",
+        "after the writable open#1",
+    ];
+
+    fn position(label: &str) -> Option<usize> {
+        POINTS.iter().position(|p| *p == label)
+    }
+
+    /// Every name in `dir` and its bytes, leaving out the interruption check's own `tmp` folder.
+    fn contents(dir: &Path) -> Vec<(String, Vec<u8>)> {
+        let mut all: Vec<(String, Vec<u8>)> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap())
+            .filter(|e| e.file_name() != "tmp")
+            .map(|e| {
+                let bytes = fs::read(e.path()).unwrap_or_default();
+                (e.file_name().to_string_lossy().into_owned(), bytes)
+            })
+            .collect();
+        all.sort();
+        all
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        contents(dir).into_iter().map(|(name, _)| name).collect()
+    }
+
+    /// What a creation stopped at the `at`-th point of `POINTS` (or finished, at `POINTS.len()`) must have left.
+    fn left_as_it_should(dir: &Path, at: usize) -> Result<(), &'static str> {
+        let db = dir.join("library.db");
+        let paths = LibraryPaths::new(&db).unwrap();
+        for name in names(dir) {
+            let is_library_file = ["library.db", "library.db.kchk"].contains(&name.as_str());
+            if !is_library_file && paths.leftover(name.as_ref()).is_none() {
+                return Err("a-name-that-is-neither-the-library-nor-a-leftover");
+            }
+        }
+        let linked = position("linked#1").unwrap();
+        if at < linked {
+            let found =
+                inspect(&db, &key(), &app(), Provider::OpenSsl).map_err(|_| "cant-inspect")?;
+            if found.present.any_library_file() {
+                return Err("a-library-file-before-the-link");
+            }
+            make(&db).map_err(|_| "the-next-creation-failed")?;
+            if names(dir) != ["library.db", "library.db.kchk"] {
+                return Err("leftovers-after-the-next-creation");
+            }
+            return Ok(());
+        }
+        let before = contents(dir);
+        match make(&db) {
+            Err(CreateError::NotCreated(OpenError::AlreadyExists)) => {}
+            _ => return Err("the-next-creation-wasnt-refused"),
+        }
+        if contents(dir) != before {
+            return Err("the-refused-creation-changed-something");
+        }
+        let opened = open::open(&db, &key(), &app(), Provider::OpenSsl, Repair::Refuse)
+            .map_err(|_| "didnt-open")?;
+        if TWO_STEPS
+            .progress(&opened.library)
+            .map_err(|_| "no-progress")?
+            != (Progress::At { step: 2, last: 2 })
+        {
+            return Err("not-at-the-creation-step");
+        }
+        let renamed = position("after the rename#1").unwrap();
+        let expected = if at < renamed {
+            KeyCheckState::NeedsRepair
+        } else {
+            KeyCheckState::Matches
+        };
+        if opened.key_check != expected {
+            return Err("the-key-check-isnt-as-expected");
+        }
+        Ok(())
+    }
+
+    /// L23 and L24: creating, stopped by a real kill at every point, including before and after each migration
+    /// step's commit, leaves no library file or a library at its creation step, and never the key in a file.
     #[test]
-    fn a_killed_create_leaves_no_library_or_one_that_opens() {
-        use kafkade_testkit::interrupt::{Interruption, Stop};
-        const KEY: [u8; 32] = [7; 32];
+    fn a_killed_create_leaves_only_leftovers_or_a_library_at_its_step() {
         Interruption::new()
             .operation(|dir| {
-                let key = DatabaseKey::from_bytes(&KEY);
-                create(&dir.join("library.db"), &key, &app(), Provider::OpenSsl).unwrap();
+                make(&dir.join("library.db")).unwrap();
             })
             .check(|dir, stop| {
-                let key = DatabaseKey::from_bytes(&KEY);
-                let opened = open::open(
-                    &dir.join("library.db"),
-                    &key,
-                    &app(),
-                    Provider::OpenSsl,
-                    Repair::Refuse,
-                );
-                let before_in_place =
-                    *stop == Stop::Point("made under a temporary name#1".to_owned());
-                match opened {
-                    Err(OpenError::NotFound) if before_in_place => Ok(()),
-                    Err(_) => Err("no-library-after-it-was-put-in-place"),
-                    Ok(_) if before_in_place => Err("a-library-before-it-was-put-in-place"),
-                    Ok(_) => Ok(()),
-                }
+                let at = match stop {
+                    Stop::Point(label) => position(label).ok_or("an-unexpected-point")?,
+                    Stop::Finished => POINTS.len(),
+                    _ => return Err("an-unexpected-stop"),
+                };
+                left_as_it_should(dir, at)
             })
             .secret(&KEY)
-            .may_be_empty()
-            .expect_points(&STEPS_IN_ORDER)
+            .expect_points(
+                &POINTS.map(|p| p.trim_end_matches(char::is_numeric).trim_end_matches('#')),
+            )
             .run(&kafkade_testkit::this_test!());
     }
 
-    const STEPS_IN_ORDER: [&str; 5] = [
-        "made under a temporary name",
-        "put in place",
-        "after the temporary file",
-        "after the rename",
-        "key check written",
-    ];
-
+    /// FR-013 and research R6: a failure injected at each of creating's own stop points returns its stage, and the
+    /// folder holds what that stage says.
     #[test]
-    fn every_step_leaves_no_library_or_one_that_opens() {
-        for step in STEPS {
+    fn every_injected_failure_says_what_it_left() {
+        let stages: [(&str, &str); 8] = [
+            ("made under a temporary name", "not created"),
+            ("migrated under a temporary name", "not created"),
+            ("linked", "without key check"),
+            ("put in place", "without key check"),
+            ("after the temporary file", "without key check"),
+            ("after the rename", "published"),
+            ("key check written", "published"),
+            ("after the read-only check", "published"),
+        ];
+        for (point, stage) in stages {
             let folder = Folder::new();
             let db = folder.0.join("library.db");
-            let key = DatabaseKey::from_bytes(&[7; 32]);
-            {
-                let _stop = stop_at(step);
-                assert!(
-                    create(&db, &key, &app(), Provider::OpenSsl).is_err(),
-                    "{step}: must stop"
-                );
-            }
-            match open::open(&db, &key, &app(), Provider::OpenSsl, Repair::Refuse) {
-                Err(OpenError::NotFound) => {
-                    assert!(
-                        step == "made under a temporary name",
-                        "{step}: the library must exist by now"
-                    );
-                }
-                Ok(opened) => {
-                    let expected = if matches!(step, "put in place" | "after the temporary file") {
-                        KeyCheckState::NeedsRepair
-                    } else {
-                        KeyCheckState::Matches
-                    };
-                    assert_eq!(opened.key_check, expected, "{step}");
-                }
-                Err(e) => panic!("{step}: {e:?}"),
-            }
-            assert!(
-                folder.names().iter().all(|n| !n.contains(".kchk.tmp-")),
-                "{step}: a temporary key check stayed behind"
-            );
-            // Creating again is refused only when something of a library is there.
-            let again = create(&db, &key, &app(), Provider::OpenSsl);
-            if step == "made under a temporary name" {
-                assert!(again.is_ok(), "{step}: {again:?}");
-                assert_eq!(folder.names(), ["library.db", "library.db.kchk"], "{step}");
-            } else {
-                assert_eq!(again.unwrap_err(), OpenError::AlreadyExists, "{step}");
-            }
+            let err = {
+                let _stop = stop_at(point);
+                make(&db).expect_err(point)
+            };
+            let got = match err {
+                CreateError::NotCreated(_) => "not created",
+                CreateError::PublishedWithoutKeyCheck(_) => "without key check",
+                CreateError::Published(_) => "published",
+                CreateError::Migration(_) => "migration",
+            };
+            assert_eq!(got, stage, "{point}");
+            assert_eq!(err.published(), stage != "not created", "{point}");
+            let found = inspect(&db, &key(), &app(), Provider::OpenSsl).unwrap();
+            assert_eq!(found.present.database, err.published(), "{point}");
+            assert_eq!(found.present.key_check, stage == "published", "{point}");
+            let at = position(&format!("{point}#1")).unwrap();
+            assert_eq!(left_as_it_should(&folder.0, at), Ok(()), "{point}");
         }
+    }
+
+    /// Research R6: when something else appears at the path while creating, the link is refused, this call creates
+    /// nothing, and what is there is left alone.
+    #[test]
+    fn a_library_that_appears_while_creating_is_left_alone() {
+        let folder = Folder::new();
+        let db = folder.0.join("library.db");
+        let other = db.clone();
+        before_the_next_link(move || fs::write(&other, b"made-up other library").unwrap());
+        let err = make(&db).unwrap_err();
+        assert!(
+            matches!(err, CreateError::NotCreated(OpenError::AlreadyExists)),
+            "{err:?}"
+        );
+        assert_eq!(fs::read(&db).unwrap(), b"made-up other library");
+        assert_eq!(folder.names(), ["library.db"]);
     }
 }

@@ -28,9 +28,13 @@ impl MigrationSet {
         self.name
     }
 
-    /// The last step the set knows, or 0 for an empty set.
-    pub(crate) fn last(&self) -> u32 {
+    /// The last step the set knows, or 0 for an empty set: the step to create a library at with the whole set.
+    pub fn last_step(&self) -> u32 {
         self.steps.last().map_or(0, |m| m.step)
+    }
+
+    pub(crate) fn last(&self) -> u32 {
+        self.last_step()
     }
 
     /// Refuses an empty name, steps that aren't numbered 1, 2, 3 … in order, and SQL containing a

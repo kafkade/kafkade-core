@@ -28,8 +28,8 @@ fn a_library_lives_its_whole_life() {
     let dir = TempDir::new();
     let key = DatabaseKey::generate().expect("a key from kafkade-crypt");
 
-    let mut library = kafkade_store::create(&dir.db(), &key, &app(), PROVIDER).expect("creates");
-    SET.migrate(&mut library).expect("migrates");
+    let library = kafkade_store::create(&dir.db(), &key, &app(), PROVIDER, &SET, SET.last_step())
+        .expect("creates, migrated");
     library
         .execute(
             "INSERT INTO note (body, tag) VALUES ('made-up note', 'test')",

@@ -525,11 +525,14 @@ mod interrupted {
     fn a_killed_migration_is_at_a_whole_step() {
         Interruption::new()
             .setup(|dir| {
+                // Created at step 1, so the operation has steps 2 and 3 to migrate (spec 010, T022).
                 crate::create(
                     &dir.join("library.db"),
                     &DatabaseKey::from_bytes(&KEY),
                     &app(),
                     Provider::OpenSsl,
+                    &SET,
+                    1,
                 )
                 .unwrap();
             })
@@ -572,8 +575,6 @@ mod interrupted {
             .secret(&KEY)
             .witness("library.db")
             .expect_points(&[
-                "before the commit of a step",
-                "after the commit of a step",
                 "before the commit of a step",
                 "after the commit of a step",
                 "before the commit of a step",

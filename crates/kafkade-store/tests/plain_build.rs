@@ -3,7 +3,18 @@
 
 mod common;
 use common::*;
-use kafkade_store::{OpenError, Provider, Repair, UnsafeEngine};
+use kafkade_store::{
+    CreateError, Migration, MigrationSet, OpenError, Provider, Repair, UnsafeEngine,
+};
+
+static SET: MigrationSet = MigrationSet::new(
+    "test-notes",
+    &[Migration {
+        step: 1,
+        name: "notes",
+        sql: "CREATE TABLE note (id INTEGER PRIMARY KEY);",
+    }],
+);
 
 fn refused(result: OpenError) {
     assert!(
@@ -19,8 +30,12 @@ fn refused(result: OpenError) {
 #[test]
 fn l1_creating_without_sqlcipher_is_refused_and_creates_nothing() {
     let dir = TempDir::new();
-    let err = kafkade_store::create(&dir.db(), &key(1), &app(), Provider::OpenSsl).unwrap_err();
-    refused(err);
+    let err =
+        kafkade_store::create(&dir.db(), &key(1), &app(), Provider::OpenSsl, &SET, 1).unwrap_err();
+    match err {
+        CreateError::NotCreated(err) => refused(err),
+        other => panic!("{other:?}"),
+    }
     assert!(snapshot(dir.path()).names().is_empty());
 }
 

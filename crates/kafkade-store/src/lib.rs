@@ -85,8 +85,8 @@ pub use files::{CREATING, Leftover, LibraryPaths, WRITING_KEY_CHECK};
 pub use inspect::{Database, Header, Inspection, Present, inspect};
 pub use open::open;
 pub use outcome::{
-    JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair, RepairReason,
-    UnsafeEngine,
+    CreateError, JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair,
+    RepairReason, UnsafeEngine,
 };
 pub use runner::{Progress, Standing};
 pub use set::{Migration, MigrationSet};
