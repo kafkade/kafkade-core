@@ -26,6 +26,10 @@
     {
       "version": "0.2.2",
       "fixes": []
+    },
+    {
+      "version": "0.3.0",
+      "fixes": []
     }
   ],
   "problems": [
