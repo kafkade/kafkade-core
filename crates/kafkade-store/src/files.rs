@@ -1,15 +1,30 @@
-//! The library's files: their names, how the read-only check must read them, the plain-header check, and writes that
-//! happen in one step (spec 005, data model "The library's files", research R5 to R7).
+//! The library's files: their names and leftovers, how the read-only check must read them, and writes that happen in
+//! one step (spec 005, data model "The library's files", research R6 and R7; spec 010, research R11 and R12).
 
 use crate::outcome::OpenError;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-/// The database and the files SQLite and this package keep beside it.
-#[derive(Debug)]
-pub(crate) struct LibraryFiles {
+/// The prefix, after the database's file name, of a database being created: `library.db.creating-` and 16 lowercase
+/// hexadecimal digits, with its own `-journal` while a migration step runs.
+pub const CREATING: &str = ".creating-";
+
+/// The prefix, after the database's file name, of a key check being written: `library.db.kchk.tmp-` and 16 lowercase
+/// hexadecimal digits.
+pub const WRITING_KEY_CHECK: &str = ".kchk.tmp-";
+
+/// How many hexadecimal digits follow a leftover's prefix.
+const SUFFIX_DIGITS: usize = 16;
+
+/// The paths of one library's files, from its database's path
+/// ([vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md#local-library)).
+///
+/// The database, its journal, its log, the log's index and its key check are the library's files: if any of them is
+/// there, a library is there. The store's temporary names beside them are leftovers, never a library.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryPaths {
     pub(crate) db: PathBuf,
     pub(crate) journal: PathBuf,
     pub(crate) wal: PathBuf,
@@ -17,19 +32,86 @@ pub(crate) struct LibraryFiles {
     pub(crate) key_check: PathBuf,
 }
 
-impl LibraryFiles {
-    /// The files for the database at `db`. A path without a file name names no library.
-    pub(crate) fn new(db: &Path) -> Result<LibraryFiles, OpenError> {
-        if db.file_name().is_none() {
-            return Err(OpenError::NotFound);
-        }
-        Ok(LibraryFiles {
+/// A temporary name of this package's, left beside a library by a creation or key check write that stopped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Leftover {
+    /// A database being created.
+    Creating,
+    /// That database's journal.
+    CreatingJournal,
+    /// A key check being written.
+    WritingKeyCheck,
+}
+
+impl LibraryPaths {
+    /// The paths for the database at `db`. `None` when `db` has no file name, so names no library.
+    pub fn new(db: &Path) -> Option<LibraryPaths> {
+        db.file_name()?;
+        Some(LibraryPaths {
             db: db.to_path_buf(),
             journal: beside(db, "-journal"),
             wal: beside(db, "-wal"),
             shm: beside(db, "-shm"),
             key_check: beside(db, ".kchk"),
         })
+    }
+
+    /// As [`LibraryPaths::new`], with a path that names no library refused as not found.
+    pub(crate) fn of(db: &Path) -> Result<LibraryPaths, OpenError> {
+        LibraryPaths::new(db).ok_or(OpenError::NotFound)
+    }
+
+    /// The database.
+    pub fn database(&self) -> &Path {
+        &self.db
+    }
+
+    /// SQLite's rollback journal: `-journal` added to the database's name.
+    pub fn journal(&self) -> &Path {
+        &self.journal
+    }
+
+    /// SQLite's write-ahead log: `-wal` added to the database's name.
+    pub fn log(&self) -> &Path {
+        &self.wal
+    }
+
+    /// The log's index: `-shm` added to the database's name.
+    pub fn log_index(&self) -> &Path {
+        &self.shm
+    }
+
+    /// The key check: `.kchk` added to the database's name.
+    pub fn key_check(&self) -> &Path {
+        &self.key_check
+    }
+
+    /// Which leftover `file_name`, a name in the library's folder, is, if any. Only the exact names this package makes
+    /// count: the database's file name, a prefix, 16 lowercase hexadecimal digits, and for a database being created an
+    /// optional `-journal`. The name is compared as bytes, never converted.
+    pub fn leftover(&self, file_name: &OsStr) -> Option<Leftover> {
+        let db = self.db.file_name()?.as_encoded_bytes();
+        let rest = file_name.as_encoded_bytes().strip_prefix(db)?;
+        let digits = |rest: &[u8]| -> Option<usize> {
+            let suffix = rest.get(..SUFFIX_DIGITS)?;
+            suffix
+                .iter()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
+                .then_some(SUFFIX_DIGITS)
+        };
+        if let Some(rest) = rest.strip_prefix(CREATING.as_bytes()) {
+            let after = &rest[digits(rest)?..];
+            return match after {
+                b"" => Some(Leftover::Creating),
+                b"-journal" => Some(Leftover::CreatingJournal),
+                _ => None,
+            };
+        }
+        if let Some(rest) = rest.strip_prefix(WRITING_KEY_CHECK.as_bytes()) {
+            return (rest.len() == digits(rest)?).then_some(Leftover::WritingKeyCheck);
+        }
+        None
     }
 
     /// Every file that, if present, means a library is here.
@@ -44,7 +126,7 @@ impl LibraryFiles {
     }
 
     /// The folder the library lives in.
-    pub(crate) fn folder(&self) -> &Path {
+    pub fn folder(&self) -> &Path {
         match self.db.parent() {
             Some(p) if !p.as_os_str().is_empty() => p,
             _ => Path::new("."),
@@ -68,9 +150,12 @@ pub(crate) enum ReadMode {
     ReadOnly,
     /// A write-ahead log is there: read-only without writing its index.
     ReadOnlyShm,
+    /// Read-only without locks, only to tell the journal formats apart (spec 010, research R1): never trusted for
+    /// anything it reads, because it doesn't see a writer.
+    NoLock,
 }
 
-pub(crate) fn read_mode(files: &LibraryFiles) -> ReadMode {
+pub(crate) fn read_mode(files: &LibraryPaths) -> ReadMode {
     if files.wal.exists() {
         ReadMode::ReadOnlyShm
     } else if files.journal.exists() {
@@ -105,6 +190,7 @@ pub(crate) fn read_uri(db: &Path, mode: ReadMode) -> Result<String, OpenError> {
         ReadMode::Immutable => "?mode=ro&immutable=1",
         ReadMode::ReadOnly => "?mode=ro",
         ReadMode::ReadOnlyShm => "?mode=ro&readonly_shm=1",
+        ReadMode::NoLock => "?mode=ro&nolock=1",
     });
     Ok(uri)
 }
@@ -120,36 +206,6 @@ fn path_bytes(db: &Path) -> Result<Vec<u8>, OpenError> {
     db.to_str()
         .map(|s| s.as_bytes().to_vec())
         .ok_or(OpenError::File(io::ErrorKind::InvalidInput))
-}
-
-/// What the first bytes of a database file say about it (research R5).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Start {
-    /// The file is empty.
-    Empty,
-    /// An unencrypted SQLite database.
-    PlainSqlite,
-    /// Anything else, treated as encrypted.
-    Other,
-}
-
-const PLAIN_HEADER: &[u8; 16] = b"SQLite format 3\0";
-
-pub(crate) fn read_start(db: &Path) -> io::Result<Start> {
-    let mut file = File::open(db)?;
-    let mut start = [0u8; 16];
-    let mut read = 0;
-    while read < start.len() {
-        match file.read(&mut start[read..])? {
-            0 => break,
-            n => read += n,
-        }
-    }
-    Ok(match read {
-        0 => Start::Empty,
-        16 if &start == PLAIN_HEADER => Start::PlainSqlite,
-        _ => Start::Other,
-    })
 }
 
 /// 16 random hexadecimal digits for a temporary name.
@@ -171,34 +227,66 @@ pub(crate) fn sync_folder(folder: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Removes the files in the library's folder whose names start with the database's name followed by `marker`. Used
-/// only for this package's own temporary names, which are never a library, a journal or a key check.
-pub(crate) fn remove_leftovers(files: &LibraryFiles, marker: &str) -> io::Result<()> {
-    let Some(name) = files.db.file_name() else {
-        return Ok(());
-    };
-    let mut prefix = name.to_os_string();
-    prefix.push(marker);
-    let prefix = prefix.to_string_lossy().into_owned();
+/// Removes the regular files in the library's folder that are exactly this package's leftovers of one of `kinds`, as
+/// [`LibraryPaths::leftover`] tells them. Never a library file, and never any other name.
+pub(crate) fn remove_leftovers(files: &LibraryPaths, kinds: &[Leftover]) -> io::Result<()> {
     for entry in fs::read_dir(files.folder())? {
         let entry = entry?;
-        if entry.file_name().to_string_lossy().starts_with(&prefix) && entry.file_type()?.is_file()
-        {
+        let is_one = files
+            .leftover(&entry.file_name())
+            .is_some_and(|kind| kinds.contains(&kind));
+        if is_one && entry.file_type()?.is_file() {
             fs::remove_file(entry.path())?;
         }
     }
     Ok(())
 }
 
+/// A file operation that failed, and whether its one visible step (a rename or a link) had already happened.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Failed {
+    pub(crate) error: OpenError,
+    /// The new name was already in place when it failed: only the folder's sync or the cleanup after it failed.
+    pub(crate) in_place: bool,
+}
+
+impl Failed {
+    fn before(error: impl Into<OpenError>) -> Failed {
+        Failed {
+            error: error.into(),
+            in_place: false,
+        }
+    }
+
+    fn after(error: impl Into<OpenError>) -> Failed {
+        Failed {
+            error: error.into(),
+            in_place: true,
+        }
+    }
+}
+
+impl From<Failed> for OpenError {
+    fn from(failed: Failed) -> OpenError {
+        failed.error
+    }
+}
+
 /// Writes `bytes` to `target` so that a reader sees the old file or the new one, never part of one (research R7).
+/// A failure says whether the new file was already in place.
 pub(crate) fn write_in_one_step(
-    files: &LibraryFiles,
+    files: &LibraryPaths,
     target: &Path,
     bytes: &[u8],
-) -> Result<(), OpenError> {
-    const MARKER: &str = ".kchk.tmp-";
-    remove_leftovers(files, MARKER)?;
-    let temporary = beside(&files.db, &format!("{MARKER}{}", random_suffix()?));
+) -> Result<(), Failed> {
+    remove_leftovers(files, &[Leftover::WritingKeyCheck]).map_err(Failed::before)?;
+    let temporary = beside(
+        &files.db,
+        &format!(
+            "{WRITING_KEY_CHECK}{}",
+            random_suffix().map_err(Failed::before)?
+        ),
+    );
     let written = (|| -> io::Result<()> {
         let mut file = File::options()
             .write(true)
@@ -208,31 +296,36 @@ pub(crate) fn write_in_one_step(
         file.sync_all()?;
         #[cfg(test)]
         tests::stop_point("after the temporary file")?;
-        fs::rename(&temporary, target)?;
-        #[cfg(test)]
-        tests::stop_point("after the rename")?;
-        sync_folder(files.folder())
+        fs::rename(&temporary, target)
     })();
-    if written.is_err() {
+    if let Err(e) = written {
         let _ = fs::remove_file(&temporary);
+        return Err(Failed::before(e));
     }
-    Ok(written?)
+    #[cfg(test)]
+    tests::stop_point("after the rename").map_err(Failed::after)?;
+    sync_folder(files.folder()).map_err(Failed::after)
 }
 
 /// Puts `temporary` in place as `target` with a hard link, which fails if `target` exists, then removes the temporary
-/// name (research R6).
+/// name and syncs the folder (spec 005, research R6). A failure says whether the link had happened (spec 010, R6).
 pub(crate) fn link_into_place(
-    files: &LibraryFiles,
+    files: &LibraryPaths,
     temporary: &Path,
     target: &Path,
-) -> Result<(), OpenError> {
-    fs::hard_link(temporary, target).map_err(|e| match e.kind() {
-        io::ErrorKind::AlreadyExists => OpenError::AlreadyExists,
-        kind => OpenError::File(kind),
+) -> Result<(), Failed> {
+    #[cfg(test)]
+    tests::run_before_link();
+    fs::hard_link(temporary, target).map_err(|e| {
+        Failed::before(match e.kind() {
+            io::ErrorKind::AlreadyExists => OpenError::AlreadyExists,
+            kind => OpenError::File(kind),
+        })
     })?;
-    fs::remove_file(temporary)?;
-    sync_folder(files.folder())?;
-    Ok(())
+    #[cfg(test)]
+    tests::stop_point("linked").map_err(Failed::after)?;
+    fs::remove_file(temporary).map_err(Failed::after)?;
+    sync_folder(files.folder()).map_err(Failed::after)
 }
 
 /// A point an interruption check can stop at, in this crate's own unit tests only (spec 008). Does nothing in any
@@ -252,6 +345,7 @@ pub(crate) mod tests {
 
     thread_local! {
         static STOP_AT: Cell<Option<&'static str>> = const { Cell::new(None) };
+        static BEFORE_LINK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
     }
 
     /// Makes the step named `name` fail as if the process stopped there, until the returned guard is dropped.
@@ -264,6 +358,37 @@ pub(crate) mod tests {
         }
         STOP_AT.with(|s| s.set(Some(name)));
         Guard
+    }
+
+    /// A made-up two-step migration set for this crate's unit tests.
+    #[cfg(feature = "sqlcipher-tests")]
+    pub(crate) static TWO_STEPS: crate::MigrationSet = crate::MigrationSet::new(
+        "test-widgets",
+        &[
+            crate::Migration {
+                step: 1,
+                name: "widgets",
+                sql: "CREATE TABLE widget (id INTEGER PRIMARY KEY);",
+            },
+            crate::Migration {
+                step: 2,
+                name: "gadgets",
+                sql: "CREATE TABLE gadget (id INTEGER PRIMARY KEY);",
+            },
+        ],
+    );
+
+    /// Runs `then` once, right before the next link into place on this thread: for a test where something else
+    /// appears at the path while creating.
+    #[cfg(feature = "sqlcipher-tests")]
+    pub(crate) fn before_the_next_link(then: impl FnOnce() + 'static) {
+        BEFORE_LINK.with(|b| *b.borrow_mut() = Some(Box::new(then)));
+    }
+
+    pub(crate) fn run_before_link() {
+        if let Some(then) = BEFORE_LINK.with(|b| b.borrow_mut().take()) {
+            then();
+        }
     }
 
     pub(crate) fn stop_point(name: &'static str) -> io::Result<()> {
@@ -286,8 +411,8 @@ pub(crate) mod tests {
             Folder(path)
         }
 
-        pub(crate) fn files(&self) -> LibraryFiles {
-            LibraryFiles::new(&self.0.join("library.db")).unwrap()
+        pub(crate) fn files(&self) -> LibraryPaths {
+            LibraryPaths::new(&self.0.join("library.db")).unwrap()
         }
 
         pub(crate) fn names(&self) -> Vec<String> {
@@ -308,16 +433,19 @@ pub(crate) mod tests {
 
     #[test]
     fn the_files_are_named_after_the_database() {
-        let files = LibraryFiles::new(Path::new("/data/library.db")).unwrap();
-        assert_eq!(files.journal, Path::new("/data/library.db-journal"));
-        assert_eq!(files.wal, Path::new("/data/library.db-wal"));
-        assert_eq!(files.shm, Path::new("/data/library.db-shm"));
-        assert_eq!(files.key_check, Path::new("/data/library.db.kchk"));
+        let files = LibraryPaths::new(Path::new("/data/library.db")).unwrap();
+        assert_eq!(files.database(), Path::new("/data/library.db"));
+        assert_eq!(files.journal(), Path::new("/data/library.db-journal"));
+        assert_eq!(files.log(), Path::new("/data/library.db-wal"));
+        assert_eq!(files.log_index(), Path::new("/data/library.db-shm"));
+        assert_eq!(files.key_check(), Path::new("/data/library.db.kchk"));
+        assert_eq!(files.folder(), Path::new("/data"));
         assert_eq!(
-            LibraryFiles::new(Path::new("library.db")).unwrap().folder(),
+            LibraryPaths::new(Path::new("library.db")).unwrap().folder(),
             Path::new(".")
         );
-        assert!(LibraryFiles::new(Path::new("/")).is_err());
+        assert!(LibraryPaths::new(Path::new("/")).is_none());
+        assert_eq!(LibraryPaths::of(Path::new("/")), Err(OpenError::NotFound));
     }
 
     #[test]
@@ -345,24 +473,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_start_of_a_file_tells_empty_and_plain_apart() {
-        let folder = Folder::new();
-        let path = folder.0.join("f");
-        fs::write(&path, b"").unwrap();
-        assert_eq!(read_start(&path).unwrap(), Start::Empty);
-        fs::write(&path, b"SQLite format 3\0and more").unwrap();
-        assert_eq!(read_start(&path).unwrap(), Start::PlainSqlite);
-        fs::write(&path, b"SQLite format 3").unwrap();
-        assert_eq!(read_start(&path).unwrap(), Start::Other);
-        fs::write(&path, [0x5a; 4096]).unwrap();
-        assert_eq!(read_start(&path).unwrap(), Start::Other);
-        assert_eq!(
-            read_start(&folder.0.join("missing")).unwrap_err().kind(),
-            io::ErrorKind::NotFound
-        );
-    }
-
-    #[test]
     fn a_hard_link_never_replaces_a_file() {
         let folder = Folder::new();
         let files = folder.files();
@@ -370,7 +480,7 @@ pub(crate) mod tests {
         fs::write(&temporary, b"new").unwrap();
         fs::write(&files.db, b"old").unwrap();
         assert_eq!(
-            link_into_place(&files, &temporary, &files.db),
+            link_into_place(&files, &temporary, &files.db).map_err(OpenError::from),
             Err(OpenError::AlreadyExists)
         );
         assert_eq!(fs::read(&files.db).unwrap(), b"old");
@@ -387,22 +497,65 @@ pub(crate) mod tests {
         for name in [
             "library.db",
             "library.db.kchk",
+            "library.db.creating-0123456789abcdef",
+            "library.db.creating-0123456789abcdef-journal",
             "library.db.creating-ab",
-            "other.db.creating-ab",
+            "library.db.kchk.tmp-0123456789abcdef",
+            "other.db.creating-0123456789abcdef",
             "library.db-wal",
         ] {
             fs::write(folder.0.join(name), b"x").unwrap();
         }
-        remove_leftovers(&files, ".creating-").unwrap();
+        fs::create_dir(folder.0.join("library.db.creating-fedcba9876543210")).unwrap();
+        remove_leftovers(&files, &[Leftover::Creating, Leftover::CreatingJournal]).unwrap();
         assert_eq!(
             folder.names(),
             [
                 "library.db",
                 "library.db-wal",
+                "library.db.creating-ab",
+                "library.db.creating-fedcba9876543210",
                 "library.db.kchk",
-                "other.db.creating-ab"
+                "library.db.kchk.tmp-0123456789abcdef",
+                "other.db.creating-0123456789abcdef",
             ]
         );
+    }
+
+    #[test]
+    fn only_the_exact_generated_names_are_leftovers() {
+        let files = LibraryPaths::new(Path::new("/data/library.db")).unwrap();
+        let kind = |name: &str| files.leftover(OsStr::new(name));
+        assert_eq!(
+            kind("library.db.creating-0123456789abcdef"),
+            Some(Leftover::Creating)
+        );
+        assert_eq!(
+            kind("library.db.creating-0123456789abcdef-journal"),
+            Some(Leftover::CreatingJournal)
+        );
+        assert_eq!(
+            kind("library.db.kchk.tmp-0123456789abcdef"),
+            Some(Leftover::WritingKeyCheck)
+        );
+        for name in [
+            "library.db",
+            "library.db-journal",
+            "library.db-wal",
+            "library.db-shm",
+            "library.db.kchk",
+            "library.db.creating-",
+            "library.db.creating-archive",
+            "library.db.creating-0123456789abcde",
+            "library.db.creating-0123456789abcdef0",
+            "library.db.creating-0123456789ABCDEF",
+            "library.db.creating-0123456789abcdef-wal",
+            "library.db.kchk.tmp-0123456789abcdef-journal",
+            "library.db2.creating-0123456789abcdef",
+            "other.db.creating-0123456789abcdef",
+        ] {
+            assert_eq!(kind(name), None, "{name}");
+        }
     }
 
     /// Spec 008, T004: the interruption check's child runs this unit test again by its name, inside this crate's
@@ -459,9 +612,17 @@ pub(crate) mod tests {
         fn a_leftover_temporary_file_is_removed_by_the_next_write() {
             let folder = Folder::new();
             let files = folder.files();
-            fs::write(folder.0.join("library.db.kchk.tmp-00"), b"partial").unwrap();
+            fs::write(
+                folder.0.join("library.db.kchk.tmp-0123456789abcdef"),
+                b"partial",
+            )
+            .unwrap();
+            fs::write(folder.0.join("library.db.kchk.tmp-00"), b"not ours").unwrap();
             write_in_one_step(&files, &files.key_check, b"new").unwrap();
-            assert_eq!(folder.names(), ["library.db.kchk"]);
+            assert_eq!(
+                folder.names(),
+                ["library.db.kchk", "library.db.kchk.tmp-00"]
+            );
         }
     }
 }

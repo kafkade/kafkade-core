@@ -113,6 +113,31 @@ kafkade-store = { workspace = true, features = ["sqlcipher"] }
 rusqlite = { workspace = true, features = ["bundled-sqlcipher"] }
 ```
 
+At launch, the app serializes its own start: nothing else touches the library while it decides. It inspects the
+library's path, then creates or opens ([spec 010](../specs/010-store-inspect-create/spec.md)):
+
+- **None of the library's files is there** (`present.any_library_file()` is `false`; leftovers don't count): create,
+  with the app's migration set and `set.last_step()`. The library appears only once it is migrated. If the app saved
+  a new key before an earlier attempt that stopped, it reuses that key exactly in this case.
+- **The library reads, or needs a journal repaired**: open it, with repair allowed if the key check agrees, then
+  migrate.
+- **Anything else** (not a file, not encrypted, doesn't open, or a library file without a database): refuse and tell
+  the person. Never create over it.
+
+Create at one path one at a time. A failed creation's `CreateError` says what that call left, but only a fresh
+inspection says what is at the path.
+
+Moving from 0.2.x, `create` takes the set and the step, and the app's separate `migrate` after it goes:
+
+```rust
+// 0.2.x
+let mut library = kafkade_store::create(path, &key, &app, provider)?;
+SET.migrate(&mut library)?;
+
+// from spec 010's release
+let library = kafkade_store::create(path, &key, &app, provider, &SET, SET.last_step())?;
+```
+
 Rules:
 
 - **Always use a release tag**, never a branch. Commit `Cargo.lock` and

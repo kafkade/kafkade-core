@@ -4,7 +4,18 @@
 mod common;
 use common::*;
 use kafkade_crypt::DatabaseKey;
-use kafkade_store::{OpenError, Provider, Repair};
+use kafkade_store::{Migration, MigrationSet, OpenError, Provider, Repair};
+
+/// A made-up migration set to create libraries with.
+static SET: MigrationSet = MigrationSet::new(
+    "test-notes",
+    &[Migration {
+        step: 1,
+        name: "settings",
+        sql: "CREATE TABLE setting (id INTEGER PRIMARY KEY);",
+    }],
+);
+
 use std::fs;
 use std::path::Path;
 
@@ -89,10 +100,10 @@ fn nothing_secret_appears_in_any_result() {
     check(&open(Repair::Refuse), dir.path()); // not encrypted
     fs::remove_file(&db).unwrap();
 
-    let created = kafkade_store::create(&db, &the_key(), &app(), PROVIDER);
+    let created = kafkade_store::create(&db, &the_key(), &app(), PROVIDER, &SET, 1);
     assert_secret_free(&format!("{created:?}"), dir.path());
     drop(created);
-    let again = kafkade_store::create(&db, &the_key(), &app(), PROVIDER);
+    let again = kafkade_store::create(&db, &the_key(), &app(), PROVIDER, &SET, 1);
     assert_secret_free(&format!("{again:?}"), dir.path()); // already exists
 
     let opened = open(Repair::Refuse);

@@ -33,26 +33,68 @@ const FORBIDDEN_FIRST_WORDS: &[&str] = &[
     "VACUUM",
 ];
 
-struct Header {
-    mark: u32,
-    version: u32,
+/// Where a database stands against a migration set, from its header alone (spec 010). The runner refuses every
+/// standing but [`Standing::NotStarted`], [`Standing::PartWay`] and [`Standing::Complete`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Standing {
+    /// No set's mark and no schema objects: a new file.
+    NotStarted,
+    /// Marked for this set, at `step`, before the set's `last`.
+    PartWay { step: u32, last: u32 },
+    /// Marked for this set, at its last step.
+    Complete { step: u32 },
+    /// Marked for this set, further along than it knows.
+    Newer { found: u32, known: u32 },
+    /// Marked as another set's.
+    AnotherSet,
+    /// No set's mark, but schema objects.
+    UnmarkedNotEmpty,
+    /// No set's mark, but a version number: something else set it.
+    UnmarkedNumbered { found: u32 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Header {
+    pub(crate) mark: u32,
+    pub(crate) version: u32,
+    pub(crate) has_objects: bool,
+}
+
+/// The standing of a database with these header values against `set`, as the runner classifies it. `Err` only for an
+/// invalid set.
+pub(crate) fn standing(
+    set: &MigrationSet,
+    application_id: u32,
+    user_version: u32,
     has_objects: bool,
+) -> Result<Standing, StoreError> {
+    set.check()?;
+    Ok(set.standing_of(&Header {
+        mark: application_id,
+        version: user_version,
+        has_objects,
+    }))
+}
+
+/// Reads the header values in one read transaction when the connection has none open, so they come from one snapshot.
+/// Works on a read-only connection.
+pub(crate) fn read_header_snapshot(conn: &Connection) -> rusqlite::Result<Header> {
+    if conn.is_autocommit() {
+        let tx = Transaction::new_unchecked(conn, TransactionBehavior::Deferred)?;
+        let header = read_header(&tx)?;
+        tx.finish()?;
+        Ok(header)
+    } else {
+        read_header(conn)
+    }
 }
 
 impl MigrationSet {
     /// How far a database has migrated, changing nothing. Works on a read-only connection.
     pub fn progress(&self, conn: &Connection) -> Result<Progress, StoreError> {
         self.check()?;
-        let header = if conn.is_autocommit() {
-            // A read transaction, so the values come from one snapshot.
-            let tx = Transaction::new_unchecked(conn, TransactionBehavior::Deferred)?;
-            let header = read_header(&tx)?;
-            tx.finish()?;
-            header
-        } else {
-            read_header(conn)?
-        };
-        self.classify(&header)
+        self.classify(&read_header_snapshot(conn)?)
     }
 
     /// Applies every missing step.
@@ -75,20 +117,35 @@ impl MigrationSet {
         })
     }
 
-    fn classify(&self, header: &Header) -> Result<Progress, StoreError> {
+    /// The one classification of a header against this set, which the runner and inspecting share.
+    fn standing_of(&self, header: &Header) -> Standing {
         let last = self.last();
         match (header.mark, header.version) {
-            (0, 0) if !header.has_objects => Ok(Progress::Empty),
-            (0, 0) => Err(StoreError::UnmarkedNotEmpty),
-            (0, found) => Err(StoreError::UnmarkedNumbered { found }),
+            (0, 0) if !header.has_objects => Standing::NotStarted,
+            (0, 0) => Standing::UnmarkedNotEmpty,
+            (0, found) => Standing::UnmarkedNumbered { found },
             (mark, found) if mark == self.mark() => {
                 if found > last {
-                    Err(StoreError::Ahead { found, known: last })
+                    Standing::Newer { found, known: last }
+                } else if found == last {
+                    Standing::Complete { step: found }
                 } else {
-                    Ok(Progress::At { step: found, last })
+                    Standing::PartWay { step: found, last }
                 }
             }
-            _ => Err(StoreError::AnotherSet),
+            _ => Standing::AnotherSet,
+        }
+    }
+
+    fn classify(&self, header: &Header) -> Result<Progress, StoreError> {
+        match self.standing_of(header) {
+            Standing::NotStarted => Ok(Progress::Empty),
+            Standing::PartWay { step, last } => Ok(Progress::At { step, last }),
+            Standing::Complete { step } => Ok(Progress::At { step, last: step }),
+            Standing::Newer { found, known } => Err(StoreError::Ahead { found, known }),
+            Standing::AnotherSet => Err(StoreError::AnotherSet),
+            Standing::UnmarkedNotEmpty => Err(StoreError::UnmarkedNotEmpty),
+            Standing::UnmarkedNumbered { found } => Err(StoreError::UnmarkedNumbered { found }),
         }
     }
 
@@ -307,7 +364,60 @@ fn first_word(sql: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::{first_word, mentions_pragma};
+    use super::{first_word, mentions_pragma, standing};
+    use crate::{Migration, MigrationSet, Standing, StoreError};
+
+    static TWO: &[Migration] = &[
+        Migration {
+            step: 1,
+            name: "first",
+            sql: "CREATE TABLE widget (id INTEGER PRIMARY KEY);",
+        },
+        Migration {
+            step: 2,
+            name: "second",
+            sql: "CREATE TABLE gadget (id INTEGER PRIMARY KEY);",
+        },
+    ];
+    static SET: MigrationSet = MigrationSet::new("test-standing", TWO);
+
+    /// Spec 010, data model "Standing against a migration set": one case per row.
+    #[test]
+    fn the_standing_follows_the_three_header_values() {
+        let mark = SET.mark();
+        let cases = [
+            ((0, 0, false), Standing::NotStarted),
+            ((mark, 0, true), Standing::PartWay { step: 0, last: 2 }),
+            ((mark, 1, true), Standing::PartWay { step: 1, last: 2 }),
+            ((mark, 2, true), Standing::Complete { step: 2 }),
+            ((mark, 3, true), Standing::Newer { found: 3, known: 2 }),
+            ((mark ^ 1, 1, true), Standing::AnotherSet),
+            ((0, 0, true), Standing::UnmarkedNotEmpty),
+            ((0, 4, true), Standing::UnmarkedNumbered { found: 4 }),
+            ((0, 4, false), Standing::UnmarkedNumbered { found: 4 }),
+        ];
+        for ((application_id, user_version, has_objects), expected) in cases {
+            assert_eq!(
+                standing(&SET, application_id, user_version, has_objects).unwrap(),
+                expected,
+                "{application_id} {user_version} {has_objects}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_invalid_set_has_no_standing() {
+        static GAP: &[Migration] = &[Migration {
+            step: 2,
+            name: "second",
+            sql: "CREATE TABLE gadget (id INTEGER PRIMARY KEY);",
+        }];
+        let set = MigrationSet::new("test-gap", GAP);
+        assert!(matches!(
+            standing(&set, 0, 0, false),
+            Err(StoreError::InvalidSet { .. })
+        ));
+    }
 
     #[test]
     fn pragma_is_found_only_as_a_word() {
@@ -415,11 +525,14 @@ mod interrupted {
     fn a_killed_migration_is_at_a_whole_step() {
         Interruption::new()
             .setup(|dir| {
+                // Created at step 1, so the operation has steps 2 and 3 to migrate (spec 010, T022).
                 crate::create(
                     &dir.join("library.db"),
                     &DatabaseKey::from_bytes(&KEY),
                     &app(),
                     Provider::OpenSsl,
+                    &SET,
+                    1,
                 )
                 .unwrap();
             })
@@ -462,8 +575,6 @@ mod interrupted {
             .secret(&KEY)
             .witness("library.db")
             .expect_points(&[
-                "before the commit of a step",
-                "after the commit of a step",
                 "before the commit of a step",
                 "after the commit of a step",
                 "before the commit of a step",

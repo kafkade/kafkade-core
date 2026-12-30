@@ -2,9 +2,11 @@
 //! connection (spec 005; data model "What opening decides"; plan Revision 1).
 
 use crate::engine;
-use crate::files::{self, LibraryFiles, ReadMode, Start};
+use crate::files::{self, LibraryPaths, ReadMode};
 use crate::key;
-use crate::outcome::{KeyCheckState, Library, OpenError, Opened, Provider, Repair, code};
+use crate::outcome::{
+    JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair, RepairReason, code,
+};
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck, KeyCheckResult};
 use rusqlite::{Connection, OpenFlags, ffi};
 use std::io;
@@ -28,10 +30,12 @@ pub fn open(
     repair: Repair,
 ) -> Result<Opened, OpenError> {
     engine::check(provider)?;
-    let files = LibraryFiles::new(path)?;
-    match files::read_start(&files.db) {
-        Ok(Start::Other) => {}
-        Ok(Start::Empty | Start::PlainSqlite) => return Err(OpenError::NotEncrypted),
+    let files = LibraryPaths::of(path)?;
+    // Never a handle of our own on the database: closing it would release the locks of every connection this process
+    // holds on the file (spec 010, research R11).
+    match std::fs::metadata(&files.db) {
+        Ok(found) if found.len() == 0 => return Err(OpenError::NotEncrypted),
+        Ok(_) => {}
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Err(OpenError::NotFound),
         Err(e) => return Err(e.into()),
     }
@@ -40,8 +44,12 @@ pub fn open(
     let mut repaired = false;
     match read_only_check(&files, key, provider) {
         Ok(()) => {}
-        Err(Probe::DoesntOpen) => return Err(doesnt_open(check)),
-        Err(Probe::NeedsRepair) => {
+        Err(Probe::DoesntOpen) => {
+            refuse_unencrypted(&files.db)?;
+            return Err(doesnt_open(check));
+        }
+        Err(Probe::NeedsRepair(_)) => {
+            refuse_unencrypted(&files.db)?;
             if repair == Repair::AllowIfKeyCheckMatches
                 && check == Check::Found(KeyCheckResult::Matches)
             {
@@ -52,11 +60,12 @@ pub fn open(
         }
         Err(Probe::Failed(e)) => return Err(e),
     }
+    stop_point("after the read-only check")?;
 
     files::test_point("before the writable open");
     let conn = open_writable(&files.db, key, provider).map_err(|probe| match probe {
         Probe::DoesntOpen => doesnt_open(check),
-        Probe::NeedsRepair => OpenError::NeedsRepair,
+        Probe::NeedsRepair(_) => OpenError::NeedsRepair,
         Probe::Failed(e) => e,
     })?;
     files::test_point("after the writable open");
@@ -71,6 +80,24 @@ pub fn open(
     })
 }
 
+/// Refuses an unencrypted SQLite database as [`OpenError::NotEncrypted`], found by reading it through SQLite without a
+/// key. Called when the keyed check didn't read the database, and before any repair, so an unencrypted database is never
+/// repaired. Immutable, so it ignores a journal and writes nothing; it passes only when the read says "not a database".
+pub(crate) fn refuse_unencrypted(db: &Path) -> Result<(), OpenError> {
+    let failed = |e: rusqlite::Error| OpenError::Database(code(&e));
+    let uri = files::read_uri(db, ReadMode::Immutable)?;
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
+        | OpenFlags::SQLITE_OPEN_URI
+        | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(uri, flags).map_err(failed)?;
+    engine::keep_temporary_storage_in_memory(&conn)?;
+    match conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())) {
+        Ok(()) => Err(OpenError::NotEncrypted),
+        Err(e) if code(&e) & 0xff == ffi::SQLITE_NOTADB => Ok(()),
+        Err(e) => Err(failed(e)),
+    }
+}
+
 /// What the key check beside the database says about `key`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Check {
@@ -78,7 +105,7 @@ pub(crate) enum Check {
     Found(KeyCheckResult),
 }
 
-pub(crate) fn read_key_check(files: &LibraryFiles, key: &DatabaseKey, app: &AppId) -> Check {
+pub(crate) fn read_key_check(files: &LibraryPaths, key: &DatabaseKey, app: &AppId) -> Check {
     match std::fs::read(&files.key_check) {
         Ok(bytes) => Check::Found(KeyCheck::compare(&bytes, key, app)),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Check::Missing,
@@ -87,7 +114,7 @@ pub(crate) fn read_key_check(files: &LibraryFiles, key: &DatabaseKey, app: &AppI
     }
 }
 
-fn state(check: Check) -> KeyCheckState {
+pub(crate) fn state(check: Check) -> KeyCheckState {
     match check {
         Check::Found(KeyCheckResult::Matches) => KeyCheckState::Matches,
         Check::Found(KeyCheckResult::Unsupported) => KeyCheckState::Unsupported,
@@ -96,7 +123,7 @@ fn state(check: Check) -> KeyCheckState {
 }
 
 /// The format's key check table, for a database that doesn't open.
-fn doesnt_open(check: Check) -> OpenError {
+pub(crate) fn doesnt_open(check: Check) -> OpenError {
     match check {
         Check::Found(KeyCheckResult::Matches) => OpenError::ProbablyDamaged,
         Check::Found(KeyCheckResult::DoesntMatch) => OpenError::ProbablyWrongKey,
@@ -109,33 +136,100 @@ pub(crate) enum Probe {
     /// Page 1 doesn't decrypt with the key.
     DoesntOpen,
     /// SQLite must write before the database can be read.
-    NeedsRepair,
+    NeedsRepair(RepairReason),
     Failed(OpenError),
 }
 
 /// Opens read-only in the mode the files present call for, applies the key, checks the provider and reads page 1.
-/// Creates and changes nothing: verified in `tests/readonly_probe.rs`.
+/// Creates and changes nothing: verified in `tests/readonly_probe.rs`. With neither a journal nor a log, nothing can
+/// be in progress, so it reads the database file alone (spec 005); otherwise it reads as inspecting does (spec 010,
+/// FR-022).
+///
+/// It relies on the app serializing launch: nothing else writes to the library, checkpoints or recovers it, changes
+/// its journal format, or creates or removes its journal files during the call (spec 010, research R1).
 pub(crate) fn read_only_check(
-    files: &LibraryFiles,
+    files: &LibraryPaths,
     key: &DatabaseKey,
     provider: Provider,
 ) -> Result<(), Probe> {
-    let mode = files::read_mode(files);
-    // A log without its index can't be read without writing one. SQLite on Unix takes the lock and then refuses; on
-    // Windows it creates the index, even with readonly_shm=1, so the check refuses before SQLite sees the files. A
-    // holder in exclusive locking mode keeps its index in memory, so on Windows it reads as needing repair, not busy
-    // (plan Revision 2).
-    #[cfg(windows)]
-    if mode == ReadMode::ReadOnlyShm && !files.shm.exists() {
-        return Err(Probe::NeedsRepair);
+    let conn = if files::read_mode(files) == ReadMode::Immutable {
+        connect(files, ReadMode::Immutable, key, provider)?
+    } else {
+        read_without_writing(files, key, provider)?.conn
+    };
+    conn.close()
+        .map_err(|(_, e)| probe(&e, ReadMode::Immutable))
+}
+
+/// A read-only connection that proved the key, and the journal format the file records.
+pub(crate) struct ReadOnly {
+    pub(crate) conn: Connection,
+    pub(crate) journal: JournalFormat,
+}
+
+/// Opens the library read-only without creating, changing or removing any file, in the steps of spec 010's research
+/// R1: with a log, `readonly_shm`; otherwise a probe without locks only to tell the formats apart, then a locked read
+/// for a rollback-format library, or an immutable one for a write-ahead-log library with no log.
+pub(crate) fn read_without_writing(
+    files: &LibraryPaths,
+    key: &DatabaseKey,
+    provider: Provider,
+) -> Result<ReadOnly, Probe> {
+    if files.wal.exists() {
+        // A log without its index can't be read without writing one. SQLite on Unix takes the lock and then refuses;
+        // on Windows it creates the index, even with readonly_shm=1, so this refuses before SQLite sees the files. A
+        // holder in exclusive locking mode keeps its index in memory, so on Windows it reads as needing repair, not
+        // busy (spec 005, plan Revision 2; spec 010, plan Revision 3).
+        #[cfg(windows)]
+        if !files.shm.exists() {
+            return Err(Probe::NeedsRepair(RepairReason::LogIndex));
+        }
+        let conn = connect(files, ReadMode::ReadOnlyShm, key, provider)?;
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .map_err(|e| probe(&e, ReadMode::ReadOnlyShm))?;
+        let journal = if mode.eq_ignore_ascii_case("wal") {
+            JournalFormat::WriteAhead
+        } else {
+            JournalFormat::Rollback
+        };
+        return Ok(ReadOnly { conn, journal });
     }
+    // Only exactly "can't open" says write-ahead log: SQLite looks for a hot journal before it looks at the format, so
+    // a journal to roll back answers first. Every other failure is left to the locked read, or is that error.
+    let journal = match connect(files, ReadMode::NoLock, key, provider) {
+        Ok(conn) => {
+            drop(conn);
+            JournalFormat::Rollback
+        }
+        Err(Probe::Failed(OpenError::Database(ffi::SQLITE_CANTOPEN))) => JournalFormat::WriteAhead,
+        Err(Probe::DoesntOpen | Probe::NeedsRepair(RepairReason::RollbackJournal)) => {
+            JournalFormat::Rollback
+        }
+        Err(other) => return Err(other),
+    };
+    let mode = match journal {
+        JournalFormat::Rollback => ReadMode::ReadOnly,
+        JournalFormat::WriteAhead => ReadMode::Immutable,
+    };
+    let conn = connect(files, mode, key, provider)?;
+    Ok(ReadOnly { conn, journal })
+}
+
+/// Opens the database read-only in `mode` and proves the key.
+fn connect(
+    files: &LibraryPaths,
+    mode: ReadMode,
+    key: &DatabaseKey,
+    provider: Provider,
+) -> Result<Connection, Probe> {
     let uri = files::read_uri(&files.db, mode).map_err(Probe::Failed)?;
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
         | OpenFlags::SQLITE_OPEN_URI
         | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let conn = Connection::open_with_flags(uri, flags).map_err(|e| probe(&e, mode))?;
     prove(&conn, key, provider, mode)?;
-    conn.close().map_err(|(_, e)| probe(&e, mode))
+    Ok(conn)
 }
 
 /// Opens for writing, never creating, and proves the key again.
@@ -177,19 +271,33 @@ fn probe(e: &rusqlite::Error, mode: ReadMode) -> Probe {
     match extended & 0xff {
         ffi::SQLITE_NOTADB => Probe::DoesntOpen,
         ffi::SQLITE_BUSY | ffi::SQLITE_LOCKED => Probe::Failed(OpenError::Busy),
+        _ if extended == ffi::SQLITE_READONLY_ROLLBACK => {
+            Probe::NeedsRepair(RepairReason::RollbackJournal)
+        }
         _ if matches!(
             extended,
-            ffi::SQLITE_READONLY_ROLLBACK
-                | ffi::SQLITE_READONLY_RECOVERY
-                | ffi::SQLITE_READONLY_CANTINIT
+            ffi::SQLITE_READONLY_RECOVERY | ffi::SQLITE_READONLY_CANTINIT
         ) =>
         {
-            Probe::NeedsRepair
+            Probe::NeedsRepair(RepairReason::LogIndex)
         }
         // With a log beside the database and its index unusable, a read-only open can't start.
-        ffi::SQLITE_CANTOPEN if mode == ReadMode::ReadOnlyShm => Probe::NeedsRepair,
+        ffi::SQLITE_CANTOPEN if mode == ReadMode::ReadOnlyShm => {
+            Probe::NeedsRepair(RepairReason::LogIndex)
+        }
         _ => Probe::Failed(OpenError::Database(extended)),
     }
+}
+
+/// A failure a test injects at `name`; nothing outside this crate's unit tests.
+#[cfg(test)]
+fn stop_point(name: &'static str) -> Result<(), OpenError> {
+    Ok(crate::files::tests::stop_point(name)?)
+}
+
+#[cfg(not(test))]
+fn stop_point(_name: &'static str) -> Result<(), OpenError> {
+    Ok(())
 }
 
 impl Library {
@@ -199,10 +307,10 @@ impl Library {
     /// and when it is a newer version than this build knows, which is left alone. The new key check replaces the old
     /// one in one step.
     pub fn repair_key_check(&self, key: &DatabaseKey, app: &AppId) -> Result<(), OpenError> {
-        let files = LibraryFiles::new(&self.db)?;
+        let files = LibraryPaths::of(&self.db)?;
         read_only_check(&files, key, self.provider).map_err(|probe| match probe {
             Probe::DoesntOpen => OpenError::ProbablyWrongKey,
-            Probe::NeedsRepair => OpenError::NeedsRepair,
+            Probe::NeedsRepair(_) => OpenError::NeedsRepair,
             Probe::Failed(e) => e,
         })?;
         match read_key_check(&files, key, app) {
@@ -213,6 +321,7 @@ impl Library {
                 let check =
                     KeyCheck::make(key, app).map_err(|_| OpenError::File(io::ErrorKind::Other))?;
                 files::write_in_one_step(&files, &files.key_check, &check.to_bytes())
+                    .map_err(OpenError::from)
             }
         }
     }
@@ -239,7 +348,16 @@ mod interrupted {
         let work = Folder::new();
         let source = work.0.join("library.db");
         let key = DatabaseKey::from_bytes(&KEY);
-        let library = crate::create(&source, &key, &app(), Provider::OpenSsl).unwrap();
+        let set = &crate::files::tests::TWO_STEPS;
+        let library = crate::create(
+            &source,
+            &key,
+            &app(),
+            Provider::OpenSsl,
+            set,
+            set.last_step(),
+        )
+        .unwrap();
         library
             .execute_batch(&format!(
                 "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
@@ -287,7 +405,10 @@ mod interrupted {
                     Provider::OpenSsl,
                     Repair::Refuse,
                 );
-                let repaired = *stop != Stop::Point("before the writable open#1".to_owned());
+                let repaired = !matches!(
+                    stop,
+                    Stop::Point(p) if p == "after the read-only check#1" || p == "before the writable open#1"
+                );
                 match opened {
                     Err(OpenError::NeedsRepair) if !repaired => Ok(()),
                     Err(OpenError::NotFound) => Err("not-found"),
@@ -313,7 +434,127 @@ mod interrupted {
             .marker(MARKER)
             .secret(&KEY)
             .witness("library.db")
-            .expect_points(&["before the writable open", "after the writable open"])
+            .expect_points(&[
+                "after the read-only check",
+                "before the writable open",
+                "after the writable open",
+            ])
             .run(&kafkade_testkit::this_test!());
+    }
+
+    /// A write-ahead-log library with a stray journal and no log, with copies of its files in `before/` (spec 010,
+    /// row L27).
+    fn write_ahead_library_with_stray_journal(dir: &Path, journal: &[u8]) {
+        let key = DatabaseKey::from_bytes(&KEY);
+        let set = &crate::files::tests::TWO_STEPS;
+        let library = crate::create(
+            &dir.join("library.db"),
+            &key,
+            &app(),
+            Provider::OpenSsl,
+            set,
+            set.last_step(),
+        )
+        .unwrap();
+        let mode: String = library
+            .query_row("PRAGMA journal_mode = WAL", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(mode, "wal");
+        library
+            .execute_batch(&format!(
+                "CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+                 INSERT INTO note (body) VALUES ('made-up note {MARKER}');"
+            ))
+            .unwrap();
+        library.into_connection().close().unwrap();
+        fs::write(dir.join("library.db-journal"), journal).unwrap();
+        let before = dir.join("before");
+        fs::create_dir(&before).unwrap();
+        for name in ["library.db", "library.db-journal", "library.db.kchk"] {
+            fs::copy(dir.join(name), before.join(name)).unwrap();
+        }
+    }
+
+    /// Every file of the library is as `write_ahead_library_with_stray_journal` left it, and there are no others.
+    fn unchanged(dir: &Path) -> Result<(), &'static str> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .map_err(|_| "cant-list")?
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n != "before" && n != "tmp")
+            .collect();
+        names.sort();
+        if names != ["library.db", "library.db-journal", "library.db.kchk"] {
+            return Err("files-added-or-removed");
+        }
+        for name in &names {
+            let now = fs::read(dir.join(name)).map_err(|_| "cant-read")?;
+            let then = fs::read(dir.join("before").join(name)).map_err(|_| "cant-read")?;
+            if now != then {
+                return Err("a-file-changed");
+            }
+        }
+        Ok(())
+    }
+
+    /// L27: opening a write-ahead-log library with a stray `journal`, stopped by a real kill after its read-only
+    /// check, finds every file as it was; run to the end, it opens. One `Interruption` per test (spec 008).
+    fn a_stray_journal_is_read_without_writing(journal: &'static [u8], test: &str) {
+        Interruption::new()
+            .setup(move |dir| write_ahead_library_with_stray_journal(dir, journal))
+            .operation(|dir| {
+                let key = DatabaseKey::from_bytes(&KEY);
+                open(
+                    &dir.join("library.db"),
+                    &key,
+                    &app(),
+                    Provider::OpenSsl,
+                    Repair::Refuse,
+                )
+                .unwrap();
+            })
+            .check(|dir, stop| match stop {
+                Stop::Point(p)
+                    if p == "after the read-only check#1" || p == "before the writable open#1" =>
+                {
+                    unchanged(dir)
+                }
+                _ => Ok(()),
+            })
+            .marker(MARKER)
+            .secret(&KEY)
+            .expect_points(&["after the read-only check", "before the writable open"])
+            .run(test);
+    }
+
+    #[test]
+    fn an_empty_stray_journal_beside_a_write_ahead_library_is_read_without_writing() {
+        a_stray_journal_is_read_without_writing(b"", &kafkade_testkit::this_test!());
+    }
+
+    #[test]
+    fn a_zeroed_stray_journal_beside_a_write_ahead_library_is_read_without_writing() {
+        a_stray_journal_is_read_without_writing(&[0; 512], &kafkade_testkit::this_test!());
+    }
+
+    /// L27: a failure injected right after the read-only check leaves every file as it was.
+    #[test]
+    fn a_refusal_after_the_read_only_check_leaves_a_stray_journal_library_unchanged() {
+        for journal in [&b""[..], &[0u8; 512][..]] {
+            let folder = Folder::new();
+            write_ahead_library_with_stray_journal(&folder.0, journal);
+            let key = DatabaseKey::from_bytes(&KEY);
+            {
+                let _stop = crate::files::tests::stop_at("after the read-only check");
+                let opened = open(
+                    &folder.0.join("library.db"),
+                    &key,
+                    &app(),
+                    Provider::OpenSsl,
+                    Repair::Refuse,
+                );
+                assert_eq!(opened.unwrap_err(), OpenError::File(io::ErrorKind::Other));
+            }
+            assert_eq!(unchanged(&folder.0), Ok(()));
+        }
     }
 }

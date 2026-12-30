@@ -6,6 +6,26 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+`kafkade-store` can inspect a library without changing any file, and creates a library that appears only once it is migrated ([spec 010](specs/010-store-inspect-create/spec.md)). This breaks apps that call `create`: it takes the migration set and the creation step, and returns a `CreateError`. It fixes no security problem.
+
+### Added
+
+- `kafkade_store::inspect` reports what is at a library's path: which of the library's files and leftovers are there (`Present`), the key check's state, and the database's state (`Database`), with its `Header` (`application_id`, `user_version`, `JournalFormat`) and its `Standing` against a migration set, from the runner's own classification. It creates, changes and removes nothing.
+- `LibraryPaths` names a library's files, and `CREATING`, `WRITING_KEY_CHECK` and `Leftover` name the store's temporary leftovers; only the exact generated names are leftovers.
+- `MigrationSet::last_step`, and `RepairReason`, which says why a library needs repair.
+- Vault format, version 0: the library's file names and leftovers, creating, inspecting, when an app may reuse a saved key, and rows L21 to L28. No byte changes.
+
+### Changed
+
+- **Breaking:** `create(path, key, app, provider, set, step)` builds and migrates the database under a temporary name, and only then puts it at the path, so a library there has always reached its creation step. It returns a `CreateError` that says what the call left: nothing (`NotCreated`, `Migration`), the library without its key check (`PublishedWithoutKeyCheck`), or both (`Published`). Replace `create(…)` followed by `SET.migrate(…)` with `create(…, &SET, SET.last_step())`.
+- Apps serialize their launch and create at one path one at a time; inspecting and opening rely on it.
+- Creating removes only the exact leftover names it makes, never another name that starts the same way.
+
+### Fixed
+
+- Opening no longer opens the database file outside SQLite. On Linux and macOS, closing that handle released the locks of connections the app already held on the library, so another process could write at the same time.
+- Opening no longer creates `-shm` and `-wal` beside a write-ahead-log library with a stray journal before it decides.
+
 ## [0.2.2] - 2026-12-28
 
 `kafkade-store` keeps SQLite's temporary storage in memory, which SQLCipher doesn't encrypt, and refuses database code that can't. Nothing breaks: an app on 0.2.1 with `rusqlite`'s bundled SQLCipher updates without changes, and should drop any `temp_store` setting of its own. It fixes no security problem.

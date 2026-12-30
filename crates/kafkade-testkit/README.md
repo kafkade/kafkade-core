@@ -23,15 +23,15 @@ tests, the same way ([contract](../../specs/008-testkit-shared-checks/contracts/
 | --- | --- | --- |
 | **C1** Nothing readable at rest | Runs each journey with a marker in every piece of content, then scans the library's folder, its caches and its temporary folder: with `scan::Scan` in its Rust tests, or with `kafkade-scan` on its container | The report passes |
 | **C2** No secret in files or text | Scans the same folders with its made-up keys as secrets, and checks every error, debug output and log line its tests capture with `secrecy::check` | Both pass |
-| **C3** Interruptions leave the library | Runs creating, opening, migrating and one save as `interrupt::Interruption`s: named points around each commit it can place, `interrupt::tick()` from SQLite's progress handler on each connection it holds, `expect_points`, `expect_ticks` where it holds the connection, a `witness` on a database that existed before, and a check that opening gives "open", "needs repair" or the expected refusal with the state before or after. Around `create`, "not found" is correct before the call | Every run passes |
+| **C3** Interruptions leave the library | Runs creating, opening, migrating and one save as `interrupt::Interruption`s: named points around each commit it can place, `interrupt::tick()` from SQLite's progress handler on each connection it holds, `expect_points`, `expect_ticks` where it holds the connection, a `witness` on a database that existed before, and a check that opening gives "open", "needs repair" or the expected refusal with the state before or after. Around `create`, "not found" is correct until the library is linked into place, which happens only after its migrations, inside the call | Every run passes |
 | **C4** Nothing readable after an interruption | The same runs, with the marker and secrets; the scan runs before the check reopens anything | Every run's scan passes |
 
 **How an app shows it passed**: these tests run in the app's CI on every pull request, and the app's spec or Phase 1
 issue links a passing run. The testkit reports nowhere: no telemetry.
 
 **What points and ticks reach**: only code that calls them. An app ticks on connections it holds, and stops around
-`kafkade-store`'s calls; the steps inside `create`, `open` and the migration runner are stopped at by
-`kafkade-store`'s own unit tests.
+`kafkade-store`'s calls; the steps inside `create`, including the migrations it runs before the library appears,
+`open` and the migration runner are stopped at by `kafkade-store`'s own unit tests.
 
 **What the checks can't show**: files deleted as soon as they are made, such as SQLite's temporary files on Unix,
 aren't visible to any scan. SQLCipher doesn't encrypt temporary files, so keeping SQLite's temporary storage in memory

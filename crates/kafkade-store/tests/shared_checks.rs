@@ -149,8 +149,17 @@ mod encrypted {
         kafkade_crypt::DatabaseKey::from_bytes(&KEY)
     }
 
+    /// Creates at step 1, so the checks that migrate still have step 2 to run (spec 010, T022).
     fn create(dir: &Path) -> kafkade_store::Library {
-        kafkade_store::create(&dir.join("library.db"), &the_key(), &app(), PROVIDER).unwrap()
+        kafkade_store::create(
+            &dir.join("library.db"),
+            &the_key(),
+            &app(),
+            PROVIDER,
+            &SET,
+            1,
+        )
+        .unwrap()
     }
 
     fn open(dir: &Path, repair: Repair) -> Result<kafkade_store::Opened, OpenError> {
@@ -258,7 +267,8 @@ mod encrypted {
         let missing = open(dir.path(), Repair::Refuse).unwrap_err();
         keep(&missing, missing.to_string());
         let mut library = create(dir.path());
-        let again = kafkade_store::create(&dir.db(), &the_key(), &app(), PROVIDER).unwrap_err();
+        let again =
+            kafkade_store::create(&dir.db(), &the_key(), &app(), PROVIDER, &SET, 1).unwrap_err();
         keep(&again, again.to_string());
         SET.migrate(&mut library).unwrap();
         save_notes(&library, 1, 5);

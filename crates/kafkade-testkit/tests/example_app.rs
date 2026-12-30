@@ -43,12 +43,17 @@ fn library_path(dir: &Path) -> PathBuf {
     dir.join("notes.db")
 }
 
-/// The app's "first launch": create the library and bring its schema up to date.
+/// The app's "first launch": create the library, already at the schema's last step.
 fn first_launch(dir: &Path) -> Library {
-    let mut library = kafkade_store::create(&library_path(dir), &key(), &app(), Provider::OpenSsl)
-        .expect("a new library");
-    SCHEMA.migrate(&mut library).expect("migrated");
-    library
+    kafkade_store::create(
+        &library_path(dir),
+        &key(),
+        &app(),
+        Provider::OpenSsl,
+        &SCHEMA,
+        SCHEMA.last_step(),
+    )
+    .expect("a new library")
 }
 
 fn launch(dir: &Path, repair: Repair) -> Result<Library, OpenError> {
@@ -147,9 +152,16 @@ fn c3_c4_an_interrupted_first_launch() {
     Interruption::new()
         .operation(|dir| {
             interrupt::point("before the first launch");
-            let mut library =
-                kafkade_store::create(&library_path(dir), &key(), &app(), Provider::OpenSsl)
-                    .unwrap();
+            // Created at the first step and migrated the rest of the way, so the migration can be interrupted too.
+            let mut library = kafkade_store::create(
+                &library_path(dir),
+                &key(),
+                &app(),
+                Provider::OpenSsl,
+                &SCHEMA,
+                1,
+            )
+            .unwrap();
             interrupt::point("created");
             library
                 .progress_handler(
