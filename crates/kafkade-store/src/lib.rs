@@ -1,17 +1,25 @@
-//! Shared storage for the kafkade apps: safe opening of an encrypted library, and a runner for
-//! an app's migrations.
+//! Shared storage for the kafkade apps: inspecting, creating and safely opening an encrypted
+//! library, and a runner for an app's migrations.
 //!
 //! # Opening
 //!
 //! A library is a SQLCipher 4 database with a raw 32-byte key, and a key check beside it named
 //! after the database with `.kchk` added
 //! ([vault format](https://github.com/kafkade/kafkade-core/blob/main/docs/vault-format.md#local-library)).
-//! [`create`] makes one; [`open`] opens one and never creates anything. Both refuse, before
-//! touching any file, unless the linked SQLite is SQLCipher, at least 4.21.0, and using the
-//! crypto provider the app names. `open` checks read-only first, gives SQLCipher the key through
-//! its key call rather than SQL text, reads page 1, and compares the key check; only then does it
-//! open for writing. Every result other than [`Opened`] leaves the files as they were, and no
-//! result creates, resets or replaces a library.
+//! The database, its `-journal`, `-wal` and `-shm`, and the key check are the library's files,
+//! named by [`LibraryPaths`]. [`inspect`] reports what is at a path; [`create`] makes a library;
+//! [`open`] opens one and never creates anything. All three refuse, before touching any file,
+//! unless the linked SQLite is SQLCipher, at least 4.21.0, and using the crypto provider the app
+//! names. `open` checks read-only first, gives SQLCipher the key through its key call rather than
+//! SQL text, reads page 1, and compares the key check; only then does it open for writing. Every
+//! result other than [`Opened`] leaves the files as they were, and no result creates, resets or
+//! replaces a library. None of them opens the database file except through SQLite, so a
+//! connection the app already holds keeps its locks.
+//!
+//! Inspecting and opening rely on the app serializing its launch: nothing else, in any process or
+//! connection, writes to the library, checkpoints or recovers it, changes its journal format, or
+//! creates or removes its journal files during the call. The app creates at one path one at a
+//! time.
 //!
 //! SQLCipher doesn't encrypt SQLite's temporary storage: temporary tables and indexes, sorts and
 //! statement journals. So every connection these functions open keeps it in memory, and they
@@ -21,19 +29,64 @@
 //! doesn't check this.
 //!
 //! An app that encrypts turns on this crate's `sqlcipher` feature together with its own
-//! `rusqlite` SQLCipher feature. Without it, `create` and `open` always refuse.
+//! `rusqlite` SQLCipher feature. Without it, `inspect`, `create` and `open` always refuse.
+//!
+//! # Inspecting
+//!
+//! [`inspect`] creates, changes and removes nothing: with no connection to the library open in
+//! the app's process, every file stays as it was. Its [`Inspection`] says which library files and
+//! leftovers are [`Present`], the key check's state, and the [`Database`]'s: absent, not a file,
+//! not encrypted, doesn't open, needs repair, or readable, with its [`Header`] and its
+//! [`Standing`] against a migration set. A report is a snapshot.
+//!
+//! # Creating
+//!
+//! [`create`] takes the app's migration set and a creation step, usually
+//! [`MigrationSet::last_step`]. It builds and migrates the database under a temporary name, and
+//! only then puts it at the path, followed by its key check: a library at the path has always
+//! reached its creation step. A [`CreateError`] says what the call left there.
+//!
+//! An app may save a new key before creating, so a library never exists without it. If creating
+//! stops, it may reuse that key for the next attempt **exactly when an inspection made after the
+//! failed attempt finds none of the library's files** ([`Present::any_library_file`] is
+//! `false`); leftovers don't count, and a `CreateError` alone never decides it. Otherwise it opens
+//! or refuses, and never creates. Whether a saved key could belong to a library somewhere else,
+//! such as one restored from a backup or synced, is the app's rule.
+//!
+//! # Launching
 //!
 //! ```no_run
 //! use kafkade_crypt::{AppId, DatabaseKey};
-//! use kafkade_store::{OpenError, Provider, Repair};
+//! use kafkade_store::{Database, Library, Migration, MigrationSet, Provider, Repair};
 //!
-//! # fn run(key: &DatabaseKey) -> Result<(), OpenError> {
+//! static STEPS: &[Migration] = &[Migration {
+//!     step: 1,
+//!     name: "initial_schema",
+//!     sql: "CREATE TABLE widget (id INTEGER PRIMARY KEY, name TEXT NOT NULL);",
+//! }];
+//! static SET: MigrationSet = MigrationSet::new("example-widgets", STEPS);
+//!
+//! # fn launch(key: &DatabaseKey) -> Result<Library, Box<dyn std::error::Error>> {
 //! let app = AppId::new("example-app").expect("a valid id");
 //! let path = std::path::Path::new("library.db");
-//! let opened = kafkade_store::open(path, key, &app, Provider::CommonCrypto, Repair::Refuse)?;
-//! let mut library = opened.library;
-//! # let _ = &mut library;
-//! # Ok(()) }
+//! let provider = Provider::CommonCrypto;
+//! let found = kafkade_store::inspect(path, key, &app, provider)?;
+//! let library = match found.database {
+//!     // Nothing of a library is here: create one, already migrated.
+//!     Database::Absent if !found.present.any_library_file() => {
+//!         kafkade_store::create(path, key, &app, provider, &SET, SET.last_step())?
+//!     }
+//!     // A library is here: open it, repairing a journal if its key check agrees, and migrate.
+//!     Database::Readable(_) | Database::NeedsRepair(_) => {
+//!         let opened = kafkade_store::open(path, key, &app, provider, Repair::AllowIfKeyCheckMatches)?;
+//!         let mut library = opened.library;
+//!         SET.migrate(&mut library)?;
+//!         library
+//!     }
+//!     // Anything else is refused: never create over what is there.
+//!     _ => return Err("the library can't be opened".into()),
+//! };
+//! # Ok(library) }
 //! ```
 //!
 //! # Migrations

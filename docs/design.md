@@ -137,6 +137,10 @@ a C interface and the others use UniFFI.
 - Keep SQLite's temporary storage in memory on every connection, because SQLCipher doesn't
   encrypt it, and refuse database code that can't
   ([spec 009](../specs/009-store-temp-memory/spec.md)).
+- Let an app inspect what is at a library's path without changing any file, and create a library
+  only once it is migrated, so a blank library is never mistaken for one that lost its data. Never
+  open the database file except through SQLite, so a connection the app holds keeps its locks; and
+  rely on the app serializing its launch ([spec 010](../specs/010-store-inspect-create/spec.md)).
 
 Built as [spec 005](../specs/005-store-safe-opening/spec.md), released in 0.2.0. The key check's name
 and the cases that must be refused are in the [vault format](vault-format.md#local-library).

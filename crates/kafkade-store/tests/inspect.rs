@@ -505,3 +505,90 @@ fn a_connection_in_this_process_leaves_the_database_log_and_key_check_unchanged(
     }
     drop(writer);
 }
+
+/// Spec 010, D2 and FR-017: a saved key may be reused for a new creation exactly when a fresh inspection finds none
+/// of the library's files; leftovers don't count. Whenever one is there, creating is refused and changes nothing.
+#[test]
+fn key_reuse_follows_the_library_files_present() {
+    static SET: MigrationSet = MigrationSet::new("test-reuse", TWO);
+    type Build = fn(&TempDir);
+    let states: [(&str, Build); 16] = [
+        ("empty", |_| {}),
+        ("a creation leftover", |d| {
+            fs::write(d.path().join(creating()), b"x").unwrap()
+        }),
+        ("its journal", |d| {
+            fs::write(d.path().join(creating_journal()), b"x").unwrap()
+        }),
+        ("a key check being written", |d| {
+            fs::write(d.path().join(writing_key_check()), b"x").unwrap()
+        }),
+        ("every kind of leftover", |d| {
+            for name in [creating(), creating_journal(), writing_key_check()] {
+                fs::write(d.path().join(name), b"x").unwrap();
+            }
+        }),
+        ("a name that only looks like a leftover", |d| {
+            fs::write(d.path().join("library.db.creating-archive"), b"x").unwrap()
+        }),
+        ("a library", |d| {
+            library_with_check(&d.db(), &key(1), &app(), Journal::Rollback)
+        }),
+        ("a library with a leftover", |d| {
+            library_with_check(&d.db(), &key(1), &app(), Journal::Rollback);
+            fs::write(d.path().join(creating()), b"x").unwrap();
+        }),
+        ("a database alone", |d| {
+            library(&d.db(), &key(1), Journal::Rollback)
+        }),
+        ("an empty database file", |d| {
+            fs::write(d.db(), b"").unwrap()
+        }),
+        ("an unencrypted database", |d| plain_database(&d.db())),
+        ("a folder at the database's name", |d| {
+            fs::create_dir(d.db()).unwrap()
+        }),
+        ("a journal alone", |d| {
+            fs::write(beside(&d.db(), "-journal"), b"x").unwrap()
+        }),
+        ("a log alone", |d| {
+            fs::write(beside(&d.db(), "-wal"), b"").unwrap()
+        }),
+        ("an index alone", |d| {
+            fs::write(beside(&d.db(), "-shm"), b"").unwrap()
+        }),
+        ("a key check alone", |d| {
+            write_key_check(&d.db(), &key(1), &app())
+        }),
+    ];
+    for (state, build) in states {
+        let dir = TempDir::new();
+        build(&dir);
+        let reusable = !inspected(&dir).present.any_library_file();
+        let expected = matches!(
+            state,
+            "empty"
+                | "a creation leftover"
+                | "its journal"
+                | "a key check being written"
+                | "every kind of leftover"
+                | "a name that only looks like a leftover"
+        );
+        assert_eq!(reusable, expected, "{state}");
+        let before = snapshot(dir.path());
+        let created = kafkade_store::create(&dir.db(), &key(1), &app(), PROVIDER, &SET, 2);
+        if reusable {
+            created.unwrap_or_else(|e| panic!("{state}: {e:?}"));
+        } else {
+            let err = created.expect_err(state);
+            assert!(
+                matches!(
+                    err,
+                    kafkade_store::CreateError::NotCreated(OpenError::AlreadyExists)
+                ),
+                "{state}: {err:?}"
+            );
+            assert_eq!(snapshot(dir.path()), before, "{state}");
+        }
+    }
+}
