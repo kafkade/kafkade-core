@@ -87,6 +87,58 @@ public struct SystemKeychain: KeychainStore {
         return status == errSecSuccess || status == errSecItemNotFound ? .deleted : .failed(status)
     }
 
+    public func exists(_ item: KeychainItem) -> ExistsResult {
+        guard item.isValid else { return .failed(errSecParam) }
+        return Self.existsResult(status: Self.probe(item))
+    }
+
+    /// What asking whether an item is there, without any prompt, means.
+    static func existsResult(status: OSStatus) -> ExistsResult {
+        switch status {
+        case errSecSuccess: return .exists
+        case errSecItemNotFound: return .missing
+        case errSecInteractionNotAllowed: return .notAvailableNow
+        default: return .failed(status)
+        }
+    }
+
+    public func list(service: String, accessGroup: String) -> ListResult {
+        guard !service.isEmpty, !accessGroup.isEmpty else { return .failed(errSecParam) }
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecUseDataProtectionKeychain as String: true,
+            kSecAttrSynchronizable as String: false,
+            kSecAttrAccessGroup as String: accessGroup,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+            kSecReturnAttributes as String: true,
+        ]
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        query[kSecUseAuthenticationContext as String] = context
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &out)
+        return Self.listResult(status: status, found: out)
+    }
+
+    /// What a list query's status and attributes mean. A name that isn't text fails the whole list, so a list is never
+    /// silently short (research R7).
+    static func listResult(status: OSStatus, found: CFTypeRef?) -> ListResult {
+        switch status {
+        case errSecSuccess:
+            guard let items = found as? [[String: Any]] else { return .failed(errSecDecode) }
+            var names: [String] = []
+            for attributes in items {
+                guard let name = attributes[kSecAttrAccount as String] as? String else { return .failed(errSecDecode) }
+                names.append(name)
+            }
+            return .listed(names.sorted())
+        case errSecItemNotFound: return .listed([])
+        case errSecInteractionNotAllowed: return .notAvailableNow
+        default: return .failed(status)
+        }
+    }
+
     /// The attributes that find `item`, and nothing else: the data protection Keychain, the item's access group,
     /// never synchronizable.
     static func query(for item: KeychainItem) -> [String: Any] {

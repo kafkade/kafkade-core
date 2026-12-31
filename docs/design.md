@@ -141,6 +141,10 @@ a C interface and the others use UniFFI.
   only once it is migrated, so a blank library is never mistaken for one that lost its data. Never
   open the database file except through SQLite, so a connection the app holds keeps its locks; and
   rely on the app serializing its launch ([spec 010](../specs/010-store-inspect-create/spec.md)).
+- Report the header opening read together with the key's proof, after any repair, so an app classifies a library
+  behind a hot journal in one open; offer a lease on a library's path, exclusive or shared, that serializes processes
+  on one device; report busy and a category for every SQLite failure, never SQLite's own error
+  ([spec 011](../specs/011-pilot-fixes-store-keychain/spec.md)).
 
 Built as [spec 005](../specs/005-store-safe-opening/spec.md), released in 0.2.0. The key check's name
 and the cases that must be refused are in the [vault format](vault-format.md#local-library).

@@ -592,3 +592,27 @@ fn key_reuse_follows_the_library_files_present() {
         }
     }
 }
+
+/// Spec 011, row L35: the lease's file is neither a library file nor a leftover.
+#[test]
+fn l35_the_lease_s_file_changes_nothing_inspecting_reports() {
+    let dir = TempDir::new();
+    library_with_check(&dir.db(), &key(1), &app(), Journal::Rollback);
+    let without = inspected(&dir);
+    let lease = kafkade_store::Lease::exclusive(&dir.db(), std::time::Duration::ZERO).unwrap();
+    assert_eq!(inspected(&dir), without, "beside a library, held");
+    drop(lease);
+    assert_eq!(inspected(&dir), without, "beside a library, not held");
+
+    let alone = TempDir::new();
+    let empty = inspected(&alone);
+    let _lease = kafkade_store::Lease::shared(&alone.db(), std::time::Duration::ZERO).unwrap();
+    assert_eq!(inspected(&alone), empty, "alone");
+    assert!(!inspected(&alone).present.any_library_file());
+    assert!(!inspected(&alone).present.any_leftover());
+    let paths = kafkade_store::LibraryPaths::new(&alone.db()).unwrap();
+    assert_eq!(
+        paths.leftover(std::ffi::OsStr::new("library.db.lease")),
+        None
+    );
+}

@@ -1,0 +1,215 @@
+//! The lease on a library's path: a hold, between processes on one device, that lets one at a time decide about the
+//! library (spec 011, D4; vault format, rows L32 to L36).
+
+use std::fmt;
+use std::fs::{File, OpenOptions, TryLockError};
+use std::io;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use crate::files::LibraryPaths;
+
+/// The longest pause between two tries.
+const LONGEST_PAUSE: Duration = Duration::from_millis(50);
+
+/// A hold on a library's path, across processes on one device, through the system's lock on the lease's file
+/// (`.lease` added to the database's name). Released when dropped, or when the process ends for any reason.
+///
+/// Hold it exclusively while inspecting, creating, repairing or removing the library, and shared while the library is
+/// open. It needs no key and reads no library file. One `Lease` per path per process: a second one in the same process
+/// waits for the first, as another process would. Nothing may remove the lease's file, nor the library's folder, while
+/// another process may hold it. On Windows, file locks are mandatory: while it is held exclusively, the lease's file,
+/// which is always empty, can't be read.
+pub struct Lease {
+    _file: File,
+}
+
+impl fmt::Debug for Lease {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Lease")
+    }
+}
+
+/// Why a lease wasn't taken.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum LeaseError {
+    /// Another holder kept it past the wait.
+    Busy,
+    /// The lease's file couldn't be opened or created, such as when the folder is missing (`NotFound`). Nothing was
+    /// created but, at most, the empty lease file.
+    File(io::ErrorKind),
+}
+
+impl fmt::Display for LeaseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            LeaseError::Busy => f.write_str("another holder has the library's lease"),
+            LeaseError::File(kind) => write!(f, "the lease's file: {kind}"),
+        }
+    }
+}
+
+impl std::error::Error for LeaseError {}
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Exclusive,
+    Shared,
+}
+
+impl Lease {
+    /// Holds the library's path exclusively: for inspecting, creating, repairing and removing. Tries, then waits up to
+    /// `wait`; zero tries once, and a wait too large to add to the clock, such as `Duration::MAX`, is a year. `db` is
+    /// the database's path, as [`inspect`](crate::inspect) takes it.
+    pub fn exclusive(db: &Path, wait: Duration) -> Result<Lease, LeaseError> {
+        take(db, wait, Mode::Exclusive)
+    }
+
+    /// Holds it shared with other shared holders: while the library is open. An exclusive holder waits for it.
+    pub fn shared(db: &Path, wait: Duration) -> Result<Lease, LeaseError> {
+        take(db, wait, Mode::Shared)
+    }
+}
+
+fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
+    let paths = LibraryPaths::new(db).ok_or(LeaseError::File(io::ErrorKind::NotFound))?;
+    let path = paths.lease();
+    // A wait too large to add to the clock is treated as a year, so it never panics.
+    let now = Instant::now();
+    let deadline = now
+        .checked_add(wait)
+        .unwrap_or_else(|| now + Duration::from_secs(365 * 24 * 60 * 60));
+    let mut pause = Duration::from_millis(1);
+    loop {
+        let file = open(path).map_err(|e| LeaseError::File(e.kind()))?;
+        tests::between_open_and_lock();
+        let locked = match mode {
+            Mode::Exclusive => file.try_lock(),
+            Mode::Shared => file.try_lock_shared(),
+        };
+        match locked {
+            // A lease is only ever held on the file at the path (spec 011, research R5).
+            Ok(()) if still_at(&file, path).map_err(|e| LeaseError::File(e.kind()))? => {
+                return Ok(Lease { _file: file });
+            }
+            Ok(()) | Err(TryLockError::WouldBlock) => {}
+            Err(TryLockError::Error(e)) => return Err(LeaseError::File(e.kind())),
+        }
+        drop(file);
+        let now = Instant::now();
+        if now >= deadline {
+            return Err(LeaseError::Busy);
+        }
+        std::thread::sleep(pause.min(deadline - now));
+        pause = (pause * 2).min(LONGEST_PAUSE);
+    }
+}
+
+/// Opens the lease's file, creating it empty if it isn't there. Never truncates or writes it, and never creates the
+/// folder.
+fn open(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // FILE_SHARE_READ | FILE_SHARE_WRITE, without FILE_SHARE_DELETE: the file can't be removed or renamed while
+        // it is open.
+        options.share_mode(0x1 | 0x2);
+    }
+    options.open(path)
+}
+
+/// Whether `file` is still the file at `path`.
+#[cfg(unix)]
+fn still_at(file: &File, path: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt;
+    let held = file.metadata()?;
+    match std::fs::metadata(path) {
+        Ok(found) => Ok(held.dev() == found.dev() && held.ino() == found.ino()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// On Windows the file can't be removed or renamed while it is open, so it is always the one at the path.
+#[cfg(not(unix))]
+fn still_at(_file: &File, _path: &Path) -> io::Result<bool> {
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::fs;
+
+    thread_local! {
+        static BETWEEN: RefCell<Option<Box<dyn FnOnce()>>> = RefCell::new(None);
+    }
+
+    /// Runs, once, what a test asked to run between opening the lease's file and locking it.
+    pub(super) fn between_open_and_lock() {
+        if let Some(then) = BETWEEN.with(|b| b.borrow_mut().take()) {
+            then();
+        }
+    }
+
+    fn folder() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "kafkade-store-lease-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir(&dir).unwrap();
+        dir
+    }
+
+    /// Research R5: a lease file replaced between opening and locking is never the one held.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_replaced_before_it_is_locked_isnt_the_one_held() {
+        use std::os::unix::fs::MetadataExt;
+        let dir = folder();
+        let db = dir.join("library.db");
+        let lease_path = dir.join("library.db.lease");
+        let replace = lease_path.clone();
+        BETWEEN.with(|b| {
+            *b.borrow_mut() = Some(Box::new(move || {
+                let other = replace.with_extension("lease.new");
+                fs::write(&other, b"").unwrap();
+                fs::rename(&other, &replace).unwrap();
+            }))
+        });
+        let lease = Lease::exclusive(&db, Duration::from_millis(200)).unwrap();
+        let at_path = fs::metadata(&lease_path).unwrap();
+        let held = lease._file.metadata().unwrap();
+        assert_eq!((held.dev(), held.ino()), (at_path.dev(), at_path.ino()));
+        drop(lease);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Research R5: on Windows the lease's file can't be removed while it is held.
+    #[cfg(windows)]
+    #[test]
+    fn the_file_cant_be_removed_while_held() {
+        let dir = folder();
+        let db = dir.join("library.db");
+        let lease = Lease::exclusive(&db, Duration::ZERO).unwrap();
+        assert!(fs::remove_file(dir.join("library.db.lease")).is_err());
+        drop(lease);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+#[cfg(not(test))]
+mod tests {
+    pub(super) fn between_open_and_lock() {}
+}

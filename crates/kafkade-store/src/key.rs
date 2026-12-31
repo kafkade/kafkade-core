@@ -36,7 +36,9 @@ pub(crate) fn apply(conn: &Connection, key: &DatabaseKey) -> Result<(), OpenErro
     if rc == rusqlite::ffi::SQLITE_OK {
         Ok(())
     } else {
-        Err(OpenError::Database(rc))
+        Err(OpenError::Database(
+            crate::outcome::SqliteFailure::from_code(rc),
+        ))
     }
 }
 

@@ -6,7 +6,7 @@ mod common;
 use common::*;
 use kafkade_store::{
     CreateError, KeyCheckState, Library, Migration, MigrationSet, OpenError, Progress, Provider,
-    Repair, StoreError,
+    Repair, StepId, StoreError,
 };
 use std::fs;
 use std::path::Path;
@@ -132,7 +132,10 @@ fn l25_a_failing_step_is_reported_and_nothing_appears() {
     assert!(
         matches!(
             err,
-            CreateError::Migration(StoreError::StepFailed { step: 2, .. })
+            CreateError::Migration(StoreError::StepFailed {
+                at: StepId { step: 2, .. },
+                ..
+            })
         ),
         "{err:?}"
     );
@@ -200,4 +203,31 @@ fn a_missing_key_check_is_repaired_and_then_matches() {
     let reopened =
         kafkade_store::open(&dir.db(), &key(1), &app(), PROVIDER, Repair::Refuse).expect("opens");
     assert_eq!(reopened.key_check, KeyCheckState::Matches);
+}
+
+/// Spec 011, row L35: creating isn't refused by the lease's file, and leaves it.
+#[test]
+fn l35_creating_beside_the_lease_s_file_keeps_it() {
+    let dir = TempDir::new();
+    let lease = kafkade_store::Lease::exclusive(&dir.db(), std::time::Duration::ZERO).unwrap();
+    // A leftover from an earlier attempt, which creating removes, beside the lease's file, which it keeps.
+    fs::write(
+        dir.path().join("library.db.creating-0123456789abcdef"),
+        b"made-up leftover",
+    )
+    .unwrap();
+    let library = create(&dir.db(), &SET, SET.last_step()).expect("create beside the lease");
+    drop(library);
+    drop(lease);
+    let names = snapshot(dir.path());
+    assert!(
+        names.entry("library.db.lease").is_some(),
+        "{:?}",
+        names.names()
+    );
+    assert!(
+        names
+            .entry("library.db.creating-0123456789abcdef")
+            .is_none()
+    );
 }

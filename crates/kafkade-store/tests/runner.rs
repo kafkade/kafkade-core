@@ -7,7 +7,7 @@ use std::sync::{Arc, Barrier};
 use std::thread;
 use std::time::Duration;
 
-use kafkade_store::{Migration, MigrationSet, Progress, StoreError};
+use kafkade_store::{ErrorCategory, Migration, MigrationSet, Progress, StepId, StoreError};
 use rusqlite::{Connection, OpenFlags};
 
 // ---------------------------------------------------------------------------------------------
@@ -444,9 +444,11 @@ fn a_failing_step_leaves_the_state_after_the_step_before() {
     assert!(matches!(
         error,
         StoreError::StepFailed {
-            set: "example-a",
-            step: 4,
-            name: "duplicate_widget",
+            at: StepId {
+                set: "example-a",
+                step: 4,
+                name: "duplicate_widget",
+            },
             ..
         }
     ));
@@ -466,13 +468,9 @@ fn a_failing_step_leaves_the_state_after_the_step_before() {
 fn a_failure_never_shows_the_databases_contents() {
     let db = TempDb::new();
     let error = A_FAILING.migrate(&mut db.open()).unwrap_err();
-    let mut texts = vec![error.to_string(), format!("{error:?}")];
-    let mut source = std::error::Error::source(&error);
-    while let Some(cause) = source {
-        texts.push(cause.to_string());
-        texts.push(format!("{cause:?}"));
-        source = cause.source();
-    }
+    // No source: the error holds SQLite's code and category only (spec 011, FR-009).
+    assert!(std::error::Error::source(&error).is_none());
+    let texts = [error.to_string(), format!("{error:?}")];
     assert!(texts[0].contains("example-a") && texts[0].contains("step 4"));
     for text in texts {
         assert!(!text.contains(MARKER), "contents leaked: {text}");
@@ -484,7 +482,13 @@ fn a_failing_first_step_leaves_the_file_unmarked() {
     let db = TempDb::new();
     let mut conn = db.open();
     let error = FIRST_FAILS.migrate(&mut conn).unwrap_err();
-    assert!(matches!(error, StoreError::StepFailed { step: 1, .. }));
+    assert!(matches!(
+        error,
+        StoreError::StepFailed {
+            at: StepId { step: 1, .. },
+            ..
+        }
+    ));
     assert_eq!(header(&conn), (0, 0));
     assert_eq!(FIRST_FAILS.progress(&conn).unwrap(), Progress::Empty);
 }
@@ -505,7 +509,13 @@ fn a_constraint_that_fails_at_commit_fails_the_step() {
     let mut conn = db.open();
     conn.pragma_update(None, "foreign_keys", true).unwrap();
     let error = DEFERRED.migrate(&mut conn).unwrap_err();
-    assert!(matches!(error, StoreError::StepFailed { step: 1, .. }));
+    assert!(matches!(
+        error,
+        StoreError::StepFailed {
+            at: StepId { step: 1, .. },
+            ..
+        }
+    ));
     assert_eq!(DEFERRED.progress(&conn).unwrap(), Progress::Empty);
 }
 
@@ -522,7 +532,13 @@ fn a_step_cant_commit_part_of_itself() {
     let db = TempDb::new();
     let mut conn = db.open();
     let error = COMMITS.migrate(&mut conn).unwrap_err();
-    assert!(matches!(error, StoreError::StepFailed { step: 1, .. }));
+    assert!(matches!(
+        error,
+        StoreError::StepFailed {
+            at: StepId { step: 1, .. },
+            ..
+        }
+    ));
     assert_eq!(snapshot(&conn).schema, Vec::<String>::new());
     assert_eq!(header(&conn), (0, 0));
 }
@@ -550,7 +566,10 @@ fn a_hidden_commit_is_still_caught() {
         let mut conn = db.open();
         assert!(matches!(
             set.migrate(&mut conn).unwrap_err(),
-            StoreError::StepFailed { step: 1, .. }
+            StoreError::StepFailed {
+                at: StepId { step: 1, .. },
+                ..
+            }
         ));
         assert_eq!(
             snapshot(&db.open()),
@@ -598,7 +617,10 @@ fn a_step_cant_turn_off_the_journal() {
     let before = snapshot(&conn);
     assert!(matches!(
         SET.migrate(&mut conn).unwrap_err(),
-        StoreError::StepFailed { step: 2, .. }
+        StoreError::StepFailed {
+            at: StepId { step: 2, .. },
+            ..
+        }
     ));
     assert_eq!(snapshot(&db.open()), before);
 }
@@ -617,7 +639,10 @@ fn a_step_cant_use_pragma() {
     let mut conn = db.open();
     assert!(matches!(
         USES_PRAGMA.migrate(&mut conn).unwrap_err(),
-        StoreError::StepFailed { step: 1, .. }
+        StoreError::StepFailed {
+            at: StepId { step: 1, .. },
+            ..
+        }
     ));
     assert_eq!(snapshot(&conn), snapshot(&TempDb::new().open()));
 }
@@ -636,7 +661,10 @@ fn a_refused_pragma_doesnt_change_the_connection() {
     let mut conn = db.open();
     assert!(matches!(
         IGNORES_CHECKS.migrate(&mut conn).unwrap_err(),
-        StoreError::StepFailed { step: 1, .. }
+        StoreError::StepFailed {
+            at: StepId { step: 1, .. },
+            ..
+        }
     ));
     let ignored: bool = conn
         .query_row("PRAGMA ignore_check_constraints", [], |r| r.get(0))
@@ -682,7 +710,10 @@ fn a_step_cant_attach_or_remark_the_file() {
         let mut conn = db.open();
         assert!(matches!(
             set.migrate(&mut conn).unwrap_err(),
-            StoreError::StepFailed { step: 1, .. }
+            StoreError::StepFailed {
+                at: StepId { step: 1, .. },
+                ..
+            }
         ));
         assert_eq!(header(&conn), (0, 0));
         assert_eq!(set.progress(&conn).unwrap(), Progress::Empty);
@@ -1008,4 +1039,178 @@ fn check_refuses_badly_numbered_sets_before_anything_runs() {
     }
     A.check().unwrap();
     EMPTY_SET.check().unwrap();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Busy (spec 011, row L31; plan Revision 2)
+
+/// A connection at step 1 of `A`, with a 50 ms lock wait, and a second connection to the same library.
+fn at_step_one(db: &TempDb) -> (Connection, Connection) {
+    let mut conn = db.open();
+    A.migrate_to(&mut conn, 1).unwrap();
+    conn.busy_timeout(Duration::from_millis(50)).unwrap();
+    (conn, db.open())
+}
+
+fn assert_busy(error: StoreError, at: Option<StepId>, what: &str) {
+    match error {
+        StoreError::Busy { at: found } => assert_eq!(found, at, "{what}"),
+        other => panic!("{what}: expected busy, got {other:?}"),
+    }
+}
+
+#[test]
+fn l31_busy_taking_the_write_lock_names_no_step_and_changes_nothing() {
+    let db = TempDb::new();
+    let (mut conn, holder) = at_step_one(&db);
+    let before = snapshot(&conn);
+    holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+    assert_busy(A.migrate(&mut conn).unwrap_err(), None, "migrate");
+    assert_busy(A.migrate_to(&mut conn, 3).unwrap_err(), None, "migrate_to");
+    holder.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(
+        A.progress(&conn).unwrap(),
+        Progress::At { step: 1, last: 5 }
+    );
+    assert_eq!(snapshot(&conn), before);
+}
+
+#[test]
+fn l31_busy_at_a_steps_commit_names_the_step_and_keeps_the_step_before() {
+    let db = TempDb::new();
+    let (mut conn, holder) = at_step_one(&db);
+    let before = snapshot(&conn);
+    // A reader holds its lock, so the step can't commit.
+    holder
+        .execute_batch("BEGIN; SELECT count(*) FROM counter;")
+        .unwrap();
+    let widgets = Some(StepId {
+        set: "example-a",
+        step: 2,
+        name: "widgets",
+    });
+    assert_busy(A.migrate(&mut conn).unwrap_err(), widgets, "migrate");
+    assert_busy(
+        A.migrate_to(&mut conn, 3).unwrap_err(),
+        widgets,
+        "migrate_to",
+    );
+    holder.execute_batch("COMMIT").unwrap();
+    assert_eq!(
+        A.progress(&conn).unwrap(),
+        Progress::At { step: 1, last: 5 }
+    );
+    assert_eq!(snapshot(&conn), before);
+}
+
+#[test]
+fn l31_progress_reports_busy_when_it_cant_read() {
+    let db = TempDb::new();
+    let (conn, holder) = at_step_one(&db);
+    // In rollback-journal mode an exclusive lock blocks readers only once it writes.
+    holder
+        .execute_batch("BEGIN EXCLUSIVE; CREATE TABLE holder (x); DROP TABLE holder;")
+        .unwrap();
+    assert_busy(A.progress(&conn).unwrap_err(), None, "progress");
+    holder.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(
+        A.progress(&conn).unwrap(),
+        Progress::At { step: 1, last: 5 }
+    );
+}
+
+/// The runner's default lock wait, 5 seconds, ends in busy too. Slow, so run alone:
+/// `cargo test --locked -p kafkade-store --test runner -- --ignored l31_the_default_wait`.
+#[test]
+#[ignore = "waits 5 seconds"]
+fn l31_the_default_wait_ends_in_busy() {
+    let db = TempDb::new();
+    let (mut conn, holder) = at_step_one(&db);
+    conn.busy_timeout(Duration::ZERO).unwrap();
+    holder.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let started = std::time::Instant::now();
+    assert_busy(A.migrate(&mut conn).unwrap_err(), None, "migrate");
+    let waited = started.elapsed();
+    assert!(
+        waited >= Duration::from_millis(4500),
+        "waited only {waited:?}"
+    );
+    holder.execute_batch("ROLLBACK").unwrap();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Categories (spec 011, FR-008)
+
+#[test]
+fn a_step_that_breaks_a_constraint_fails_with_the_category_other() {
+    let db = TempDb::new();
+    let mut conn = db.open();
+    match A_FAILING.migrate(&mut conn).unwrap_err() {
+        StoreError::StepFailed { at, cause } => {
+            assert_eq!(at.step, 4);
+            assert_eq!(cause.category(), ErrorCategory::Other);
+            assert_eq!(cause.code() & 0xff, rusqlite::ffi::SQLITE_CONSTRAINT);
+            assert_eq!(cause.reason(), None);
+        }
+        other => panic!("expected a failed step, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_damaged_file_is_damaged() {
+    let db = TempDb::new();
+    A.migrate_to(&mut db.open(), 1).unwrap();
+    // Page 1's first bytes are SQLite's header, or SQLCipher's salt: either way the file no longer reads.
+    let mut bytes = std::fs::read(&db.path).unwrap();
+    bytes[..16].fill(0x5a);
+    std::fs::write(&db.path, bytes).unwrap();
+    let mut conn = db.open();
+    match A.progress(&conn).unwrap_err() {
+        StoreError::Database(failure) => assert_eq!(failure.category(), ErrorCategory::Damaged),
+        other => panic!("expected damage, got {other:?}"),
+    }
+    let migrated = A.migrate(&mut conn).unwrap_err();
+    if cfg!(feature = "sqlcipher-tests") {
+        // SQLCipher reports a connection it can't decrypt as read-only, and the runner checks that before any step.
+        assert!(matches!(migrated, StoreError::ReadOnly), "{migrated:?}");
+    } else {
+        match migrated {
+            StoreError::Database(failure) => {
+                assert_eq!(failure.category(), ErrorCategory::Damaged)
+            }
+            other => panic!("expected damage, got {other:?}"),
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_without_write_permission_is_refused_as_read_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let db = TempDb::new();
+    A.migrate_to(&mut db.open(), 1).unwrap();
+    std::fs::set_permissions(&db.path, std::fs::Permissions::from_mode(0o444)).unwrap();
+    // SQLite opens a file it can't write read-only, and the runner checks before any step.
+    let mut conn = db.open();
+    let result = A.migrate(&mut conn);
+    std::fs::set_permissions(&db.path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(matches!(result.unwrap_err(), StoreError::ReadOnly));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_library_moved_while_open_fails_its_next_step_as_read_only() {
+    let db = TempDb::new();
+    let mut conn = db.open();
+    A.migrate_to(&mut conn, 1).unwrap();
+    let mut moved = db.path.clone().into_os_string();
+    moved.push(".moved");
+    std::fs::rename(&db.path, &moved).unwrap();
+    let result = A.migrate(&mut conn);
+    let _ = std::fs::remove_file(&moved);
+    let failure = match result.unwrap_err() {
+        StoreError::StepFailed { cause, .. } | StoreError::Database(cause) => cause,
+        other => panic!("expected a read-only failure, got {other:?}"),
+    };
+    assert_eq!(failure.category(), ErrorCategory::ReadOnly);
 }

@@ -64,6 +64,31 @@ public enum KeychainConformance {
             check(store.read(a, prompt: nil) == .found(first), "deleting in another group must not touch this one")
         }
 
+        // Spec 011: whether an item exists, and listing, without any prompt.
+        let listed = service + ".list"
+        let x = KeychainItem(service: listed, name: "x", accessGroup: accessGroup, availability: .whileUnlocked)
+        let y = KeychainItem(service: listed, name: "y", accessGroup: accessGroup, availability: .afterFirstUnlock)
+        made += [x, y]
+        check(store.list(service: listed, accessGroup: accessGroup) == .listed([]), "an unknown service must list as empty")
+        check(store.exists(x) == .missing, "a new item must not exist")
+        _ = store.save(first, as: y, replacing: false)
+        _ = store.save(first, as: x, replacing: false)
+        check(store.exists(x) == .exists, "a saved item must exist")
+        check(store.list(service: listed, accessGroup: accessGroup) == .listed(["x", "y"]),
+              "the list must be every saved name, sorted")
+        if let otherAccessGroup {
+            check(store.list(service: listed, accessGroup: otherAccessGroup) == .listed([]),
+                  "another group must not list this group's items")
+            let elsewhere = KeychainItem(service: listed, name: "x", accessGroup: otherAccessGroup,
+                                         availability: .whileUnlocked)
+            check(store.exists(elsewhere) == .missing, "another group must not see this group's item exist")
+        }
+        check(store.delete(x) == .deleted, "deleting a listed item must succeed")
+        check(store.exists(x) == .missing, "a deleted item must not exist")
+        check(store.list(service: listed, accessGroup: accessGroup) == .listed(["y"]), "a deleted item must not be listed")
+        check(store.list(service: "", accessGroup: accessGroup) == .failed(errSecParam), "an empty service must be refused")
+        check(store.exists(noGroup) == .failed(errSecParam), "an empty group must be refused")
+
         let sizes = KeychainItem(service: service, name: "sizes", accessGroup: accessGroup, availability: .whileUnlocked)
         made.append(sizes)
         check(store.save(Data(), as: sizes, replacing: false) == .failed(errSecParam), "0 bytes must be refused")
@@ -81,6 +106,9 @@ public enum KeychainConformance {
             made.append(item)
             let saved = store.save(first, as: item, replacing: false)
             check(saved == (passcodeSet ? .saved : .passcodeNotSet), "Face ID \(faceID): saving gave \(saved)")
+            if passcodeSet {
+                check(store.exists(item) == .exists, "Face ID \(faceID): the item must exist, with no prompt")
+            }
             check(store.delete(item) == .deleted, "Face ID \(faceID): deleting must succeed")
         }
         return problems

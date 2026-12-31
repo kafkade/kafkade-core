@@ -98,7 +98,13 @@ pub fn snapshot(dir: &Path) -> Snapshot {
         } else if kind.is_dir() {
             Entry::Folder
         } else if kind.is_file() {
-            let bytes = fs::read(&path).expect("read a file");
+            // An empty file's content is known without reading it. On Windows a held lease locks its empty file
+            // against reads (file locks are mandatory there), so reading it would fail.
+            let bytes = if fs::metadata(&path).expect("read a file's size").len() == 0 {
+                Vec::new()
+            } else {
+                fs::read(&path).expect("read a file")
+            };
             Entry::File(bytes.len() as u64, Sha256::digest(&bytes).into())
         } else {
             Entry::Other
@@ -222,6 +228,86 @@ mod sqlcipher {
         fs::copy(&source, db).expect("copy the database");
         fs::copy(&journal, beside(db, "-journal")).expect("copy the journal");
         conn.execute_batch("ROLLBACK;").expect("roll back");
+    }
+
+    /// What a library holds at its last commit, read through SQLite with the key given as SQL text.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct Committed {
+        pub application_id: u32,
+        pub user_version: u32,
+        pub schema: Vec<String>,
+        pub notes: i64,
+    }
+
+    /// Reads a library's header values, schema and note count.
+    pub fn committed(db: &Path, key: &DatabaseKey) -> Committed {
+        let conn = keyed(db, key);
+        let id: i32 = conn
+            .query_row("PRAGMA application_id", [], |r| r.get(0))
+            .expect("read application_id");
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .expect("read user_version");
+        let mut statement = conn
+            .prepare("SELECT type || ':' || name FROM sqlite_schema ORDER BY name")
+            .expect("read the schema");
+        let schema = statement
+            .query_map([], |r| r.get(0))
+            .expect("read the schema")
+            .collect::<Result<Vec<String>, _>>()
+            .expect("read the schema");
+        drop(statement);
+        let notes = conn
+            .query_row("SELECT count(*) FROM note", [], |r| r.get(0))
+            .expect("count the notes");
+        Committed {
+            application_id: id.cast_unsigned(),
+            user_version: version.cast_unsigned(),
+            schema,
+            notes,
+        }
+    }
+
+    /// Makes a rollback-journal library at `db` whose journal is hot, like [`library_with_hot_journal`], after
+    /// `prepare` has committed its header values and schema on a new, empty database. The interrupted transaction
+    /// also changes `user_version`, so a rollback that happened shows in the header. Returns the committed state.
+    pub fn library_with_hot_journal_from(
+        db: &Path,
+        key: &DatabaseKey,
+        prepare: fn(&mut Connection),
+    ) -> Committed {
+        let work = TempDir::new();
+        let source = work.db();
+        let mut conn = keyed(&source, key);
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode = DELETE", [], |r| r.get(0))
+            .expect("set the journal mode");
+        assert_eq!(mode.to_ascii_uppercase(), "DELETE");
+        prepare(&mut conn);
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS note (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+             INSERT INTO note (body) SELECT 'made-up note ' || i FROM n;",
+        )
+        .expect("fill the library");
+        let before = committed(&source, key);
+        // A tiny cache makes SQLite write changed pages to the file before the transaction ends.
+        conn.execute_batch("PRAGMA cache_size = 2; BEGIN; PRAGMA user_version = 4242;")
+            .expect("begin");
+        conn.execute_batch(
+            "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+             INSERT INTO note (body) SELECT printf('%.500c', 'x') FROM n;",
+        )
+        .expect("write in the middle of a transaction");
+        let journal = beside(&source, "-journal");
+        assert!(
+            fs::metadata(&journal).map(|m| m.len() > 0).unwrap_or(false),
+            "the transaction should have a journal"
+        );
+        fs::copy(&source, db).expect("copy the database");
+        fs::copy(&journal, beside(db, "-journal")).expect("copy the journal");
+        conn.execute_batch("ROLLBACK;").expect("roll back");
+        before
     }
 
     /// Makes a write-ahead-log library at `db` whose last note is only in the log, without the log's index, as if

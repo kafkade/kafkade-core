@@ -30,6 +30,39 @@ public enum DeleteResult: Sendable, Equatable {
     case failed(OSStatus)
 }
 
+/// Whether an item is there.
+public enum ExistsResult: Sendable, Equatable {
+    case exists
+    case missing
+    /// The device's state stops the question now, such as before the first unlock. Never the same as `missing`.
+    case notAvailableNow
+    case failed(OSStatus)
+}
+
+/// The names of an app's items under one service and access group. Text forms show how many, never the names, which
+/// hold library ids.
+public enum ListResult: Sendable, Equatable {
+    /// Every name, sorted; empty when there are none.
+    case listed([String])
+    /// The device's state stops the question now. Never the same as an empty list.
+    case notAvailableNow
+    case failed(OSStatus)
+}
+
+extension ListResult: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public var description: String {
+        switch self {
+        case .listed(let names): return "listed(\(names.count) names)"
+        case .notAvailableNow: return "notAvailableNow"
+        case .failed(let status): return "failed(\(status))"
+        }
+    }
+
+    public var debugDescription: String { description }
+
+    public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .enum) }
+}
+
 extension ReadResult: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public var description: String {
         switch self {

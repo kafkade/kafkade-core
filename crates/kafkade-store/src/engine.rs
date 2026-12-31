@@ -13,12 +13,12 @@ pub(crate) const MINIMUM: (u32, u32, u32) = (4, 21, 0);
 /// Refuses unless the linked SQLite is SQLCipher, at least [`MINIMUM`], keyable by this build, using `provider`, and
 /// built so that temporary storage can be memory (row L19).
 pub(crate) fn check(provider: Provider) -> Result<(), OpenError> {
-    let conn =
-        Connection::open_in_memory().map_err(|e| OpenError::Database(crate::outcome::code(&e)))?;
+    let conn = Connection::open_in_memory()
+        .map_err(|e| OpenError::Database(crate::outcome::SqliteFailure::of(&e)))?;
     let version: Option<String> = conn
         .query_row("PRAGMA cipher_version", [], |row| row.get(0))
         .optional()
-        .map_err(|e| OpenError::Database(crate::outcome::code(&e)))?;
+        .map_err(|e| OpenError::Database(crate::outcome::SqliteFailure::of(&e)))?;
     let version = version.filter(|v| !v.is_empty());
     let Some(version) = version else {
         return Err(OpenError::UnsafeEngine(UnsafeEngine::NotSqlcipher));
@@ -29,8 +29,8 @@ pub(crate) fn check(provider: Provider) -> Result<(), OpenError> {
     // A throwaway key: an in-memory database isn't written anywhere, and SQLCipher names its provider only once keyed.
     key::apply(&conn, &DatabaseKey::from_bytes(&[0; 32]))?;
     check_provider(&conn, provider)?;
-    let options =
-        compile_options(&conn).map_err(|e| OpenError::Database(crate::outcome::code(&e)))?;
+    let options = compile_options(&conn)
+        .map_err(|e| OpenError::Database(crate::outcome::SqliteFailure::of(&e)))?;
     if !built_in_allows_memory(&options) {
         return Err(OpenError::UnsafeEngine(UnsafeEngine::TemporaryFiles));
     }
@@ -42,7 +42,7 @@ pub(crate) fn check(provider: Provider) -> Result<(), OpenError> {
 /// decides (research R1). Then reads it back, and refuses unless it held (row L20). Run it on a fresh connection,
 /// before the key: SQLite refuses the change inside a transaction that has temporary storage (research R2).
 pub(crate) fn keep_temporary_storage_in_memory(conn: &Connection) -> Result<(), OpenError> {
-    let failed = |e: rusqlite::Error| OpenError::Database(crate::outcome::code(&e));
+    let failed = |e: rusqlite::Error| OpenError::Database(crate::outcome::SqliteFailure::of(&e));
     conn.execute_batch("PRAGMA temp_store = MEMORY;")
         .map_err(failed)?;
     let reported: Option<i64> = conn
@@ -84,7 +84,7 @@ pub(crate) fn check_provider(conn: &Connection, provider: Provider) -> Result<()
     let name: Option<String> = conn
         .query_row("PRAGMA cipher_provider", [], |row| row.get(0))
         .optional()
-        .map_err(|e| OpenError::Database(crate::outcome::code(&e)))?;
+        .map_err(|e| OpenError::Database(crate::outcome::SqliteFailure::of(&e)))?;
     if name.as_deref() == Some(provider.sqlcipher_name()) {
         Ok(())
     } else {

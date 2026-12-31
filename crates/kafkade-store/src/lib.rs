@@ -19,7 +19,7 @@
 //! Inspecting and opening rely on the app serializing its launch: nothing else, in any process or
 //! connection, writes to the library, checkpoints or recovers it, changes its journal format, or
 //! creates or removes its journal files during the call. The app creates at one path one at a
-//! time.
+//! time. The [lease](#lease) is how it serializes.
 //!
 //! SQLCipher doesn't encrypt SQLite's temporary storage: temporary tables and indexes, sorts and
 //! statement journals. So every connection these functions open keeps it in memory, and they
@@ -53,11 +53,34 @@
 //! or refuses, and never creates. Whether a saved key could belong to a library somewhere else,
 //! such as one restored from a backup or synced, is the app's rule.
 //!
+//! # Lease
+//!
+//! A [`Lease`] holds a library's path across processes on one device, through the system's lock
+//! on the lease's file, `.lease` added to the database's name. The app holds it exclusively
+//! ([`Lease::exclusive`]) while it inspects, creates, repairs or removes the library, and shared
+//! ([`Lease::shared`]) while the library is open. Taking it waits up to the limit the app gives,
+//! then reports [`LeaseError::Busy`]; a process that stops for any reason lets go of it. It needs
+//! no key and reads no library file, so a Protected app holds it before unlocking. The lease's
+//! file is neither a library file nor a leftover, and nothing in this crate removes it. Nothing
+//! else may either, nor the library's folder, while another process may hold the lease. File
+//! locks don't hold across devices, so the lease doesn't either.
+//!
+//! # Opening after a rollback
+//!
+//! [`Opened::header`] is read in the same read transaction as the key's proof, after any repair,
+//! so it is the header a rollback restored, and no other connection wrote in between. When
+//! inspecting reports [`Database::NeedsRepair`] with [`RepairReason::RollbackJournal`], the app
+//! can't tell from the inspection whether it accepts the library. It opens with
+//! [`Repair::AllowIfKeyCheckMatches`], classifies `opened.header` with [`Header::standing`], and
+//! refuses by dropping the library. The rollback is then the only change, and
+//! [`Opened::repaired`] says it was made: the library reads as its last commit, though its bytes
+//! differ (vault format, row L29). With a key check that doesn't match, nothing is rolled back.
+//!
 //! # Launching
 //!
 //! ```no_run
 //! use kafkade_crypt::{AppId, DatabaseKey};
-//! use kafkade_store::{Database, Library, Migration, MigrationSet, Provider, Repair};
+//! use kafkade_store::{Database, Lease, Library, Migration, MigrationSet, Provider, Repair, Standing};
 //!
 //! static STEPS: &[Migration] = &[Migration {
 //!     step: 1,
@@ -70,15 +93,23 @@
 //! let app = AppId::new("example-app").expect("a valid id");
 //! let path = std::path::Path::new("library.db");
 //! let provider = Provider::CommonCrypto;
+//! // Nothing else decides about this library until the lease is dropped.
+//! let lease = Lease::exclusive(path, std::time::Duration::from_secs(5))?;
 //! let found = kafkade_store::inspect(path, key, &app, provider)?;
 //! let library = match found.database {
 //!     // Nothing of a library is here: create one, already migrated.
 //!     Database::Absent if !found.present.any_library_file() => {
 //!         kafkade_store::create(path, key, &app, provider, &SET, SET.last_step())?
 //!     }
-//!     // A library is here: open it, repairing a journal if its key check agrees, and migrate.
+//!     // A library is here: open it, repairing a journal if its key check agrees, check where it
+//!     // stands, and migrate.
 //!     Database::Readable(_) | Database::NeedsRepair(_) => {
 //!         let opened = kafkade_store::open(path, key, &app, provider, Repair::AllowIfKeyCheckMatches)?;
+//!         match opened.header.standing(&SET)? {
+//!             Standing::NotStarted | Standing::PartWay { .. } | Standing::Complete { .. } => {}
+//!             // Newer, or not this app's: refuse. A rollback, if `opened.repaired`, is the only change.
+//!             _ => return Err("the library isn't this app's, or is newer".into()),
+//!         }
 //!         let mut library = opened.library;
 //!         SET.migrate(&mut library)?;
 //!         library
@@ -86,6 +117,8 @@
 //!     // Anything else is refused: never create over what is there.
 //!     _ => return Err("the library can't be opened".into()),
 //! };
+//! drop(lease);
+//! // While the library is open, the app holds the lease shared, so no other process removes it.
 //! # Ok(library) }
 //! ```
 //!
@@ -127,19 +160,21 @@ mod error;
 mod files;
 mod inspect;
 mod key;
+mod lease;
 mod open;
 mod outcome;
 mod runner;
 mod set;
 
 pub use create::create;
-pub use error::StoreError;
+pub use error::{StepId, StoreError};
 pub use files::{CREATING, Leftover, LibraryPaths, WRITING_KEY_CHECK};
 pub use inspect::{Database, Header, Inspection, Present, inspect};
+pub use lease::{Lease, LeaseError};
 pub use open::open;
 pub use outcome::{
-    CreateError, JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair,
-    RepairReason, UnsafeEngine,
+    CreateError, ErrorCategory, JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider,
+    Repair, RepairReason, SqliteFailure, UnsafeEngine,
 };
 pub use runner::{Progress, Standing};
 pub use set::{Migration, MigrationSet};

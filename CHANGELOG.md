@@ -6,9 +6,22 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Opened::header`: the header opening read together with the key's proof, after any repair, so an app classifies a library behind a rollback journal with `header.standing(&set)` in the same open, and refuses by dropping it ([spec 011](specs/011-pilot-fixes-store-keychain/spec.md)).
+- `Lease`, `LeaseError` and `LibraryPaths::lease`: a hold on a library's path, exclusive or shared, across processes on one device, through the system's lock on the lease's file. It needs no key, waits up to a limit the app gives, and is released when the process ends.
+- `StoreError::Busy` and `StepId`: the migration runner reports another connection's lock as busy, naming the step when it happened while a step ran or committed.
+- `SqliteFailure` and `ErrorCategory`: every SQLite failure as its extended code and a category (read-only, out of space, damaged, I/O or other), with the runner's own fixed reason when it refused a step itself. `SqliteFailure::from_code` lets an app build one in its tests.
+- `KeychainStore.exists` and `list`, with `ExistsResult` and `ListResult`: whether an item is there, and the names of an app's items under one service and access group, without a prompt and without reading any bytes. `KeychainDouble` and `KeychainConformance` cover both.
+
 ### Changed
 
+- **Breaking:** `StoreError::StepFailed` is `{ at: StepId, cause: SqliteFailure }`, and `StoreError::Database` and `OpenError::Database` carry a `SqliteFailure` instead of `rusqlite::Error` or a bare code. Errors no longer have a source, and never hold SQL text. `StoreError` is now `Clone`, `Copy`, `PartialEq` and `Eq`.
+- **Breaking:** the public `From<rusqlite::Error>` for `StoreError` is removed.
+- **Breaking:** `Opened` is `#[non_exhaustive]`.
+- **Breaking:** `KeychainStore` requires `exists` and `list`; an app's own conformers add them.
 - Vault format, version 0: the local library rows say how L15 behaves on Windows, where a library another connection holds in exclusive locking mode is reported as needing repair rather than busy. No byte or behaviour changes.
+- Vault format, version 0: the lease's file, opening after a rollback, and rows L29 to L36. No byte changes.
 
 ## [0.3.0] - 2026-12-29
 
