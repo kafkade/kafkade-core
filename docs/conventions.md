@@ -90,7 +90,7 @@ Until the crates are on crates.io, apps use a release tag from GitHub.
 
 ```toml
 [workspace.dependencies]
-kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.3.0", version = "0.3.0" }
+kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.4.0", version = "0.4.0" }
 ```
 
 `kafkade-testkit`, for the [shared checks](../crates/kafkade-testkit/README.md#shared-checks), is in releases
@@ -103,7 +103,7 @@ tests, and never ships in an app.
 packages:
   KafkadeKit:
     url: https://github.com/kafkade/kafkade-core
-    exactVersion: 0.3.0
+    exactVersion: 0.4.0
 ```
 
 `KafkadeKit` is in releases from `v0.2.1`; `v0.2.0` has no Swift package. Add each

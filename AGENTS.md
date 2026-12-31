@@ -10,7 +10,9 @@ Read [docs/design.md](docs/design.md), [docs/roadmap.md](docs/roadmap.md),
 in 0.1.0, and `kafkade-crypt`'s Phase 1 keys and `kafkade-store`'s safe opening, released in 0.2.0,
 and the `KafkadeKeychain` and `KafkadeProtection` Swift modules and `kafkade-testkit`, released in 0.2.1, and
 `kafkade-store` keeping SQLite's temporary storage in memory, released in 0.2.2, and `kafkade-store`'s inspecting
-and its creating of a library that appears only once migrated, released in 0.3.0, are built;
+and its creating of a library that appears only once migrated, released in 0.3.0, and the pilots' fixes
+(specs 011 and 012: the lease, busy and error categories, Keychain `exists` and `list`, and `KeyHeader::verify`),
+released in 0.4.0, are built;
 everything else is design, so never describe planned behaviour as working. Don't turn a recommendation
 into a decision; the maintainer decides.
 

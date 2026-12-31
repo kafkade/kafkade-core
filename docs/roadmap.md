@@ -89,7 +89,8 @@ the whole life of a key: create, unlock, recover, change and delete.
 - Build `kafkade-crypt`, `kafkade-store`, `kafkade-testkit`, `KafkadeKeychain` and
   `KafkadeProtection`. Release them on GitHub: `v0.2.0` carries `kafkade-crypt` and safe opening, and `v0.2.1`
   adds `KafkadeKeychain`, `KafkadeProtection` and `kafkade-testkit`. `v0.2.2` keeps SQLite's temporary storage in
-  memory. `v0.3.0` adds inspecting a library, and creates one that appears only once it is migrated.
+  memory. `v0.3.0` adds inspecting a library, and creates one that appears only once it is migrated. `v0.4.0`
+  carries the fixes the three pilot apps needed.
 - Relicense each app before it ships a shared package.
 - **Pilot three apps:** kora, which has no vault yet; rook, the simplest; and ldgr,
   to prove the Protected policy.

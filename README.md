@@ -7,7 +7,8 @@ in 0.1.0 and used by toku and fond. `kafkade-crypt`'s keys and `kafkade-store`'s
 followed in 0.2.0, for the pilot apps to adopt. The first Swift modules, `KafkadeKeychain` and
 `KafkadeProtection`, and `kafkade-testkit`, with the shared checks, followed in 0.2.1, and 0.2.2 keeps
 SQLite's temporary storage in memory. 0.3.0 adds inspecting a library, and creates one that appears only once it is
-migrated.
+migrated. 0.4.0 carries the fixes the three pilot apps needed: a lease on a library's path, busy and error categories,
+and Keychain checks without a prompt.
 Everything else is design. 0.0.1 and 0.0.2 were
 a rehearsal of a security release. The runner was reviewed by two AI models; nothing here
 has had an outside expert's review.
