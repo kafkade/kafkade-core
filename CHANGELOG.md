@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+The fixes the three pilot apps needed ([spec 011](specs/011-pilot-fixes-store-keychain/spec.md), [spec 012](specs/012-pilot-remaining-fixes/spec.md)). `kafkade-store` holds a library's path with a lease, reports another connection's lock as busy and every SQLite failure by category, classifies a library after a rollback in the same open, and sorts the names in a library's folder; `KafkadeKeychain` says whether a key is there and lists an app's keys without a prompt; `kafkade-crypt` checks a key header with a vault key the app already holds. This breaks apps: errors carry a `SqliteFailure`, `KeychainStore` requires `exists` and `list`, `FaceID.none` is `FaceID.notRequired`, and `FileProtector.inspect` returns a `FolderInspection`. It fixes no security problem.
+
 ### Added
 
 - `Opened::header`: the header opening read together with the key's proof, after any repair, so an app classifies a library behind a rollback journal with `header.standing(&set)` in the same open, and refuses by dropping it ([spec 011](specs/011-pilot-fixes-store-keychain/spec.md)).
