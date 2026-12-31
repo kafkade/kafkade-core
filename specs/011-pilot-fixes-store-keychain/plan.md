@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/011-pilot-fixes-store-keychain/spec.md`
 
 **Status**: Accepted on 2026-12-30, with the format wording in [contracts/format.md](contracts/format.md), and the
-device checks deferred to #57 (TD01). Implementation isn't authorized by this.
+device checks deferred to #57 (TD01). Implemented on 2026-12-30 (#58), and released as `v0.4.0` on 2026-12-31 (#62)
 
 ## Summary
 
@@ -185,13 +185,13 @@ No violations.
 | FR-020 | The same: deleting each listed name empties the list; another service's and group's items remain | Pass | The same hosted test: deleting each listed name with any availability empties the list; other services' and groups' items stay |
 | FR-021 | `swift test`: the double's `exists`, `list` and `failNext…`; `KeychainConformance` passes for the double and, hosted, for `SystemKeychain` | Pass | `swift test` (18 passed): the double's `exists`, `list`, `failNext…`; `KeychainConformance` passes for the double and, hosted, for `SystemKeychain` |
 | FR-022 | Review: no Swift code maps a Keychain result to a library decision | Pass | Review: `exists` and `list` return what the Keychain said; no Swift code decides about a library |
-| FR-023 | `CHANGELOG.md` Unreleased and "Using a release" updated; the release pull request adds `security/affected.json` | Pass | `CHANGELOG.md` Unreleased and "Using a release" (moving from 0.3.x) updated; `security/affected.json` comes with the release pull request |
-| SC-001 | FR-001 to FR-003, on Linux, macOS and Windows | Pass | FR-001 to FR-003 on macOS; Linux and Windows run them in CI's Rust and Store on Windows jobs on the next push |
+| FR-023 | `CHANGELOG.md` Unreleased and "Using a release" updated; the release pull request adds `security/affected.json` | Pass | `CHANGELOG.md` and "Using a release" (moving from 0.3.x) updated; released as `v0.4.0` (#62) on 2026-12-31, with its changelog section and a `security/affected.json` entry listing no fixes; `npm run check:affected` passed |
+| SC-001 | FR-001 to FR-003, on Linux, macOS and Windows | Pass | FR-001 to FR-003 on macOS; Linux and Windows in CI's Rust and Store on Windows jobs, which passed on `main` after #58 (run 52909035455) |
 | SC-002 | FR-006, on Linux, macOS and Windows | Pass | FR-006 on macOS, both builds; CI runs Linux (both builds) and Windows (SQLCipher) |
 | SC-003 | FR-009 | Pass | FR-009 |
-| SC-004 | FR-011 to FR-015, on Linux, macOS and Windows | Pass | FR-011 to FR-015 on macOS, both builds; Windows (including `the_file_cant_be_removed_while_held`) runs in CI on the next push |
+| SC-004 | FR-011 to FR-015, on Linux, macOS and Windows | Pass | FR-011 to FR-015 on macOS, both builds; Windows (including `the_file_cant_be_removed_while_held`) in CI's Store on Windows job, which passed on `main` after #58 (run 52909035455) |
 | SC-005 | FR-018 in the hosted Simulator tests. On the Mac: deferred to #57 (TD01), which needs a signed Mac host | Pass in the Simulator; Mac deferred to #57 | Hosted tests on iPhone 17, iOS 26.5: 12 passed, Face ID items exist with no prompt |
-| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | After `v0.4.0` |
+| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | `v0.4.0` is released (#62); rook, ldgr and kora haven't moved to it yet |
 
 ## Revisions
 

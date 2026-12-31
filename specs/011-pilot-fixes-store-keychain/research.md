@@ -108,8 +108,8 @@ never opens a file SQLite uses, so taking or dropping it can't release SQLite's 
   mandatory, so while the lease is held exclusively, reading the lease's file fails with error 33 ("another process
   has locked a portion of the file"). The file is always empty, so nothing needs to read it; the store never does.
   Anything that reads every file in a library's folder, such as `kafkade-testkit`'s scan for shared checks C1 and C2,
-  gets that error on Windows if it runs while the lease is held exclusively. Open for the maintainer: whether the scan
-  should skip an empty file without reading it.
+  gets that error on Windows if it runs while the lease is held exclusively. Open for the maintainer in #59: whether
+  the scan should skip an empty file without reading it.
 - **No upgrade**: a shared holder that needs the lease exclusively drops it and takes it again; `flock`'s in-place
   conversion isn't atomic, so the interface doesn't offer it.
 - **One device**: file locks don't hold across machines on network or synced folders; the documentation says the

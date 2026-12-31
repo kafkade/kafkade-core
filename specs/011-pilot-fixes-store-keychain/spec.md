@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-30
 
-**Status**: Accepted on 2026-12-30, with D1 to D5 as recommended
+**Status**: Accepted on 2026-12-30, with D1 to D5 as recommended. Implemented on 2026-12-30 (#58), and released as
+`v0.4.0` on 2026-12-31 (#62, GitHub release, immutable)
 
 **Input**: User description: "fixes for M1-M5"
 

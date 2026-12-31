@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/012-pilot-remaining-fixes/spec.md`
 
 **Status**: Accepted on 2026-12-30, with the format wording in [contracts/format.md](contracts/format.md).
-Implementation isn't authorized by this.
+Implemented on 2026-12-30 (#60), and released as `v0.4.0` on 2026-12-31 (#62)
 
 ## Summary
 
@@ -159,13 +159,13 @@ No violations.
 | FR-013 | The same: `child` starts, holds, ends, and ends after a panic; the store's tests use it | Pass | `tests/child.rs` (5 tests); the store's tests use `child` |
 | FR-014 | `cargo test --locked -p kafkade-store --features test-support`: built values equal real ones; without the feature they don't compile | Pass | `tests/test_support.rs` with the feature; the constructors are behind `#[cfg(feature = "test-support")]` |
 | FR-015 | Review: each row of research R13 has its passage | Pass | Each row of research R13 has its passage (T018, T027 to T030) |
-| FR-016 | `CHANGELOG.md` Unreleased and "Moving from 0.3.x to 0.4.0" updated | Pass | `CHANGELOG.md` Unreleased and "Moving from 0.3.x to 0.4.0" |
+| FR-016 | `CHANGELOG.md` Unreleased and "Moving from 0.3.x to 0.4.0" updated | Pass | `CHANGELOG.md` and "Moving from 0.3.x to 0.4.0"; released as `v0.4.0` (#62) on 2026-12-31, with its changelog section |
 | SC-001 | FR-001 to FR-015 | Pass | FR-001 to FR-015 |
 | SC-002 | FR-008 | Pass | FR-008 |
 | SC-003 | `kafkade-crypt` and `kafkade-store` secrecy tests over the new values | Pass | The new values' `Debug` holds no made-up password, code or key (US1 tests); `ListResult`-style redaction unchanged |
 | SC-004 | FR-005 and FR-007 on Linux, macOS and Windows | Pass | FR-005 and FR-007 on macOS, both builds; Linux and Windows run in CI |
 | SC-005 | FR-011 in the Simulator | Pass | FR-011 in the Simulator |
-| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | After `v0.4.0` |
+| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | `v0.4.0` is released (#62); rook, ldgr and kora haven't moved to it yet |
 
 ## Revisions
 
