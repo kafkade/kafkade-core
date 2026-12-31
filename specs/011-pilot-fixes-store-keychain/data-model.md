@@ -33,8 +33,8 @@ Never constructed from a busy code: those are `StoreError::Busy` or `OpenError::
 
 | Variant | When | Library afterwards |
 | --- | --- | --- |
-| `Busy { at: None }` | A lock held past the wait before any step began, or while reading the header | Unchanged |
-| `Busy { at: Some(step) }` | A lock held past the wait while beginning or applying `step` | As after the step before |
+| `Busy { at: None }` | A lock held past the wait while taking the write lock, before any step began, or while reading the header | Unchanged |
+| `Busy { at: Some(step) }` | A lock held past the wait while running or committing `step` | As after the step before |
 | `StepFailed { at, cause }` | `step` failed for a reason other than busy | As after the step before |
 | `Database(failure)` | Reading or writing failed outside a step, other than busy | Unchanged |
 | The other variants | As in `v0.3.0` | As in `v0.3.0` |

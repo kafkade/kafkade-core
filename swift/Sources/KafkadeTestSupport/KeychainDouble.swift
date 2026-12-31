@@ -23,6 +23,8 @@ public final class KeychainDouble: KeychainStore, @unchecked Sendable {
     private var nextRead: ReadResult?
     private var nextSave: SaveResult?
     private var nextDelete: DeleteResult?
+    private var nextExists: ExistsResult?
+    private var nextList: ListResult?
     private var passcodeSet: Bool
 
     /// - Parameter passcodeSet: whether the pretend device has a passcode; without one, Face ID items can't be saved.
@@ -62,6 +64,23 @@ public final class KeychainDouble: KeychainStore, @unchecked Sendable {
         }
     }
 
+    public func exists(_ item: KeychainItem) -> ExistsResult {
+        lock.withLock {
+            if let result = nextExists { nextExists = nil; return result }
+            guard Self.isValid(item) else { return .failed(errSecParam) }
+            return items[Self.key(item)] == nil ? .missing : .exists
+        }
+    }
+
+    public func list(service: String, accessGroup: String) -> ListResult {
+        lock.withLock {
+            if let result = nextList { nextList = nil; return result }
+            guard !service.isEmpty, !accessGroup.isEmpty else { return .failed(errSecParam) }
+            let names = items.keys.filter { $0.service == service && $0.accessGroup == accessGroup }.map(\.name)
+            return .listed(names.sorted())
+        }
+    }
+
     /// The next read returns `result`, whatever is stored. Only that one read.
     public func failNextRead(with result: ReadResult) { lock.withLock { nextRead = result } }
 
@@ -70,6 +89,12 @@ public final class KeychainDouble: KeychainStore, @unchecked Sendable {
 
     /// The next delete returns `result` and changes nothing. Only that one delete.
     public func failNextDelete(with result: DeleteResult) { lock.withLock { nextDelete = result } }
+
+    /// The next `exists` returns `result`, whatever is stored. Only that one.
+    public func failNextExists(with result: ExistsResult) { lock.withLock { nextExists = result } }
+
+    /// The next `list` returns `result`, whatever is stored. Only that one.
+    public func failNextList(with result: ListResult) { lock.withLock { nextList = result } }
 
     /// As if the person changed their enrolled faces or fingerprints: every `currentBiometry` item becomes
     /// `noLongerUsable`; other items are unchanged.

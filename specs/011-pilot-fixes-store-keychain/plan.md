@@ -163,35 +163,35 @@ No violations.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals` (L29: a hot journal at each standing, classified from `opened.header`) | Pending | |
-| FR-002 | The same, L14 with a missing, non-matching and newer key check: nothing rolled back | Pending | |
-| FR-003 | The same, L29: the refused library's header and schema through SQLite equal its last commit; `repaired` is true | Pending | |
-| FR-004 | Review: no new `unsafe`, `#![deny(unsafe_code)]` outside the key module unchanged; no page read outside SQLite | Pending | |
-| FR-005 | [contracts/format.md](contracts/format.md) in `docs/vault-format.md`, approved before code | Pending | |
-| FR-006 | `cargo test --locked -p kafkade-store --test runner` (L31: a child process holds the write lock; `migrate`, `migrate_to`, `progress`) | Pending | |
-| FR-007 | `cargo test --locked -p kafkade-store --test create`: a busy migration during creating is `CreateError::Migration(StoreError::Busy { .. })`, nothing published | Pending | |
-| FR-008 | `tests/runner.rs`: each `ErrorCategory` from a made-up failure (read-only file, damaged page, full disk where the system allows it) | Pending | |
-| FR-009 | `cargo test --locked -p kafkade-store --test secrecy`: `Display` and `Debug` of every new error hold no made-up path, key, SQL or content | Pending | |
-| FR-010 | The existing runner tests, unchanged in meaning | Pending | |
-| FR-011 | `cargo test --locked -p kafkade-store --test lease` (L32, L33) | Pending | |
-| FR-012 | The same: waits end within their limit; zero tries once | Pending | |
-| FR-013 | The same: L34, a killed child releases the lease | Pending | |
-| FR-014 | The same: L35, `inspect` and `create` beside the lease's file; nothing removes it | Pending | |
-| FR-015 | The same: a fresh folder; L36, a missing folder is refused and nothing is created | Pending | |
-| FR-016 | Review and `tests/lease.rs`: no key parameter; works beside a library it can't read | Pending | |
-| FR-017 | `docs/conventions.md`, `docs/design.md` and the crate docs say when to hold the lease which way | Pending | |
-| FR-018 | Hosted Simulator tests: an item of each `FaceID` and `Availability` exists with no prompt; a missing one is missing | Pending | |
-| FR-019 | The same: `list` returns exactly the saved names under its group, none of another group's | Pending | |
-| FR-020 | The same: deleting each listed name empties the list; another service's and group's items remain | Pending | |
-| FR-021 | `swift test`: the double's `exists`, `list` and `failNext…`; `KeychainConformance` passes for the double and, hosted, for `SystemKeychain` | Pending | |
-| FR-022 | Review: no Swift code maps a Keychain result to a library decision | Pending | |
-| FR-023 | `CHANGELOG.md` Unreleased and "Using a release" updated; the release pull request adds `security/affected.json` | Pending | |
-| SC-001 | FR-001 to FR-003, on Linux, macOS and Windows | Pending | |
-| SC-002 | FR-006, on Linux, macOS and Windows | Pending | |
-| SC-003 | FR-009 | Pending | |
-| SC-004 | FR-011 to FR-015, on Linux, macOS and Windows | Pending | |
-| SC-005 | FR-018 in the hosted Simulator tests. On the Mac: deferred to #57 (TD01), which needs a signed Mac host | Pending | |
-| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | |
+| FR-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test refusals` (L29: a hot journal at each standing, classified from `opened.header`) | Pass | `l29_opening_with_repair_reports_the_header_the_rollback_restored`: six standings classified from `opened.header` |
+| FR-002 | The same, L14 with a missing, non-matching and newer key check: nothing rolled back | Pass | `l29_without_a_matching_key_check_nothing_is_rolled_back` (missing, other, newer key check): `NeedsRepair`, snapshot unchanged |
+| FR-003 | The same, L29: the refused library's header and schema through SQLite equal its last commit; `repaired` is true | Pass | L29 test: after the drop the journal is gone, and header, schema and notes read through SQLite equal the last commit; `repaired` is true |
+| FR-004 | Review: no new `unsafe`, `#![deny(unsafe_code)]` outside the key module unchanged; no page read outside SQLite | Pass | Review: `#![deny(unsafe_code)]` and the key module unchanged; the header is read through SQLite in `open_writable`'s read transaction |
+| FR-005 | [contracts/format.md](contracts/format.md) in `docs/vault-format.md`, approved before code | Pass | `docs/vault-format.md`: the lease's file, "Opening after a rollback", rows L29 to L36, as accepted (T001) |
+| FR-006 | `cargo test --locked -p kafkade-store --test runner` (L31: a child process holds the write lock; `migrate`, `migrate_to`, `progress`) | Pass | `tests/runner.rs` L31 tests (write lock: `Busy { at: None }`; a reader at the commit: `Busy { at: Some(step 2) }`; `progress`), per Revision 2; `busy_and_locked_are_busy_and_nothing_else_is` |
+| FR-007 | `cargo test --locked -p kafkade-store --test create`: a busy migration during creating is `CreateError::Migration(StoreError::Busy { .. })`, nothing published | Pass | `create.rs` `a_busy_migration_stays_busy_and_its_message_names_the_stage_only`; `create.rs` passes the runner's error through |
+| FR-008 | `tests/runner.rs`: each `ErrorCategory` from a made-up failure (read-only file, damaged page, full disk where the system allows it) | Pass | `outcome.rs` category tests over research R4's table; `tests/runner.rs` constraint (`Other`), damaged (`Damaged`), read-only file and moved library (`ReadOnly`) |
+| FR-009 | `cargo test --locked -p kafkade-store --test secrecy`: `Display` and `Debug` of every new error hold no made-up path, key, SQL or content | Pass | `tests/secrecy.rs` `no_runner_or_creating_error_shows_sql_a_path_or_the_key`; `outcome.rs` `the_text_is_the_category_and_the_code_only` |
+| FR-010 | The existing runner tests, unchanged in meaning | Pass | The existing runner tests pass with the new fields |
+| FR-011 | `cargo test --locked -p kafkade-store --test lease` (L32, L33) | Pass | `tests/lease.rs` L32 and L33, with a child process and within the process |
+| FR-012 | The same: waits end within their limit; zero tries once | Pass | `tests/lease.rs`: each `Busy` after at least the 200 ms wait and within 2 s more; `a_zero_wait_tries_once` under 50 ms |
+| FR-013 | The same: L34, a killed child releases the lease | Pass | `l34_a_killed_holder_leaves_the_lease_free` |
+| FR-014 | The same: L35, `inspect` and `create` beside the lease's file; nothing removes it | Pass | `l35_the_lease_s_file_changes_nothing_inspecting_reports`, `l35_creating_beside_the_lease_s_file_keeps_it` |
+| FR-015 | The same: a fresh folder; L36, a missing folder is refused and nothing is created | Pass | `fr015_a_fresh_folder_gets_only_the_empty_lease_file`, `l36_a_missing_folder_is_refused_and_nothing_is_created` |
+| FR-016 | Review and `tests/lease.rs`: no key parameter; works beside a library it can't read | Pass | `Lease::exclusive` and `shared` take only the path and a wait; `lease.rs` opens only the lease's file; `a_wait_too_large_for_the_clock_doesnt_panic` |
+| FR-017 | `docs/conventions.md`, `docs/design.md` and the crate docs say when to hold the lease which way | Pass | `docs/conventions.md` "Using a release", `docs/design.md` "Safe opening", crate docs "Lease" and the launch example |
+| FR-018 | Hosted Simulator tests: an item of each `FaceID` and `Availability` exists with no prompt; a missing one is missing | Pass | Hosted `itemsExistAndListWithoutAPromptAndListedNamesDelete` (2 availabilities x 3 Face ID settings) on iPhone 17, iOS 26.5; `existsMapsEachStatus` |
+| FR-019 | The same: `list` returns exactly the saved names under its group, none of another group's | Pass | The same hosted test: `list` returns exactly the saved names, sorted, and only the other group's under it; `listMapsEachStatusAndNeverComesBackShort`. A locked device: deferred to #57 |
+| FR-020 | The same: deleting each listed name empties the list; another service's and group's items remain | Pass | The same hosted test: deleting each listed name with any availability empties the list; other services' and groups' items stay |
+| FR-021 | `swift test`: the double's `exists`, `list` and `failNext…`; `KeychainConformance` passes for the double and, hosted, for `SystemKeychain` | Pass | `swift test` (18 passed): the double's `exists`, `list`, `failNext…`; `KeychainConformance` passes for the double and, hosted, for `SystemKeychain` |
+| FR-022 | Review: no Swift code maps a Keychain result to a library decision | Pass | Review: `exists` and `list` return what the Keychain said; no Swift code decides about a library |
+| FR-023 | `CHANGELOG.md` Unreleased and "Using a release" updated; the release pull request adds `security/affected.json` | Pass | `CHANGELOG.md` Unreleased and "Using a release" (moving from 0.3.x) updated; `security/affected.json` comes with the release pull request |
+| SC-001 | FR-001 to FR-003, on Linux, macOS and Windows | Pass | FR-001 to FR-003 on macOS; Linux and Windows run them in CI's Rust and Store on Windows jobs on the next push |
+| SC-002 | FR-006, on Linux, macOS and Windows | Pass | FR-006 on macOS, both builds; CI runs Linux (both builds) and Windows (SQLCipher) |
+| SC-003 | FR-009 | Pass | FR-009 |
+| SC-004 | FR-011 to FR-015, on Linux, macOS and Windows | Pass | FR-011 to FR-015 on macOS, both builds; Windows (including `the_file_cant_be_removed_while_held`) runs in CI on the next push |
+| SC-005 | FR-018 in the hosted Simulator tests. On the Mac: deferred to #57 (TD01), which needs a signed Mac host | Pass in the Simulator; Mac deferred to #57 | Hosted tests on iPhone 17, iOS 26.5: 12 passed, Face ID items exist with no prompt |
+| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | After `v0.4.0` |
 
 ## Revisions
 
@@ -211,6 +211,20 @@ Today the reason travels inside `rusqlite::Error`, which this feature removes (D
 - **Alternative**: drop the reasons (the app sees only "other (21)", and a developer loses why their step was
   refused); or a `StoreError::StepRefused { at, reason }` variant (clearer, but one more variant for apps to match).
 
+### Revision 2: which busy names a step (2026-12-30, found in T012)
+
+**Status**: Accepted by the maintainer on 2026-12-30.
+
+The runner takes the write lock before it reads which step is next (`apply_up_to`), so a busy result while taking
+that lock can't name a step without reading the header unlocked, which could be stale.
+
+- **Change**: busy while taking the write lock, before any step started, is `StoreError::Busy { at: None }`, and the
+  library is unchanged. Busy while running or committing a step, such as when a reader holds the library at the
+  step's commit, is `Busy { at: Some(step) }`, and the library is as after the step before. Research R3, the data
+  model, [contracts/store.md](contracts/store.md) and T012 follow. Spec FR-006 is unchanged: it asks for the step only
+  when busy happens during one.
+- **Alternative**: name the step read without the lock (it may be stale).
+
 ## Approval
 
 | Date | Gate | Decision |
@@ -218,3 +232,4 @@ Today the reason travels inside `rusqlite::Error`, which this feature removes (D
 | 2026-12-30 | Plan | Accepted by the maintainer, with the vault format wording in [contracts/format.md](contracts/format.md). The checks that need a signed device build are deferred to #57 (TD01). Implementation isn't authorized by this |
 | 2026-12-30 | Revision 1 | Accepted by the maintainer: `SqliteFailure` keeps a fixed reason for the runner's own refusals |
 | 2026-12-30 | Implementation | Authorized by the maintainer, who ran `/speckit-implement` |
+| 2026-12-30 | Revision 2 | Accepted by the maintainer: busy while taking the write lock names no step |

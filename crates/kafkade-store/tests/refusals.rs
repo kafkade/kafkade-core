@@ -11,9 +11,10 @@ mod common;
 use common::*;
 use kafkade_crypt::{AppId, DatabaseKey};
 use kafkade_store::{
-    CreateError, KeyCheckState, Migration, MigrationSet, OpenError, Opened, Provider, Repair,
-    UnsafeEngine,
+    CreateError, Database, JournalFormat, KeyCheckState, Migration, MigrationSet, OpenError,
+    Opened, Provider, Repair, RepairReason, Standing, UnsafeEngine,
 };
+use rusqlite::Connection;
 use std::fs;
 use std::path::Path;
 
@@ -517,5 +518,161 @@ fn l27_a_write_ahead_library_with_a_stray_journal_is_read_without_writing() {
             open(&dir.db(), &key(2))
         });
         open(&dir.db(), &key(1)).expect("opens with its key");
+    }
+}
+
+/// A made-up two-step set to classify libraries behind a hot journal against.
+static STANDING_SET: MigrationSet = MigrationSet::new(
+    "test-standing",
+    &[
+        Migration {
+            step: 1,
+            name: "tags",
+            sql: "CREATE TABLE tag (id INTEGER PRIMARY KEY);",
+        },
+        Migration {
+            step: 2,
+            name: "labels",
+            sql: "CREATE TABLE label (id INTEGER PRIMARY KEY);",
+        },
+    ],
+);
+
+/// A made-up set that isn't the app's.
+static ANOTHER_SET: MigrationSet = MigrationSet::new(
+    "test-another",
+    &[Migration {
+        step: 1,
+        name: "things",
+        sql: "CREATE TABLE thing (id INTEGER PRIMARY KEY);",
+    }],
+);
+
+type Prepare = fn(&mut Connection);
+
+/// Each standing a library behind a hot journal can have at its last commit, and how to commit it.
+fn committed_standings() -> [(&'static str, Prepare, Standing); 6] {
+    [
+        (
+            "part way",
+            |c| {
+                STANDING_SET.migrate_to(c, 1).unwrap();
+            },
+            Standing::PartWay { step: 1, last: 2 },
+        ),
+        (
+            "complete",
+            |c| {
+                STANDING_SET.migrate(c).unwrap();
+            },
+            Standing::Complete { step: 2 },
+        ),
+        (
+            "newer",
+            |c| {
+                STANDING_SET.migrate(c).unwrap();
+                c.execute_batch("PRAGMA user_version = 3;").unwrap();
+            },
+            Standing::Newer { found: 3, known: 2 },
+        ),
+        (
+            "another set",
+            |c| {
+                ANOTHER_SET.migrate(c).unwrap();
+            },
+            Standing::AnotherSet,
+        ),
+        ("unmarked, not empty", |_| {}, Standing::UnmarkedNotEmpty),
+        (
+            "unmarked, numbered",
+            |c| c.execute_batch("PRAGMA user_version = 5;").unwrap(),
+            Standing::UnmarkedNumbered { found: 5 },
+        ),
+    ]
+}
+
+#[test]
+fn l29_opening_with_repair_reports_the_header_the_rollback_restored() {
+    for (what, prepare, standing) in committed_standings() {
+        let dir = TempDir::new();
+        let before = library_with_hot_journal_from(&dir.db(), &key(1), prepare);
+        write_key_check(&dir.db(), &key(1), &app());
+        let inspected = kafkade_store::inspect(&dir.db(), &key(1), &app(), PROVIDER).expect(what);
+        assert_eq!(
+            inspected.database,
+            Database::NeedsRepair(RepairReason::RollbackJournal),
+            "{what}"
+        );
+
+        let opened =
+            open_as(&dir.db(), &key(1), &app(), Repair::AllowIfKeyCheckMatches).expect(what);
+        assert!(opened.repaired, "{what}");
+        assert_eq!(
+            (opened.header.application_id, opened.header.user_version),
+            (before.application_id, before.user_version),
+            "{what}: the header must be the restored one, not the interrupted transaction's"
+        );
+        assert_eq!(opened.header.journal, JournalFormat::Rollback, "{what}");
+        assert_eq!(
+            opened.header.standing(&STANDING_SET).unwrap(),
+            standing,
+            "{what}"
+        );
+
+        // The app refuses or accepts; either way, dropping the library leaves only the rollback.
+        drop(opened);
+        assert!(
+            !beside(&dir.db(), "-journal").exists(),
+            "{what}: the journal was rolled back and removed"
+        );
+        assert_eq!(committed(&dir.db(), &key(1)), before, "{what}");
+    }
+}
+
+#[test]
+fn l29_without_a_matching_key_check_nothing_is_rolled_back() {
+    let prepare: Prepare = |c| {
+        STANDING_SET.migrate(c).unwrap();
+        c.execute_batch("PRAGMA user_version = 3;").unwrap();
+    };
+    let missing = TempDir::new();
+    library_with_hot_journal_from(&missing.db(), &key(1), prepare);
+    refused_unchanged(&missing, OpenError::NeedsRepair, || {
+        open_as(
+            &missing.db(),
+            &key(1),
+            &app(),
+            Repair::AllowIfKeyCheckMatches,
+        )
+    });
+
+    let other = TempDir::new();
+    library_with_hot_journal_from(&other.db(), &key(1), prepare);
+    write_key_check(&other.db(), &key(2), &app());
+    refused_unchanged(&other, OpenError::NeedsRepair, || {
+        open_as(&other.db(), &key(1), &app(), Repair::AllowIfKeyCheckMatches)
+    });
+
+    let newer = TempDir::new();
+    library_with_hot_journal_from(&newer.db(), &key(1), prepare);
+    write_key_check(&newer.db(), &key(1), &app());
+    newer_key_check(&newer.db());
+    refused_unchanged(&newer, OpenError::NeedsRepair, || {
+        open_as(&newer.db(), &key(1), &app(), Repair::AllowIfKeyCheckMatches)
+    });
+}
+
+#[test]
+fn l30_the_header_opening_reports_is_the_one_inspecting_reads() {
+    for journal in [Journal::Rollback, Journal::WriteAhead] {
+        let dir = TempDir::new();
+        library_with_check(&dir.db(), &key(1), &app(), journal);
+        let inspected = kafkade_store::inspect(&dir.db(), &key(1), &app(), PROVIDER).unwrap();
+        let Database::Readable(header) = inspected.database else {
+            panic!("{journal:?}: {:?}", inspected.database);
+        };
+        let opened = open(&dir.db(), &key(1)).unwrap();
+        assert!(!opened.repaired);
+        assert_eq!(opened.header, header, "{journal:?}");
     }
 }

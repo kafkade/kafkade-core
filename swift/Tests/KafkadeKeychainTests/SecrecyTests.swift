@@ -47,3 +47,13 @@ private func everyTextForm(of value: Any) -> [String] {
     #expect(leaks(String(decoding: keyBytes, as: UTF8.self)))
     #expect(!leaks("found(32 bytes)"))
 }
+
+/// Spec 011: a list's text shows how many names it holds, never the names, which hold library ids.
+@Test func aListShowsACountNotTheNames() {
+    let listed = ListResult.listed(["database.000102030405060708090a0b0c0d0e0f", "vault.made-up-name"])
+    for text in everyTextForm(of: listed) {
+        #expect(!text.contains("000102030405"), "\(text)")
+        #expect(!text.contains("made-up-name"), "\(text)")
+    }
+    #expect(String(describing: listed) == "listed(2 names)")
+}

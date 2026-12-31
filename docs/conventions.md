@@ -112,6 +112,13 @@ product to the target that needs it: `KafkadeKeychain` and `KafkadeProtection` t
 stops, so in a release build the app would find its key missing. Every Keychain item names the app's
 access group, as its entitlements list it.
 
+From 0.4.0, an app asks whether a key is there with `exists`, never by reading it: `exists` shows no
+prompt, and reports an item that needs Face ID as there. `list` returns the names of the app's items
+under one service and access group; during a reset the person confirmed, while the device is unlocked,
+the app lists them and deletes each name. A delete matches the service, name and access group only.
+An app's own `KeychainStore` conformers, such as a test double, add `exists` and `list`
+([spec 011](../specs/011-pilot-fixes-store-keychain/spec.md); a locked device is checked in #57).
+
 An app that encrypts its library also turns on `kafkade-store`'s `sqlcipher` feature, next to its
 own `rusqlite` SQLCipher build, and names the matching provider when it opens:
 
@@ -121,14 +128,22 @@ kafkade-store = { workspace = true, features = ["sqlcipher"] }
 rusqlite = { workspace = true, features = ["bundled-sqlcipher"] }
 ```
 
-At launch, the app serializes its own start: nothing else touches the library while it decides. It inspects the
-library's path, then creates or opens ([spec 010](../specs/010-store-inspect-create/spec.md)):
+At launch, the app serializes its own start: nothing else touches the library while it decides. From 0.4.0 it does
+that by holding the library's lease ([spec 011](../specs/011-pilot-fixes-store-keychain/spec.md)):
+`Lease::exclusive` while it inspects, creates, repairs or removes the library, and `Lease::shared` while the library
+is open. The lease needs no key, so a Protected app takes it before unlocking. It holds between processes on one
+device, not across devices. Never remove the lease's file, nor the library's folder while another process of the app
+may hold the lease. An app whose library lives in an app group container releases a shared lease before it is
+suspended, because iOS ends a suspended app that holds a file lock there (to be confirmed on a device, #57).
+
+It inspects the library's path, then creates or opens ([spec 010](../specs/010-store-inspect-create/spec.md)):
 
 - **None of the library's files is there** (`present.any_library_file()` is `false`; leftovers don't count): create,
   with the app's migration set and `set.last_step()`. The library appears only once it is migrated. If the app saved
   a new key before an earlier attempt that stopped, it reuses that key exactly in this case.
-- **The library reads, or needs a journal repaired**: open it, with repair allowed if the key check agrees, then
-  migrate.
+- **The library reads, or needs a journal repaired**: open it, with repair allowed if the key check agrees, check
+  `opened.header.standing(&SET)`, refusing a newer library or another app's, then migrate. From 0.4.0 that header is
+  the one any rollback restored, and a refusal after a rollback leaves only the rollback (row L29).
 - **Anything else** (not a file, not encrypted, doesn't open, or a library file without a database): refuse and tell
   the person. Never create over it.
 
@@ -145,6 +160,16 @@ SET.migrate(&mut library)?;
 // from 0.3.0
 let library = kafkade_store::create(path, &key, &app, provider, &SET, SET.last_step())?;
 ```
+
+Moving from 0.3.x to 0.4.0:
+
+- Match `StoreError::Busy` where the runner's busy arrived as `StoreError::Database` or `StepFailed` with SQLite's
+  busy code.
+- Read `SqliteFailure::category()` instead of SQLite's codes; `StepFailed`'s step is in its `at` field.
+- After a rollback, classify `opened.header` instead of inspecting again.
+- Take the `Lease` instead of an app's own lock files; both may be held for one release while moving.
+- Add `exists` and `list` to any `KeychainStore` conformer, and use `exists` and `list` instead of the app's own
+  Keychain queries.
 
 Rules:
 

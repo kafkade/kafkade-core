@@ -48,9 +48,9 @@ header read in `progress`. Today these arrive as `StoreError::StepFailed { cause
 
 **Decision**: every SQLite result whose primary code is `SQLITE_BUSY` (5) or `SQLITE_LOCKED` (6), with any extended
 code (`BUSY_RECOVERY`, `BUSY_SNAPSHOT`, `BUSY_TIMEOUT`, `LOCKED_SHAREDCACHE`, `LOCKED_VTAB`), becomes
-`StoreError::Busy`. When it happens while applying a step, including beginning that step's transaction, it names the
-step; the database is then as it was after the step before, since each step is one transaction. Before any step, and
-in `progress`, it names none. The lock wait rule is unchanged.
+`StoreError::Busy`. When it happens while running or committing a step, it names the step; the database is then as
+it was after the step before, since each step is one transaction. While taking the write lock, before the runner has
+read which step is next, and in `progress`, it names none (plan Revision 2). The lock wait rule is unchanged.
 
 ## R4: The shape of SQLite failures (spec D3)
 

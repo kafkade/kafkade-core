@@ -3,13 +3,15 @@
 
 use crate::engine;
 use crate::files::{self, LibraryPaths, ReadMode};
+use crate::inspect::Header;
 use crate::key;
 use crate::outcome::{
     JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair, RepairReason,
     SqliteFailure, code,
 };
+use crate::runner;
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck, KeyCheckResult};
-use rusqlite::{Connection, OpenFlags, ffi};
+use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior, ffi};
 use std::io;
 use std::path::Path;
 use std::time::Duration;
@@ -20,6 +22,10 @@ use std::time::Duration;
 /// SQLCipher's key call and reading page 1; compares the key check; and only then opens for writing. Every result
 /// other than [`Opened`] leaves the database, its journal files and its key check as they were. A journal is
 /// repaired only when `repair` allows it and the key check matches the key.
+///
+/// [`Opened::header`] is the header read together with the key's proof, after any repair. For a library whose rollback
+/// journal had to be rolled back, the app classifies it and may refuse by dropping the library; the rollback is then the
+/// only change, which [`Opened::repaired`] reports (spec 011, rows L29 and L30).
 ///
 /// The returned connection has no busy timeout; an app that wants one sets it. It keeps SQLite's temporary storage in
 /// memory, as every connection this package opens does; the app must not change that (spec 009).
@@ -64,7 +70,7 @@ pub fn open(
     stop_point("after the read-only check")?;
 
     files::test_point("before the writable open");
-    let conn = open_writable(&files.db, key, provider).map_err(|probe| match probe {
+    let (conn, header) = open_writable(&files.db, key, provider).map_err(|probe| match probe {
         Probe::DoesntOpen => doesnt_open(check),
         Probe::NeedsRepair(_) => OpenError::NeedsRepair,
         Probe::Failed(e) => e,
@@ -78,6 +84,7 @@ pub fn open(
         },
         key_check: state(check),
         repaired,
+        header,
     })
 }
 
@@ -235,23 +242,59 @@ fn connect(
     Ok(conn)
 }
 
-/// Opens for writing, never creating, and proves the key again.
+/// Opens for writing, never creating, proves the key again, and reads the header.
+///
+/// The proof and the header are read in one read transaction. SQLite rolls a hot journal back when that transaction
+/// takes its shared lock, so the header is the one the rollback restored, and no other connection can write until it
+/// ends (spec 011, research R1).
 pub(crate) fn open_writable(
     db: &Path,
     key: &DatabaseKey,
     provider: Provider,
-) -> Result<Connection, Probe> {
+) -> Result<(Connection, Header), Probe> {
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
     let conn = Connection::open_with_flags(db, flags).map_err(|e| probe(&e, ReadMode::ReadOnly))?;
-    prove(&conn, key, provider, ReadMode::ReadOnly)?;
+    prepare(&conn, key, provider, ReadMode::ReadOnly)?;
+    let header = proof_and_header(&conn).map_err(|e| probe(&e, ReadMode::ReadOnly))?;
     if conn.is_readonly(rusqlite::MAIN_DB).unwrap_or(true) {
         return Err(Probe::Failed(OpenError::CantWrite));
     }
-    Ok(conn)
+    Ok((conn, header))
+}
+
+/// Reads page 1 and the header values in one read transaction.
+fn proof_and_header(conn: &Connection) -> rusqlite::Result<Header> {
+    let tx = Transaction::new_unchecked(conn, TransactionBehavior::Deferred)?;
+    tx.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(()))?;
+    let values = runner::read_header(&tx)?;
+    let mode: String = tx.query_row("PRAGMA main.journal_mode", [], |row| row.get(0))?;
+    tx.finish()?;
+    Ok(Header {
+        application_id: values.mark,
+        user_version: values.version,
+        journal: if mode.eq_ignore_ascii_case("wal") {
+            JournalFormat::WriteAhead
+        } else {
+            JournalFormat::Rollback
+        },
+        has_objects: values.has_objects,
+    })
 }
 
 /// Applies the key, checks the provider and reads page 1.
 fn prove(
+    conn: &Connection,
+    key: &DatabaseKey,
+    provider: Provider,
+    mode: ReadMode,
+) -> Result<(), Probe> {
+    prepare(conn, key, provider, mode)?;
+    conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(()))
+        .map_err(|e| probe(&e, mode))
+}
+
+/// Keeps temporary storage in memory, sets no lock wait, applies the key and checks the provider. Reads nothing.
+fn prepare(
     conn: &Connection,
     key: &DatabaseKey,
     provider: Provider,
@@ -263,9 +306,7 @@ fn prove(
     conn.busy_timeout(Duration::ZERO)
         .map_err(|e| probe(&e, mode))?;
     key::apply(conn, key).map_err(Probe::Failed)?;
-    engine::check_provider(conn, provider).map_err(Probe::Failed)?;
-    conn.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(()))
-        .map_err(|e| probe(&e, mode))
+    engine::check_provider(conn, provider).map_err(Probe::Failed)
 }
 
 /// What a SQLite error means for opening (research R3 and R4).
@@ -426,7 +467,9 @@ mod interrupted {
                                 |r| Ok((r.get(0)?, r.get(1)?)),
                             )
                             .map_err(|_| "cant-read")?;
-                        if (all, before) == (40, 40) {
+                        if opened.header.user_version != 2 {
+                            Err("not-the-restored-header")
+                        } else if (all, before) == (40, 40) {
                             Ok(())
                         } else {
                             Err("not-the-state-before")
@@ -443,6 +486,32 @@ mod interrupted {
                 "after the writable open",
             ])
             .run(&kafkade_testkit::this_test!());
+    }
+
+    /// Spec 011's edge case: a failure after the read-only check, before the writable open, never returns a library,
+    /// and leaves the journal to repair.
+    #[test]
+    fn a_failure_before_the_writable_open_leaves_the_journal_to_repair() {
+        let dir = Folder::new();
+        library_with_hot_journal(&dir.0);
+        let db = dir.0.join("library.db");
+        let key = DatabaseKey::from_bytes(&KEY);
+        let opened = {
+            let _stop = crate::files::tests::stop_at("after the read-only check");
+            open(
+                &db,
+                &key,
+                &app(),
+                Provider::OpenSsl,
+                Repair::AllowIfKeyCheckMatches,
+            )
+        };
+        assert!(opened.is_err());
+        let inspected = crate::inspect(&db, &key, &app(), Provider::OpenSsl).unwrap();
+        assert_eq!(
+            inspected.database,
+            crate::Database::NeedsRepair(RepairReason::RollbackJournal)
+        );
     }
 
     /// A write-ahead-log library with a stray journal and no log, with copies of its files in `before/` (spec 010,

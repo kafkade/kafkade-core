@@ -30,6 +30,7 @@ pub struct LibraryPaths {
     pub(crate) wal: PathBuf,
     pub(crate) shm: PathBuf,
     pub(crate) key_check: PathBuf,
+    pub(crate) lease: PathBuf,
 }
 
 /// A temporary name of this package's, left beside a library by a creation or key check write that stopped.
@@ -54,6 +55,7 @@ impl LibraryPaths {
             wal: beside(db, "-wal"),
             shm: beside(db, "-shm"),
             key_check: beside(db, ".kchk"),
+            lease: beside(db, ".lease"),
         })
     }
 
@@ -85,6 +87,11 @@ impl LibraryPaths {
     /// The key check: `.kchk` added to the database's name.
     pub fn key_check(&self) -> &Path {
         &self.key_check
+    }
+
+    /// The lease's file: `.lease` added to the database's name (spec 011). Neither a library file nor a leftover.
+    pub fn lease(&self) -> &Path {
+        &self.lease
     }
 
     /// Which leftover `file_name`, a name in the library's folder, is, if any. Only the exact names this package makes

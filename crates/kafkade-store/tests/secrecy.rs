@@ -4,7 +4,9 @@
 mod common;
 use common::*;
 use kafkade_crypt::DatabaseKey;
-use kafkade_store::{Migration, MigrationSet, OpenError, Provider, Repair};
+use kafkade_store::{
+    CreateError, Migration, MigrationSet, OpenError, Provider, Repair, StoreError,
+};
 
 /// A made-up migration set to create libraries with.
 static SET: MigrationSet = MigrationSet::new(
@@ -174,4 +176,78 @@ fn the_check_catches_the_key_in_hexadecimal() {
 fn the_check_catches_the_path() {
     let dir = TempDir::new();
     assert_secret_free(&format!("at {}", dir.db().display()), dir.path());
+}
+
+/// SQL text that must never appear in an error.
+const SQL_MARKER: &str = "made_up_sql_marker_51ab";
+
+/// A made-up set whose second step fails, with the marker in its SQL.
+static FAILING: MigrationSet = MigrationSet::new(
+    "test-failing",
+    &[
+        Migration {
+            step: 1,
+            name: "settings",
+            sql: "CREATE TABLE setting (id INTEGER PRIMARY KEY);",
+        },
+        Migration {
+            step: 2,
+            name: "broken",
+            sql: "INSERT INTO made_up_sql_marker_51ab VALUES ('made_up_sql_marker_51ab');",
+        },
+    ],
+);
+
+/// Fails if `error`'s text or debug output contains the key, the path or the SQL marker.
+fn check_error(error: &dyn std::fmt::Debug, text: String, dir: &Path) {
+    let debug = format!("{error:?}");
+    for shown in [text, debug] {
+        assert_secret_free(&shown, dir);
+        assert!(!shown.contains(SQL_MARKER), "contains SQL text: {shown}");
+    }
+}
+
+/// Spec 011, FR-009: no runner or creating error shows a path, a key, SQL text or content.
+#[test]
+fn no_runner_or_creating_error_shows_sql_a_path_or_the_key() {
+    let dir = TempDir::new();
+    let db = dir.db();
+
+    // Creating with a step that fails: `CreateError::Migration(StoreError::StepFailed { .. })`.
+    let created = kafkade_store::create(&db, &the_key(), &app(), PROVIDER, &FAILING, 2);
+    let Err(error) = created else {
+        panic!("the failing step must fail");
+    };
+    assert!(matches!(
+        error,
+        CreateError::Migration(StoreError::StepFailed { .. })
+    ));
+    check_error(&error, error.to_string(), dir.path());
+
+    // The runner on an open library: a failed step, busy, and a refusal with its fixed reason.
+    let mut library =
+        kafkade_store::create(&db, &the_key(), &app(), PROVIDER, &FAILING, 1).unwrap();
+    let failed = FAILING.migrate(&mut library).unwrap_err();
+    assert!(matches!(failed, StoreError::StepFailed { .. }));
+    check_error(&failed, failed.to_string(), dir.path());
+
+    library
+        .busy_timeout(std::time::Duration::from_millis(50))
+        .unwrap();
+    let other = kafkade_store::open(&db, &the_key(), &app(), PROVIDER, Repair::Refuse).unwrap();
+    other.library.execute_batch("BEGIN IMMEDIATE").unwrap();
+    let busy = FAILING.migrate(&mut library).unwrap_err();
+    assert!(matches!(busy, StoreError::Busy { at: None }));
+    check_error(&busy, busy.to_string(), dir.path());
+    other.library.execute_batch("ROLLBACK").unwrap();
+    drop(other);
+
+    // The runner's own refusal, with its fixed reason (plan Revision 1).
+    library.execute_batch("PRAGMA journal_mode = OFF;").unwrap();
+    let refused = FAILING.migrate(&mut library).unwrap_err();
+    match refused {
+        StoreError::Database(failure) => assert!(failure.reason().is_some()),
+        ref other => panic!("expected the runner's refusal, got {other:?}"),
+    }
+    check_error(&refused, refused.to_string(), dir.path());
 }

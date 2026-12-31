@@ -73,7 +73,7 @@ pub struct StepId {
     pub name: &'static str,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]   // Clone, Copy, PartialEq and Eq are new: no rusqlite::Error inside
 #[non_exhaustive]
 pub enum StoreError {
     InvalidSet { reason: &'static str },  // unchanged
@@ -82,8 +82,9 @@ pub enum StoreError {
     UnmarkedNotEmpty,                     // unchanged
     UnmarkedNumbered { found: u32 },      // unchanged
     ReadOnly,                             // unchanged
-    /// New: another connection held a lock past the lock wait. `at` names the step that couldn't start or finish;
-    /// the database is as it was after the step before. `None` before any step, and in `progress`.
+    /// New: another connection held a lock past the lock wait. `at` names the step that couldn't finish, while it
+    /// ran or committed; the database is as it was after the step before. `None` while taking the write lock, before
+    /// any step started, and in `progress` (plan Revision 2).
     Busy { at: Option<StepId> },
     /// Changed: a step failed, for a reason other than busy. The database is as it was after the step before.
     StepFailed { at: StepId, cause: SqliteFailure },
@@ -124,7 +125,7 @@ pub struct Lease { /* private: the open lease file */ }
 
 impl Lease {
     /// Holds the library's path exclusively: for inspecting, creating, repairing and removing. Tries, then waits up
-    /// to `wait`; zero tries once.
+    /// to `wait`; zero tries once, and a wait too large to add to the clock is a year (found in review).
     pub fn exclusive(db: &Path, wait: Duration) -> Result<Lease, LeaseError>;
     /// Holds it shared with other shared holders: while the library is open. An exclusive holder waits for it.
     pub fn shared(db: &Path, wait: Duration) -> Result<Lease, LeaseError>;

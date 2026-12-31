@@ -108,6 +108,7 @@ impl fmt::Debug for Library {
 
 /// A library that opened.
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct Opened {
     /// The open, writable library.
     pub library: Library,
@@ -115,6 +116,10 @@ pub struct Opened {
     pub key_check: KeyCheckState,
     /// A journal was repaired during this open.
     pub repaired: bool,
+    /// The database's header, read in the same read transaction as the key's proof, after any repair: the header a
+    /// rollback restored, with no other connection writing in between. Classify it with
+    /// [`Header::standing`](crate::Header::standing) (spec 011, row L30).
+    pub header: crate::Header,
 }
 
 /// Why the database code isn't safe to use.
@@ -226,8 +231,8 @@ pub enum CreateError {
     /// removes. With [`OpenError::AlreadyExists`], a library file was already there, and nothing was changed.
     NotCreated(OpenError),
     /// The migration set or the step is invalid, and no file was touched; or a step failed on the temporary database,
-    /// which was removed. Either way this call put nothing at the path. Like the runner's errors, a failed step carries
-    /// SQLite's own error.
+    /// which was removed. Either way this call put nothing at the path. A failed step carries its
+    /// [`SqliteFailure`].
     Migration(crate::StoreError),
     /// This call put the library at the path, at the creation step, but not its key check. Open it: opening says the
     /// key check needs repair, and [`Library::repair_key_check`] writes it.
@@ -286,6 +291,7 @@ impl From<std::io::Error> for OpenError {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SqliteFailure {
     code: i32,
+    reason: Option<&'static str>,
 }
 
 impl SqliteFailure {
@@ -300,7 +306,20 @@ impl SqliteFailure {
 
     /// The failure with SQLite's extended result code `code`, for an app's own tests.
     pub fn from_code(code: i32) -> SqliteFailure {
-        SqliteFailure { code }
+        SqliteFailure { code, reason: None }
+    }
+
+    /// The runner's own refusal of a step, with its fixed reason (spec 011, plan Revision 1).
+    pub(crate) fn refused(reason: &'static str) -> SqliteFailure {
+        SqliteFailure {
+            code: rusqlite::ffi::SQLITE_MISUSE,
+            reason: Some(reason),
+        }
+    }
+
+    /// The runner's own fixed reason, when it refused a step itself. Never SQL or anything read from a library.
+    pub fn reason(&self) -> Option<&'static str> {
+        self.reason
     }
 
     /// SQLite's extended result code. A failure that didn't come from SQLite is `SQLITE_ERROR` (1).
@@ -323,16 +342,24 @@ impl SqliteFailure {
 
 impl fmt::Display for SqliteFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ({})", self.category(), self.code)
+        write!(f, "{} ({})", self.category(), self.code)?;
+        match self.reason {
+            Some(reason) => write!(f, ": {reason}"),
+            None => Ok(()),
+        }
     }
 }
 
 impl fmt::Debug for SqliteFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("SqliteFailure")
+        let mut debug = f.debug_struct("SqliteFailure");
+        debug
             .field("code", &self.code)
-            .field("category", &self.category())
-            .finish()
+            .field("category", &self.category());
+        if let Some(reason) = self.reason {
+            debug.field("reason", &reason);
+        }
+        debug.finish()
     }
 }
 
@@ -419,6 +446,22 @@ mod tests {
         assert_eq!(
             format!("{failure:?}"),
             "SqliteFailure { code: 13, category: OutOfSpace }"
+        );
+    }
+
+    /// Plan Revision 1: the runner's own fixed reason follows the category, in both forms.
+    #[test]
+    fn a_refusal_shows_its_fixed_reason_after_the_category() {
+        let failure = SqliteFailure::refused("a step ended its own transaction");
+        assert_eq!(failure.category(), ErrorCategory::Other);
+        assert_eq!(failure.reason(), Some("a step ended its own transaction"));
+        assert_eq!(
+            failure.to_string(),
+            "other (21): a step ended its own transaction"
+        );
+        assert_eq!(
+            format!("{failure:?}"),
+            "SqliteFailure { code: 21, category: Other, reason: \"a step ended its own transaction\" }"
         );
     }
 }

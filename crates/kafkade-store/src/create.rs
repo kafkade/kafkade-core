@@ -153,6 +153,32 @@ fn stop_point(_name: &'static str) -> Result<(), OpenError> {
     Ok(())
 }
 
+/// Spec 011, FR-007: creating carries the runner's error through unchanged, busy included. A real busy can't happen on
+/// `create`'s private temporary database, so the value is built here.
+#[cfg(test)]
+mod tests {
+    use crate::{CreateError, StepId, StoreError};
+
+    #[test]
+    fn a_busy_migration_stays_busy_and_its_message_names_the_stage_only() {
+        let at = StepId {
+            set: "test-widgets",
+            step: 2,
+            name: "gadgets",
+        };
+        let error = CreateError::Migration(StoreError::Busy { at: Some(at) });
+        assert!(matches!(
+            &error,
+            CreateError::Migration(StoreError::Busy { at: Some(found) }) if *found == at
+        ));
+        assert!(!error.published());
+        assert_eq!(
+            error.to_string(),
+            "no library was created: the migration set or a step failed"
+        );
+    }
+}
+
 /// Spec 010, rows L23 and L24, and FR-010 to FR-013 and FR-019: creating, stopped at every step by a real kill or an
 /// injected failure, leaves none of the library's files and only leftovers before it links the library into place,
 /// and the library at its creation step from then on; a failure says which.

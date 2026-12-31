@@ -81,6 +81,8 @@ jobs:
         run: cargo test --locked -p kafkade-crypt --test timing -- --ignored
       - name: Scan 1 GiB in under a minute (run alone)
         run: cargo test --locked -p kafkade-testkit --test large -- --ignored --show-output
+      - name: The runner's default lock wait ends in busy (5 seconds, run alone)
+        run: cargo test --locked -p kafkade-store --test runner -- --ignored l31_the_default_wait
       - name: Check the oldest Rust an app supports
         run: |
           rustup toolchain install 1.91 --profile minimal

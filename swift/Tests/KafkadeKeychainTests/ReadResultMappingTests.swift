@@ -22,3 +22,28 @@ import Testing
     #expect(SystemKeychain.readResult(status: errSecAuthFailed, probe: nil) == .authenticationFailed)
     #expect(SystemKeychain.readResult(status: errSecMissingEntitlement, probe: nil) == .failed(errSecMissingEntitlement))
 }
+
+// Spec 011, research R6 and R7: asking whether an item exists, and listing, never report a failure as missing or
+// empty.
+
+@Test func existsMapsEachStatus() {
+    #expect(SystemKeychain.existsResult(status: errSecSuccess) == .exists)
+    #expect(SystemKeychain.existsResult(status: errSecItemNotFound) == .missing)
+    #expect(SystemKeychain.existsResult(status: errSecInteractionNotAllowed) == .notAvailableNow)
+    for failure in [errSecMissingEntitlement, errSecIO, errSecNotAvailable, errSecParam] {
+        #expect(SystemKeychain.existsResult(status: failure) == .failed(failure))
+    }
+}
+
+@Test func listMapsEachStatusAndNeverComesBackShort() {
+    let account = kSecAttrAccount as String
+    let found = [[account: "b"], [account: "a"]] as CFArray
+    #expect(SystemKeychain.listResult(status: errSecSuccess, found: found) == .listed(["a", "b"]))
+    #expect(SystemKeychain.listResult(status: errSecItemNotFound, found: nil) == .listed([]))
+    #expect(SystemKeychain.listResult(status: errSecInteractionNotAllowed, found: nil) == .notAvailableNow)
+    #expect(SystemKeychain.listResult(status: errSecIO, found: nil) == .failed(errSecIO))
+    // A name that isn't text fails the whole list, so it is never silently short.
+    let unreadable = [[account: "a"], [account: Data([1])]] as CFArray
+    #expect(SystemKeychain.listResult(status: errSecSuccess, found: unreadable) == .failed(errSecDecode))
+    #expect(SystemKeychain.listResult(status: errSecSuccess, found: nil) == .failed(errSecDecode))
+}

@@ -1,9 +1,11 @@
 use std::time::Duration;
 
 use rusqlite::fallible_iterator::FallibleIterator;
-use rusqlite::{Batch, Connection, MAIN_DB, Transaction, TransactionBehavior, ffi};
+use rusqlite::{Batch, Connection, MAIN_DB, Transaction, TransactionBehavior};
 
-use crate::{Migration, MigrationSet, StoreError};
+use crate::error::{busy, outside_a_step};
+use crate::outcome::SqliteFailure;
+use crate::{Migration, MigrationSet, StepId, StoreError};
 
 /// How far a database has migrated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,7 +96,7 @@ impl MigrationSet {
     /// How far a database has migrated, changing nothing. Works on a read-only connection.
     pub fn progress(&self, conn: &Connection) -> Result<Progress, StoreError> {
         self.check()?;
-        self.classify(&read_header_snapshot(conn)?)
+        self.classify(&read_header_snapshot(conn).map_err(outside_a_step)?)
     }
 
     /// Applies every missing step.
@@ -152,11 +154,14 @@ impl MigrationSet {
     fn apply_up_to(&self, conn: &mut Connection, target: u32) -> Result<Progress, StoreError> {
         let last = self.last();
         loop {
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let tx = conn
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(outside_a_step)?;
             // Read again under the write lock: another opener may have moved it on.
-            let current = match self.classify(&read_header(&tx)?)? {
+            let current = match self.classify(&read_header(&tx).map_err(outside_a_step)?)? {
                 Progress::Empty => {
-                    write_header_value(&tx, "application_id", self.mark())?;
+                    write_header_value(&tx, "application_id", self.mark())
+                        .map_err(outside_a_step)?;
                     0
                 }
                 Progress::At { step, .. } => step,
@@ -168,7 +173,7 @@ impl MigrationSet {
                 });
             }
             if current == target {
-                tx.commit()?;
+                tx.commit().map_err(outside_a_step)?;
                 return Ok(Progress::At {
                     step: current,
                     last,
@@ -180,18 +185,28 @@ impl MigrationSet {
                     if read_header(&tx)?.mark != self.mark() {
                         return Err(refusal("a step may not change application_id"));
                     }
-                    write_header_value(&tx, "user_version", migration.step)
+                    Ok(write_header_value(&tx, "user_version", migration.step)?)
                 })
                 .and_then(|()| {
                     crate::files::test_point("before the commit of a step");
-                    tx.commit()
+                    Ok(tx.commit()?)
                 });
-            if let Err(cause) = applied {
-                return Err(StoreError::StepFailed {
+            if let Err(failed) = applied {
+                let at = StepId {
                     set: self.name(),
                     step: migration.step,
                     name: migration.name,
-                    cause,
+                };
+                return Err(match failed {
+                    StepFailure::Sqlite(e) if busy(&e) => StoreError::Busy { at: Some(at) },
+                    StepFailure::Sqlite(e) => StoreError::StepFailed {
+                        at,
+                        cause: SqliteFailure::of(&e),
+                    },
+                    StepFailure::Refused(reason) => StoreError::StepFailed {
+                        at,
+                        cause: SqliteFailure::refused(reason),
+                    },
                 });
             }
             crate::files::test_point("after the commit of a step");
@@ -201,7 +216,7 @@ impl MigrationSet {
 
 /// Reads both header values of the main database, and whether it has schema objects. Callers
 /// read inside a transaction, so the values come from one snapshot.
-fn read_header(conn: &Connection) -> rusqlite::Result<Header> {
+pub(crate) fn read_header(conn: &Connection) -> rusqlite::Result<Header> {
     // SQLite stores both as signed 32-bit numbers; keep their bits.
     let mark: i32 = conn.query_row("PRAGMA main.application_id", [], |row| row.get(0))?;
     let version: i32 = conn.query_row("PRAGMA main.user_version", [], |row| row.get(0))?;
@@ -225,13 +240,17 @@ fn write_header_value(conn: &Connection, pragma: &str, value: u32) -> rusqlite::
 
 /// Refuses a connection that can't write, or can't undo a failed step.
 fn refuse_unsafe_connection(conn: &Connection) -> Result<(), StoreError> {
-    let query_only: bool = conn.query_row("PRAGMA query_only", [], |row| row.get(0))?;
-    if query_only || conn.is_readonly(MAIN_DB)? {
+    let query_only: bool = conn
+        .query_row("PRAGMA query_only", [], |row| row.get(0))
+        .map_err(outside_a_step)?;
+    if query_only || conn.is_readonly(MAIN_DB).map_err(outside_a_step)? {
         return Err(StoreError::ReadOnly);
     }
-    let journal_mode: String = conn.query_row("PRAGMA main.journal_mode", [], |row| row.get(0))?;
+    let journal_mode: String = conn
+        .query_row("PRAGMA main.journal_mode", [], |row| row.get(0))
+        .map_err(outside_a_step)?;
     if journal_mode.eq_ignore_ascii_case("off") {
-        return Err(StoreError::Database(refusal(
+        return Err(StoreError::Database(SqliteFailure::refused(
             "with journal_mode OFF a failed step can't be undone",
         )));
     }
@@ -245,22 +264,25 @@ fn with_lock_wait<T>(
     conn: &mut Connection,
     f: impl FnOnce(&mut Connection) -> Result<T, StoreError>,
 ) -> Result<T, StoreError> {
-    let previous: i64 = conn.query_row("PRAGMA busy_timeout", [], |row| row.get(0))?;
+    let previous: i64 = conn
+        .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+        .map_err(outside_a_step)?;
     let previous = u64::try_from(previous).unwrap_or(0);
     if previous == 0 {
-        conn.busy_timeout(DEFAULT_LOCK_WAIT)?;
+        conn.busy_timeout(DEFAULT_LOCK_WAIT)
+            .map_err(outside_a_step)?;
     }
     let result = f(conn);
     // Given back even if a step changed it.
     let restored = conn.busy_timeout(Duration::from_millis(previous));
     let value = result?;
-    restored?;
+    restored.map_err(outside_a_step)?;
     Ok(value)
 }
 
 /// Runs a step's SQL one statement at a time, refusing a statement that would break the step's
 /// transaction before it runs. Anything already run is rolled back with the step.
-fn run_step(conn: &Connection, migration: &Migration) -> rusqlite::Result<()> {
+fn run_step(conn: &Connection, migration: &Migration) -> Result<(), StepFailure> {
     // SQLite applies some PRAGMA settings while preparing a statement, so look before preparing.
     if mentions_pragma(migration.sql) {
         return Err(refusal(
@@ -288,11 +310,20 @@ fn run_step(conn: &Connection, migration: &Migration) -> rusqlite::Result<()> {
     Ok(())
 }
 
-fn refusal(message: &str) -> rusqlite::Error {
-    rusqlite::Error::SqliteFailure(
-        ffi::Error::new(ffi::SQLITE_MISUSE),
-        Some(message.to_owned()),
-    )
+/// Why a step failed: SQLite's error, or the runner's own refusal with its fixed reason (plan Revision 1).
+enum StepFailure {
+    Sqlite(rusqlite::Error),
+    Refused(&'static str),
+}
+
+impl From<rusqlite::Error> for StepFailure {
+    fn from(e: rusqlite::Error) -> StepFailure {
+        StepFailure::Sqlite(e)
+    }
+}
+
+fn refusal(reason: &'static str) -> StepFailure {
+    StepFailure::Refused(reason)
 }
 
 /// Whether the SQL has the word PRAGMA outside strings, quoted names and comments.
@@ -364,7 +395,7 @@ fn first_word(sql: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::{first_word, mentions_pragma, standing};
+    use super::{busy, first_word, mentions_pragma, standing};
     use crate::{Migration, MigrationSet, Standing, StoreError};
 
     static TWO: &[Migration] = &[
@@ -451,6 +482,36 @@ mod tests {
         assert_eq!(first_word(" ;COMMIT;"), "COMMIT");
         assert_eq!(first_word("\u{feff}COMMIT"), "COMMIT");
         assert_eq!(first_word("; -- x\n ; /* y */ ROLLBACK"), "ROLLBACK");
+    }
+
+    /// Spec 011, research R3: SQLite's busy and locked results, with every extended code, are busy; nothing else is.
+    #[test]
+    fn busy_and_locked_are_busy_and_nothing_else_is() {
+        use rusqlite::ffi;
+        for code in [
+            ffi::SQLITE_BUSY,
+            ffi::SQLITE_BUSY_RECOVERY,
+            ffi::SQLITE_BUSY_SNAPSHOT,
+            ffi::SQLITE_BUSY_TIMEOUT,
+            ffi::SQLITE_LOCKED,
+            ffi::SQLITE_LOCKED_SHAREDCACHE,
+            ffi::SQLITE_LOCKED_VTAB,
+        ] {
+            let e = rusqlite::Error::SqliteFailure(ffi::Error::new(code), None);
+            assert!(busy(&e), "code {code}");
+        }
+        for code in [
+            ffi::SQLITE_ERROR,
+            ffi::SQLITE_READONLY,
+            ffi::SQLITE_IOERR,
+            ffi::SQLITE_CORRUPT,
+            ffi::SQLITE_FULL,
+            ffi::SQLITE_CONSTRAINT_UNIQUE,
+        ] {
+            let e = rusqlite::Error::SqliteFailure(ffi::Error::new(code), None);
+            assert!(!busy(&e), "code {code}");
+        }
+        assert!(!busy(&rusqlite::Error::InvalidQuery));
     }
 }
 
