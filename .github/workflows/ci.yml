@@ -91,6 +91,8 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p kafkade-crypt --target wasm32-unknown-unknown --features wasm-js
+      - name: kafkade-store turns on none of rusqlite's default features
+        run: scripts/check-store-features.sh
       - name: Check kafkade-crypt's dependencies
         run: scripts/check-crypt-deps.sh
       - name: No file, network, clock or output calls in kafkade-crypt

@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 kafkade-crypt.workspace = true
 # No SQLite build feature: each app chooses how SQLite is built, and Cargo combines the choices.
-rusqlite = "0.44"
+rusqlite = { version = "0.44", default-features = false }
 zeroize = "1.9"
 
 [dev-dependencies]

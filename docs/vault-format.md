@@ -1016,6 +1016,11 @@ Beside them, `.lease` added to the database's name, such as `library.db.lease`, 
 decide about the library. It is neither a library file nor a leftover. The store never removes
 it, and never reads a library through it.
 
+**Names beside a library.** The store's names are exactly these: the five library files, the
+two kinds of leftover, and the lease's file. Every other name in a library's folder is the
+app's, so an app keeps its own files there, such as `library.db.khdr`. A new store name is a
+change to this format, which checks it against the names apps use.
+
 | Key check | Database | Result |
 | --- | --- | --- |
 | Matches | Opens | Open |
@@ -1241,6 +1246,8 @@ salts every file at random.
 | L34 | A process holding the lease is killed | The lease is free; nothing to clean up |
 | L35 | The lease's file beside a library, or alone | Not a library file and not a leftover: inspecting doesn't report it, creating doesn't refuse it, and nothing in the store removes it |
 | L36 | Taking the lease where the library's folder doesn't exist | Refused; nothing is created |
+| L37 | Sorting a library's folder that holds library files, leftovers, the lease's file, app files and look-alike names | Each name in exactly one group; only exact store names are the store's |
+| L38 | Asking which library files are there without the key | The same answer inspecting gives; no file opened or changed |
 
 L13 and L29 are the rows where files change: that is the repair. Taking the lease may create the
 lease's file and nothing else.
