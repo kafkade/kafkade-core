@@ -98,9 +98,9 @@ progress) against it, and confirm each reports busy, with no step applied and no
 
 ### User Story 3 - An app gets a category, not SQLite's error (Priority: P2)
 
-When the runner or creating fails for a reason outside the app's control, the app gets a small, fixed set of
-categories (such as busy, read-only, out of space, damaged, or other) it can turn into a message, without reading
-SQLite's codes or carrying SQLite's error types (D3).
+When the runner or creating fails for a reason outside the app's control, the app gets a category from a small,
+fixed set (such as read-only, out of space, damaged, or other; busy has its own result) that it can turn into a
+message, without reading SQLite's codes or carrying SQLite's error types (D3).
 
 **Why this priority**: It finishes what spec 010 started for creating (P10). It matters less than busy because
 the other categories need the same answer from the app: tell the person and stop.
@@ -219,8 +219,8 @@ agree.
 - **FR-006**: Every runner operation MUST report busy as its own result, whether it happens before a step, during a
   step, or while checking progress. A busy result during a step MUST name the step.
 - **FR-007**: Creating MUST carry a busy migration through as busy, as FR-006 says.
-- **FR-008**: The runner's and creating's other failures that come from SQLite MUST give the app a category from a
-  small fixed set (D3).
+- **FR-008**: Every failure that comes from SQLite and that the package reports, from the runner, creating, opening
+  or inspecting, MUST give the app a category from a small fixed set (D3).
 - **FR-009**: Errors, messages and debug forms from these packages MUST NOT include a path, key, SQL text, or a
   value read from a library.
 - **FR-010**: The migration runner's existing refusals (another set, ahead, unmarked, read-only, invalid set) MUST
@@ -377,7 +377,7 @@ agree.
 - **Options**:
   - **A: SQLite's extended code only**, as `OpenError::Database(i32)` does; `rusqlite::Error` leaves the public
     errors. Breaking, and the app still reads codes.
-  - **B: A category**, from a fixed set (busy, read-only, out of space, damaged, I/O, other), next to the cause the
+  - **B: A category**, from a fixed set (read-only, out of space, damaged, I/O, other), next to the cause the
     error carries today. Not breaking, but SQLite's error, and whatever text it holds, stays in the debug form.
   - **C: Both**: the extended code and a category, and no `rusqlite::Error`.
 - **Recommendation**: **C**. One shape for every error in the package, categories for the app's messages, the code
@@ -410,3 +410,4 @@ agree.
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-30 | Spec | Accepted by the maintainer, with D1 to D5 as recommended. Planning isn't implementation |
+| 2026-12-30 | Spec amendment | Accepted by the maintainer: wording only, from the analysis (I1, I3). Busy is its own result, not a category, and FR-008 covers every SQLite failure the package reports, as D3 intended |

@@ -153,7 +153,9 @@ fn nothing_secret_appears_in_any_result() {
         OpenError::KeyCheckNewer,
         OpenError::CantWrite,
         OpenError::File(std::io::ErrorKind::PermissionDenied),
-        OpenError::Database(rusqlite::ffi::SQLITE_IOERR),
+        OpenError::Database(kafkade_store::SqliteFailure::from_code(
+            rusqlite::ffi::SQLITE_IOERR,
+        )),
     ] {
         check(&Err(e), dir.path());
     }

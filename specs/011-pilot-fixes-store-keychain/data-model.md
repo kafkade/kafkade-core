@@ -48,8 +48,8 @@ Never constructed from a busy code: those are `StoreError::Busy` or `OpenError::
 | Held exclusively | `Lease::exclusive` | Drop, or the process ends | Both wait, then `Busy` |
 
 - The lease's file is created empty on first use and never removed by the package.
-- Changing between shared and exclusive is a drop followed by a new take; nothing else holds it in between only if
-  nothing else asks.
+- Changing between shared and exclusive is a drop followed by a new take; another process may take the lease in
+  between.
 - On Unix a lease is held only on the file at the path (device and inode compared after locking); on Windows the file
   can't be removed while open.
 

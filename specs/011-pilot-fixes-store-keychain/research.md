@@ -100,6 +100,10 @@ never opens a file SQLite uses, so taking or dropping it can't release SQLite's 
   path's; if the path now names another file or none, it lets go and tries again within the limit, so a lease is only
   ever held on the file at the path. On Windows the file is opened without delete sharing, so it can't be removed or
   renamed while open.
+- **Removal while held**: on Unix a lease already held can't notice its file being removed or replaced, and a later
+  taker would lock the new file. So nothing may remove the lease's file, or the library's folder, while any process
+  may hold it. An app's reset removes the library's files and its own, and leaves the lease's file; if it must remove
+  the folder, it does so only while it holds the lease exclusively and no other process of the app can run.
 - **No upgrade**: a shared holder that needs the lease exclusively drops it and takes it again; `flock`'s in-place
   conversion isn't atomic, so the interface doesn't offer it.
 - **One device**: file locks don't hold across machines on network or synced folders; the documentation says the

@@ -5,7 +5,8 @@ use crate::engine;
 use crate::files::{self, LibraryPaths, ReadMode};
 use crate::key;
 use crate::outcome::{
-    JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair, RepairReason, code,
+    JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider, Repair, RepairReason,
+    SqliteFailure, code,
 };
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck, KeyCheckResult};
 use rusqlite::{Connection, OpenFlags, ffi};
@@ -84,7 +85,7 @@ pub fn open(
 /// key. Called when the keyed check didn't read the database, and before any repair, so an unencrypted database is never
 /// repaired. Immutable, so it ignores a journal and writes nothing; it passes only when the read says "not a database".
 pub(crate) fn refuse_unencrypted(db: &Path) -> Result<(), OpenError> {
-    let failed = |e: rusqlite::Error| OpenError::Database(code(&e));
+    let failed = |e: rusqlite::Error| OpenError::Database(SqliteFailure::of(&e));
     let uri = files::read_uri(db, ReadMode::Immutable)?;
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY
         | OpenFlags::SQLITE_OPEN_URI
@@ -202,7 +203,9 @@ pub(crate) fn read_without_writing(
             drop(conn);
             JournalFormat::Rollback
         }
-        Err(Probe::Failed(OpenError::Database(ffi::SQLITE_CANTOPEN))) => JournalFormat::WriteAhead,
+        Err(Probe::Failed(OpenError::Database(f))) if f.code() == ffi::SQLITE_CANTOPEN => {
+            JournalFormat::WriteAhead
+        }
         Err(Probe::DoesntOpen | Probe::NeedsRepair(RepairReason::RollbackJournal)) => {
             JournalFormat::Rollback
         }
@@ -285,7 +288,7 @@ fn probe(e: &rusqlite::Error, mode: ReadMode) -> Probe {
         ffi::SQLITE_CANTOPEN if mode == ReadMode::ReadOnlyShm => {
             Probe::NeedsRepair(RepairReason::LogIndex)
         }
-        _ => Probe::Failed(OpenError::Database(extended)),
+        _ => Probe::Failed(OpenError::Database(SqliteFailure::from_code(extended))),
     }
 }
 

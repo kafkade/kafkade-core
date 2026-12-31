@@ -197,7 +197,7 @@ No violations.
 
 ### Revision 1: the runner's own reasons (2026-12-30, found while making the tasks)
 
-**Status**: Proposed, for the maintainer's acceptance before T014.
+**Status**: Accepted by the maintainer on 2026-12-30, as proposed.
 
 The runner refuses some steps itself, with a fixed reason and SQLite's `SQLITE_MISUSE` code: a step that changes
 `application_id`, mentions `PRAGMA` or another forbidden statement, ends its own transaction, or whose text can't be
@@ -216,3 +216,5 @@ Today the reason travels inside `rusqlite::Error`, which this feature removes (D
 | Date | Gate | Decision |
 | --- | --- | --- |
 | 2026-12-30 | Plan | Accepted by the maintainer, with the vault format wording in [contracts/format.md](contracts/format.md). The checks that need a signed device build are deferred to #57 (TD01). Implementation isn't authorized by this |
+| 2026-12-30 | Revision 1 | Accepted by the maintainer: `SqliteFailure` keeps a fixed reason for the runner's own refusals |
+| 2026-12-30 | Implementation | Authorized by the maintainer, who ran `/speckit-implement` |

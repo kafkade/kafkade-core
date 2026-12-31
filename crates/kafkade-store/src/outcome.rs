@@ -165,8 +165,8 @@ pub enum OpenError {
     CantWrite,
     /// A file operation failed.
     File(std::io::ErrorKind),
-    /// SQLite reported another result, as its extended code.
-    Database(i32),
+    /// SQLite reported another result.
+    Database(SqliteFailure),
 }
 
 impl fmt::Display for OpenError {
@@ -207,7 +207,7 @@ impl fmt::Display for OpenError {
             OpenError::KeyCheckFine => f.write_str("the key check already matches"),
             OpenError::CantWrite => f.write_str("the library can't be opened for writing"),
             OpenError::File(kind) => write!(f, "file error: {kind}"),
-            OpenError::Database(code) => write!(f, "database error {code}"),
+            OpenError::Database(failure) => write!(f, "database error: {failure}"),
         }
     }
 }
@@ -281,10 +281,144 @@ impl From<std::io::Error> for OpenError {
     }
 }
 
+/// A failure SQLite reported, as its extended result code and a category (spec 011, D3). It never holds SQL text,
+/// paths or anything read from a library.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SqliteFailure {
+    code: i32,
+}
+
+impl SqliteFailure {
+    /// The failure behind `e`. A failure that didn't come from SQLite is `SQLITE_ERROR`.
+    pub(crate) fn of(e: &rusqlite::Error) -> SqliteFailure {
+        SqliteFailure::from_code(match e {
+            rusqlite::Error::SqliteFailure(f, _) => f.extended_code.get(),
+            rusqlite::Error::SqlInputError { error, .. } => error.extended_code.get(),
+            _ => rusqlite::ffi::SQLITE_ERROR,
+        })
+    }
+
+    /// The failure with SQLite's extended result code `code`, for an app's own tests.
+    pub fn from_code(code: i32) -> SqliteFailure {
+        SqliteFailure { code }
+    }
+
+    /// SQLite's extended result code. A failure that didn't come from SQLite is `SQLITE_ERROR` (1).
+    pub fn code(&self) -> i32 {
+        self.code
+    }
+
+    /// What kind of failure it is, from SQLite's primary result code.
+    pub fn category(&self) -> ErrorCategory {
+        use rusqlite::ffi;
+        match self.code & 0xff {
+            ffi::SQLITE_READONLY | ffi::SQLITE_PERM => ErrorCategory::ReadOnly,
+            ffi::SQLITE_FULL => ErrorCategory::OutOfSpace,
+            ffi::SQLITE_CORRUPT | ffi::SQLITE_NOTADB => ErrorCategory::Damaged,
+            ffi::SQLITE_IOERR | ffi::SQLITE_CANTOPEN => ErrorCategory::Io,
+            _ => ErrorCategory::Other,
+        }
+    }
+}
+
+impl fmt::Display for SqliteFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} ({})", self.category(), self.code)
+    }
+}
+
+impl fmt::Debug for SqliteFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SqliteFailure")
+            .field("code", &self.code)
+            .field("category", &self.category())
+            .finish()
+    }
+}
+
+/// What kind of failure SQLite reported. Busy is never a category: it has its own result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ErrorCategory {
+    /// The database or its folder can't be written.
+    ReadOnly,
+    /// The disk is full.
+    OutOfSpace,
+    /// The file is damaged or isn't a database.
+    Damaged,
+    /// Reading or writing the file failed.
+    Io,
+    /// Anything else.
+    Other,
+}
+
+impl fmt::Display for ErrorCategory {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            ErrorCategory::ReadOnly => "read-only",
+            ErrorCategory::OutOfSpace => "out of space",
+            ErrorCategory::Damaged => "damaged",
+            ErrorCategory::Io => "I/O",
+            ErrorCategory::Other => "other",
+        })
+    }
+}
+
 /// The extended result code of a SQLite error, or `SQLITE_ERROR` when there is none.
 pub(crate) fn code(e: &rusqlite::Error) -> i32 {
-    match e {
-        rusqlite::Error::SqliteFailure(f, _) => f.extended_code.get(),
-        _ => rusqlite::ffi::SQLITE_ERROR,
+    SqliteFailure::of(e).code()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rusqlite::ffi;
+
+    /// Spec 011, research R4: each primary code's category, with extended codes.
+    #[test]
+    fn each_code_has_the_category_research_r4_gives() {
+        let cases = [
+            (ffi::SQLITE_READONLY, ErrorCategory::ReadOnly),
+            (ffi::SQLITE_READONLY_DBMOVED, ErrorCategory::ReadOnly),
+            (ffi::SQLITE_PERM, ErrorCategory::ReadOnly),
+            (ffi::SQLITE_FULL, ErrorCategory::OutOfSpace),
+            (ffi::SQLITE_CORRUPT, ErrorCategory::Damaged),
+            (ffi::SQLITE_CORRUPT_INDEX, ErrorCategory::Damaged),
+            (ffi::SQLITE_NOTADB, ErrorCategory::Damaged),
+            (ffi::SQLITE_IOERR, ErrorCategory::Io),
+            (ffi::SQLITE_IOERR_WRITE, ErrorCategory::Io),
+            (ffi::SQLITE_CANTOPEN, ErrorCategory::Io),
+            (ffi::SQLITE_ERROR, ErrorCategory::Other),
+            (ffi::SQLITE_CONSTRAINT_UNIQUE, ErrorCategory::Other),
+            (ffi::SQLITE_MISUSE, ErrorCategory::Other),
+        ];
+        for (code, category) in cases {
+            let failure = SqliteFailure::from_code(code);
+            assert_eq!(failure.category(), category, "code {code}");
+            assert_eq!(failure.code(), code);
+        }
+    }
+
+    #[test]
+    fn a_failure_that_didnt_come_from_sqlite_is_sqlite_error() {
+        let failure = SqliteFailure::of(&rusqlite::Error::InvalidQuery);
+        assert_eq!(failure.code(), ffi::SQLITE_ERROR);
+        assert_eq!(failure.category(), ErrorCategory::Other);
+    }
+
+    /// FR-009: the text shows the category and the code number, and nothing else.
+    #[test]
+    fn the_text_is_the_category_and_the_code_only() {
+        let failure = SqliteFailure::of(&rusqlite::Error::SqlInputError {
+            error: ffi::Error::new(ffi::SQLITE_FULL),
+            msg: "made-up message with secret-marker".to_owned(),
+            sql: "INSERT INTO secret_table VALUES ('secret-marker')".to_owned(),
+            offset: 0,
+        });
+        assert_eq!(failure.to_string(), "out of space (13)");
+        assert_eq!(
+            format!("{failure:?}"),
+            "SqliteFailure { code: 13, category: OutOfSpace }"
+        );
     }
 }

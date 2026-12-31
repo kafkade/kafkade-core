@@ -3,7 +3,9 @@
 use crate::engine;
 use crate::files::{Leftover, LibraryPaths};
 use crate::open::{self, Check, Probe};
-use crate::outcome::{JournalFormat, KeyCheckState, OpenError, Provider, RepairReason, code};
+use crate::outcome::{
+    JournalFormat, KeyCheckState, OpenError, Provider, RepairReason, SqliteFailure,
+};
 use crate::runner;
 use crate::{MigrationSet, Standing, StoreError};
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheckResult};
@@ -216,10 +218,10 @@ fn database(
     match open::read_without_writing(files, key, provider) {
         Ok(read) => {
             let header = runner::read_header_snapshot(&read.conn)
-                .map_err(|e| OpenError::Database(code(&e)))?;
+                .map_err(|e| OpenError::Database(SqliteFailure::of(&e)))?;
             read.conn
                 .close()
-                .map_err(|(_, e)| OpenError::Database(code(&e)))?;
+                .map_err(|(_, e)| OpenError::Database(SqliteFailure::of(&e)))?;
             Ok(Database::Readable(Header {
                 application_id: header.mark,
                 user_version: header.version,

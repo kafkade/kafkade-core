@@ -5,7 +5,7 @@ use crate::engine;
 use crate::files::{self, CREATING, Leftover, LibraryPaths};
 use crate::key;
 use crate::open;
-use crate::outcome::{CreateError, Library, OpenError, Provider, Repair, code};
+use crate::outcome::{CreateError, Library, OpenError, Provider, Repair, SqliteFailure};
 use crate::{MigrationSet, StoreError};
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck};
 use rusqlite::{Connection, OpenFlags};
@@ -112,7 +112,7 @@ pub fn create(
 
 /// Makes an empty encrypted database at `temporary` with page 1 written, and returns its connection for the runner.
 fn make(temporary: &Path, key: &DatabaseKey, provider: Provider) -> Result<Connection, OpenError> {
-    let failed = |e: rusqlite::Error| OpenError::Database(code(&e));
+    let failed = |e: rusqlite::Error| OpenError::Database(SqliteFailure::of(&e));
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
         | OpenFlags::SQLITE_OPEN_CREATE
         | OpenFlags::SQLITE_OPEN_NO_MUTEX;
@@ -131,7 +131,7 @@ fn make(temporary: &Path, key: &DatabaseKey, provider: Provider) -> Result<Conne
 /// Closes the migrated temporary database and syncs it to disk.
 fn finish(conn: Connection, temporary: &Path) -> Result<(), OpenError> {
     conn.close()
-        .map_err(|(_, e)| OpenError::Database(code(&e)))?;
+        .map_err(|(_, e)| OpenError::Database(SqliteFailure::of(&e)))?;
     // Opened for writing: on Windows, syncing a file needs write access (FlushFileBuffers).
     File::options().write(true).open(temporary)?.sync_all()?;
     Ok(())

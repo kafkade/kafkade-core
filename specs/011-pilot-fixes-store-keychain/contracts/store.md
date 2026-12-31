@@ -35,11 +35,16 @@ journal was rolled back when `opened.repaired`. Without a matching key check, op
 pub struct SqliteFailure { /* private: the extended code */ }
 
 impl SqliteFailure {
+    /// The failure with SQLite's extended result code `code`, for an app's own tests (kora P18). Added during T005.
+    pub fn from_code(code: i32) -> SqliteFailure;
     /// SQLite's extended result code. A failure that didn't come from SQLite is `SQLITE_ERROR` (1).
     pub fn code(&self) -> i32;
     pub fn category(&self) -> ErrorCategory;
+    /// The runner's own fixed reason, when it refused a step itself (plan Revision 1). Never SQL or anything read
+    /// from a library.
+    pub fn reason(&self) -> Option<&'static str>;
 }
-// Debug and Display: the category and the code, such as "out of space (13)".
+// Debug and Display: the category and the code, such as "out of space (13)", then ": " and the reason if any.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
