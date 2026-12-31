@@ -29,6 +29,14 @@ fn inspected(dir: &TempDir) -> Inspection {
         before,
         "inspecting changed the folder"
     );
+    // Spec 012, row L38: without the key, the same answer, and nothing opened or changed.
+    let keyless = kafkade_store::present(&dir.db()).expect("reads names");
+    assert_eq!(keyless, inspection.present, "the keyless report differs");
+    assert_eq!(
+        snapshot(dir.path()),
+        before,
+        "the keyless report changed the folder"
+    );
     inspection
 }
 
@@ -615,4 +623,14 @@ fn l35_the_lease_s_file_changes_nothing_inspecting_reports() {
         paths.leftover(std::ffi::OsStr::new("library.db.lease")),
         None
     );
+}
+
+/// Spec 012, row L38: a missing folder gives the same keyless answer as inspecting it.
+#[test]
+fn l38_a_missing_folder_reports_nothing_present_without_the_key() {
+    let dir = TempDir::new();
+    let db = dir.path().join("missing").join("library.db");
+    let inspected = inspect_with(&db, &key(1)).expect("inspects");
+    assert_eq!(kafkade_store::present(&db).unwrap(), inspected.present);
+    assert!(!dir.path().join("missing").exists());
 }

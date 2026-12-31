@@ -15,6 +15,7 @@
 mod pattern;
 mod redact;
 
+pub mod child;
 pub mod interrupt;
 pub mod scan;
 pub mod secrecy;

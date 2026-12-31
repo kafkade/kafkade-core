@@ -34,7 +34,7 @@ pub fn inspect(
 ) -> Result<Inspection, OpenError> {
     engine::check(provider)?;
     let files = LibraryPaths::of(path)?;
-    let present = present(&files)?;
+    let present = present_at(&files)?;
     let check = if present.key_check {
         Some(key_check(&files, key, app)?)
     } else {
@@ -157,7 +157,14 @@ fn exists(path: &Path) -> Result<bool, OpenError> {
     }
 }
 
-fn present(files: &LibraryPaths) -> Result<Present, OpenError> {
+/// Which of the library's files and leftovers are at `db`'s path, from names only: no key, and no file opened or
+/// changed. The same answer [`inspect`] gives in [`Inspection::present`], for a Protected app before it unlocks (spec
+/// 012, row L38). A missing folder has nothing present.
+pub fn present(db: &Path) -> Result<Present, OpenError> {
+    present_at(&LibraryPaths::of(db)?)
+}
+
+fn present_at(files: &LibraryPaths) -> Result<Present, OpenError> {
     let mut present = Present {
         database: exists(files.database())?,
         journal: exists(files.journal())?,
@@ -244,5 +251,70 @@ fn database(
             }
         }
         Err(Probe::Failed(e)) => Err(e),
+    }
+}
+
+/// Constructors for an app's tests, with the `test-support` feature only (spec 012, O12).
+#[cfg(feature = "test-support")]
+mod test_support {
+    use super::{Database, Header, Inspection, Present};
+    use crate::outcome::{JournalFormat, KeyCheckState};
+
+    impl Present {
+        /// Which of the library's files and leftovers are there, field by field.
+        #[allow(clippy::too_many_arguments)]
+        pub fn new(
+            database: bool,
+            journal: bool,
+            log: bool,
+            log_index: bool,
+            key_check: bool,
+            creating: bool,
+            creating_journal: bool,
+            writing_key_check: bool,
+        ) -> Present {
+            Present {
+                database,
+                journal,
+                log,
+                log_index,
+                key_check,
+                creating,
+                creating_journal,
+                writing_key_check,
+            }
+        }
+    }
+
+    impl Header {
+        /// A readable database's header, field by field.
+        pub fn new(
+            application_id: u32,
+            user_version: u32,
+            journal: JournalFormat,
+            has_objects: bool,
+        ) -> Header {
+            Header {
+                application_id,
+                user_version,
+                journal,
+                has_objects,
+            }
+        }
+    }
+
+    impl Inspection {
+        /// An inspection, field by field.
+        pub fn new(
+            present: Present,
+            key_check: Option<KeyCheckState>,
+            database: Database,
+        ) -> Inspection {
+            Inspection {
+                present,
+                key_check,
+                database,
+            }
+        }
     }
 }

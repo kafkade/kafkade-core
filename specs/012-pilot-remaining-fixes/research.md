@@ -9,7 +9,12 @@ on 2026-12-30.
 unlocking calls after it opens the slot ([`key_header.rs`](../../crates/kafkade-crypt/src/key_header.rs)); a failure
 becomes `CryptError::UnlockFailed`.
 
-**Decision**: a public `KeyHeader::verify(&self, vault_key, app) -> Result<(), CryptError>` over `verify_mac`, with the
+**Found in T005**: the `mac` covers the recovery-only form only; the password slot's contents are covered by the hash
+`h` the `mac` covers ([vault format](../../docs/vault-format.md), "`mac` covers the recovery-only form"). So a check of
+the `mac` alone would accept a changed password slot, settings and salt included.
+
+**Decision**: a public `KeyHeader::verify(&self, vault_key, app) -> Result<(), CryptError>` that checks the app, the
+`mac`, and for a complete header `h` against the slot's contents, as joining does ("check `mac` and `h`"), with the
 same single refusal, `UnlockFailed`, for another key, another app or a changed header. It checks only what unlocking
 checks; rollback stays `check_not_older` and `check_builds_on`. It works on a complete or a recovery-only header,
 since both carry the same `mac`.

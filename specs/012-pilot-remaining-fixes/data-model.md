@@ -7,7 +7,7 @@ No saved byte changes. These are the values the new calls return. The exact inte
 
 | Field | Meaning | Rule |
 | --- | --- | --- |
-| `settings` | The header's `HashingSettings` (`m_kib`, `t`, `p`) | As the header holds them, already validated by reading |
+| `settings` | The header's `HashingSettings` (`m_kib`, `t`, `p`) | As the header holds them; trusted only after `verify` or an unlock accepts the header, and unlocking refuses settings outside the format's limits |
 | `salt` | The password slot's 32-byte salt | Not secret; never sent off the device with the slot |
 
 `KeyHeader::password_settings` returns `None` for a recovery-only header.

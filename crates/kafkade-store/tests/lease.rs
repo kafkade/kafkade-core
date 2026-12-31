@@ -4,88 +4,46 @@
 mod common;
 use common::*;
 use kafkade_store::{Lease, LeaseError, LibraryPaths};
+use kafkade_testkit::child;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command};
 use std::time::{Duration, Instant};
-
-const CHILD: &str = "KAFKADE_STORE_LEASE_CHILD";
-const CHILD_DB: &str = "KAFKADE_STORE_LEASE_CHILD_DB";
-const CHILD_SIGNALS: &str = "KAFKADE_STORE_LEASE_CHILD_SIGNALS";
 
 /// How long a test waits for a lease another holder has. Long enough to be a real wait, short enough to keep the
 /// suite quick.
 const WAIT: Duration = Duration::from_millis(200);
 
-/// Runs only as the child of `held_by_another_process`: takes the lease it is asked to, says so, and holds it until
-/// the parent says it is done, or until it is killed.
+/// Runs only as a child started by `Holder::start`: takes the lease it is asked to on the folder's `library.db`, says
+/// so, and holds it until the parent is done, or until it is killed.
 #[test]
 fn child_holding_a_lease() {
-    let (Ok(mode), Ok(db), Ok(signals)) = (
-        std::env::var(CHILD),
-        std::env::var(CHILD_DB),
-        std::env::var(CHILD_SIGNALS),
-    ) else {
+    let Some((mode, folder)) = child::role() else {
         return;
     };
-    let db = Path::new(&db);
+    let db = folder.join("library.db");
     let lease = match mode.as_str() {
-        "exclusive" => Lease::exclusive(db, Duration::ZERO),
-        "shared" => Lease::shared(db, Duration::ZERO),
+        "exclusive" => Lease::exclusive(&db, Duration::ZERO),
+        "shared" => Lease::shared(&db, Duration::ZERO),
         other => panic!("unknown mode: {other}"),
     }
     .expect("take the lease");
-    let signals = Path::new(&signals);
-    fs::write(signals.join("ready"), b"").expect("say ready");
-    let started = Instant::now();
-    while !signals.join("done").exists() {
-        assert!(
-            started.elapsed().as_secs() < 60,
-            "the parent never finished"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    child::ready();
+    child::wait_until_done();
     drop(lease);
 }
 
-/// A child process holding the lease on `db` in `mode`, until dropped or killed.
-struct Holder {
-    child: Child,
-    signals: TempDir,
-}
+/// A child process holding the lease on `db`, a `library.db`, in `mode`, until dropped or killed.
+struct Holder(child::Child);
 
 impl Holder {
     fn start(db: &Path, mode: &str) -> Holder {
-        let signals = TempDir::new();
-        let child = Command::new(std::env::current_exe().expect("this test binary"))
-            .args(["--exact", "child_holding_a_lease", "--nocapture"])
-            .env(CHILD, mode)
-            .env(CHILD_DB, db)
-            .env(CHILD_SIGNALS, signals.path())
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .expect("start the child");
-        let started = Instant::now();
-        while !signals.path().join("ready").exists() {
-            assert!(
-                started.elapsed().as_secs() < 60,
-                "the child never got ready"
-            );
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        Holder { child, signals }
+        assert_eq!(db.file_name().and_then(|n| n.to_str()), Some("library.db"));
+        let folder = db.parent().expect("a folder");
+        Holder(child::Child::start("child_holding_a_lease", mode, folder))
     }
 
-    fn kill(mut self) {
-        self.child.kill().expect("kill the child");
-        self.child.wait().expect("wait for the child");
-    }
-}
-
-impl Drop for Holder {
-    fn drop(&mut self) {
-        let _ = fs::write(self.signals.path().join("done"), b"");
-        let _ = self.child.wait();
+    fn kill(self) {
+        self.0.kill();
     }
 }
 

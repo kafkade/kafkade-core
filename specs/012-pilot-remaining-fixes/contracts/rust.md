@@ -7,8 +7,9 @@ code, password, salt or path.
 
 ```rust
 impl KeyHeader {
-    /// Accepts the header only if `vault_key` and `app` made its `mac`. One refusal, `CryptError::UnlockFailed`,
-    /// for another key, another app or any change. Doesn't check for rollback.
+    /// Accepts the header only if `vault_key` and `app` made it: its `mac`, and for a complete header the password
+    /// slot's hash `h`. One refusal, `CryptError::UnlockFailed`, for another key, another app or any change. Doesn't
+    /// check for rollback.
     pub fn verify(&self, vault_key: &VaultKey, app: &AppId) -> Result<(), CryptError>;
     /// The password slot's hashing settings and salt; `None` for a recovery-only header.
     pub fn password_settings(&self) -> Option<PasswordSettings>;
@@ -84,5 +85,7 @@ pub mod child {
     pub fn ready();
     /// In the child: waits until the parent is done, at most 60 seconds.
     pub fn wait_until_done();
+    // Added during T025, for row L34's killed holder:
+    impl Child { pub fn kill(self); }
 }
 ```

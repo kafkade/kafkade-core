@@ -31,7 +31,17 @@ issue links a passing run. The testkit reports nowhere: no telemetry.
 
 **What points and ticks reach**: only code that calls them. An app ticks on connections it holds, and stops around
 `kafkade-store`'s calls; the steps inside `create`, including the migrations it runs before the library appears,
-`open` and the migration runner are stopped at by `kafkade-store`'s own unit tests.
+`open` and the migration runner are stopped at by `kafkade-store`'s own unit tests. An app whose own create step
+migrates in the same call installs its progress handler before that call, not after. SQLite counts a handler's
+instructions per statement, so a handler set to fire every N instructions never fires for a short statement: in
+tests, fire it on every instruction.
+
+**Point names** use letters, digits, spaces, `-`, `_` and `.`, at most 80 characters; use `.` to separate parts, as
+in `app.before-commit`.
+
+**Secrets and names**: the scan looks for each secret in every encoding it knows, so a value that also appears in file
+names, such as a library id in a folder's name, can't be a secret: every file under that folder would match. Check
+such names exactly instead, and keep the scan's secrets to keys and other values that never appear in a name.
 
 **What the checks can't show**: files deleted as soon as they are made, such as SQLite's temporary files on Unix,
 aren't visible to any scan. SQLCipher doesn't encrypt temporary files, so keeping SQLite's temporary storage in memory
@@ -62,6 +72,15 @@ fn saving_survives_every_stop() {
         .run(&this_test!());
 }
 ```
+
+A key the run itself makes, such as a library's random key, isn't known before the run: `secrets_from` works it out
+from each run's folder in the parent, just before that run's scan, such as by unlocking the run's key header with the
+made-up password.
+
+A test that needs a second process, such as one holding a library open, uses `kafkade_testkit::child`: the parent's
+`Child::start` re-runs one of the test binary's own tests with a role and a folder, that test holds what its role says
+and calls `child::ready()` and `child::wait_until_done()`, and dropping the parent's `Child` ends it, also when the test
+fails. `Child::kill` stops it as a crash would.
 
 One interruption check per test function. A failure names the stop and the command that repeats it:
 `KAFKADE_TESTKIT_STOP='<test name>@tick:<k>'`. `KAFKADE_TESTKIT_RUNS` sets the number of seeded runs, 32 by

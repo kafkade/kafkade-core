@@ -41,4 +41,16 @@ extension View {
 }
 ```
 
+Added during T019, so the hosted tests can drive it on iOS:
+
+```swift
+@MainActor
+public final class CoverWindow {
+    public let window: UIWindow
+    public init<Cover: View>(scene: UIWindowScene, @ViewBuilder cover: () -> Cover)
+    public func update(for phase: ScenePhase)
+    public var isShowing: Bool { get }
+}
+```
+
 `coverWhenInactive` and `shouldCover(_:)` are unchanged.

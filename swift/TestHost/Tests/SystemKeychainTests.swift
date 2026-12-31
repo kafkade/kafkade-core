@@ -49,7 +49,7 @@ import Testing
     let keychain = SystemKeychain()
     var saved: [String] = []
     for availability in [Availability.whileUnlocked, .afterFirstUnlock] {
-        for faceID in [FaceID.none, .userPresence, .currentBiometry] {
+        for faceID in [FaceID.notRequired, .userPresence, .currentBiometry] {
             let name = "\(availability)-\(faceID)"
             let item = KeychainItem(service: service, name: name, accessGroup: HostGroups.first,
                                     availability: availability, faceID: faceID)

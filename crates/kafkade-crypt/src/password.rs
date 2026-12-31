@@ -48,6 +48,12 @@ impl NewPassword {
         normalize(text, true).map(NewPassword)
     }
 
+    /// The normalized text the key is derived from, lent for strength scoring: no copy for the app to wipe
+    /// (spec 012, O4).
+    pub fn as_str(&self) -> &str {
+        std::str::from_utf8(&self.0).expect("normalized from a str, so valid UTF-8")
+    }
+
     pub(crate) fn as_bytes(&self) -> &[u8] {
         &self.0
     }

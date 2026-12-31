@@ -25,11 +25,15 @@ public enum Availability: Sendable, Hashable {
 /// Whether reading an item needs the person to authenticate. The system enforces it: it is set on the item itself.
 /// Any value but `none` also needs a device passcode, and refuses to save without one.
 public enum FaceID: Sendable, Hashable {
-    case none
+    /// No authentication is required to read the item: only the availability applies. (Named so it can't be
+    /// mistaken for an optional's `none`, spec 012.)
+    case notRequired
     /// Face ID, Touch ID or the passcode. Survives changes to enrolled faces or fingerprints.
     case userPresence
     /// Only the faces or fingerprints enrolled now. After they change, the item can't be used again.
     case currentBiometry
+    // There is no "current biometry or the passcode": the passcode would open the item after the enrolled faces or
+    // fingerprints changed, which is what `currentBiometry` exists to prevent, so it would be `userPresence` in effect.
 }
 
 /// One Keychain item: where it lives and how it is protected. It holds no secret.
@@ -43,7 +47,7 @@ public struct KeychainItem: Sendable, Hashable {
     public let faceID: FaceID
 
     public init(service: String, name: String, accessGroup: String,
-                availability: Availability, faceID: FaceID = .none) {
+                availability: Availability, faceID: FaceID = .notRequired) {
         self.service = service
         self.name = name
         self.accessGroup = accessGroup
@@ -53,14 +57,14 @@ public struct KeychainItem: Sendable, Hashable {
 
     /// A Standard library's database key: `database.<library_id>` (vault format, "Keys").
     public static func databaseKey(library: LibraryID, service: String, accessGroup: String,
-                                   availability: Availability, faceID: FaceID = .none) -> KeychainItem {
+                                   availability: Availability, faceID: FaceID = .notRequired) -> KeychainItem {
         KeychainItem(service: service, name: "database.\(library.hex)", accessGroup: accessGroup,
                      availability: availability, faceID: faceID)
     }
 
     /// A Protected library's vault key: `vault.<library_id>`.
     public static func vaultKey(library: LibraryID, service: String, accessGroup: String,
-                                availability: Availability, faceID: FaceID = .none) -> KeychainItem {
+                                availability: Availability, faceID: FaceID = .notRequired) -> KeychainItem {
         KeychainItem(service: service, name: "vault.\(library.hex)", accessGroup: accessGroup,
                      availability: availability, faceID: faceID)
     }
@@ -69,7 +73,7 @@ public struct KeychainItem: Sendable, Hashable {
     public static func headerSeen(library: LibraryID, service: String, accessGroup: String,
                                   availability: Availability) -> KeychainItem {
         KeychainItem(service: service, name: "header-seen.\(library.hex)", accessGroup: accessGroup,
-                     availability: availability, faceID: .none)
+                     availability: availability, faceID: .notRequired)
     }
 
     /// Items hold 1 to 4,096 bytes.

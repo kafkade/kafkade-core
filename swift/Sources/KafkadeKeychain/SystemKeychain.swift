@@ -9,7 +9,7 @@ public struct SystemKeychain: KeychainStore {
 
     public func save(_ bytes: Data, as item: KeychainItem, replacing: Bool) -> SaveResult {
         guard item.isValid, (1...KeychainItem.maximumBytes).contains(bytes.count) else { return .failed(errSecParam) }
-        if item.faceID != .none, !Self.passcodeIsSet() { return .passcodeNotSet }
+        if item.faceID != .notRequired, !Self.passcodeIsSet() { return .passcodeNotSet }
         guard let protection = Self.protection(for: item) else { return .failed(errSecParam) }
 
         var add = Self.query(for: item)
@@ -156,7 +156,7 @@ public struct SystemKeychain: KeychainStore {
     static func protection(for item: KeychainItem) -> [String: Any]? {
         let flags: SecAccessControlCreateFlags
         switch item.faceID {
-        case .none:
+        case .notRequired:
             let accessible = item.availability == .whileUnlocked
                 ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             return [kSecAttrAccessible as String: accessible]

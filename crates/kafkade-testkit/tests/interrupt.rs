@@ -382,3 +382,53 @@ fn a_stop_named_for_a_test_runs_only_there() {
         assert_eq!(status.success(), ok, "{stop}");
     }
 }
+
+/// A made-up key that differs in every run, as a library's random key does.
+fn a_new_key() -> Vec<u8> {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    (0..32u8)
+        .map(|i| (nanos >> (u32::from(i % 16) * 8)) as u8 ^ i.wrapping_mul(37) ^ 0x5a)
+        .collect()
+}
+
+/// Spec 012, O9: a secret the run creates, named by `secrets_from` after the run, is scanned for, and never shown.
+#[test]
+fn secrets_a_run_creates_are_scanned_for_when_named_after_the_run() {
+    let make = || {
+        Interruption::new()
+            .operation(|dir| {
+                // Broken on purpose: leaves its raw key on disk.
+                fs::write(dir.join("key.bin"), a_new_key()).unwrap();
+                interrupt::point("after the key is written");
+            })
+            .may_be_empty()
+            .marker(UNUSED)
+    };
+    let test = this_test!();
+    // Without the run's key, the scan has nothing of it to find.
+    make().run(&test);
+
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<u8>::new()));
+    let remembered = seen.clone();
+    let result = make()
+        .secrets_from(move |dir| {
+            let Ok(key) = fs::read(dir.join("key.bin")) else {
+                return Vec::new();
+            };
+            *remembered.lock().unwrap() = key.clone();
+            vec![key]
+        })
+        .try_run(&test);
+    let FailureKind::Scan(report) = kind(result) else {
+        panic!("expected the scan to find the run's key");
+    };
+    assert_eq!(report.findings()[0].path, "key.bin");
+    let key = seen.lock().unwrap().clone();
+    let hex: String = key.iter().map(|b| format!("{b:02x}")).collect();
+    for text in [format!("{report}"), format!("{report:?}")] {
+        assert!(!text.contains(&hex), "the key shows: {text}");
+    }
+}

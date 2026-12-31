@@ -21,7 +21,7 @@ mod vector_tests;
 pub use app_id::AppId;
 pub use error::{CodeError, CryptError};
 pub use key_check::{KeyCheck, KeyCheckResult};
-pub use key_header::{KeyHeader, NewVault, Remembered, create_vault};
+pub use key_header::{KeyHeader, NewVault, PasswordSettings, Remembered, create_vault};
 pub use keys::{DatabaseKey, LibraryId, VaultKey};
 pub use password::{HashingSettings, NewPassword, Password};
 pub use recovery_code::RecoveryCode;

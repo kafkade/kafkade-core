@@ -144,28 +144,28 @@ No violations.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `cargo test --locked -p kafkade-crypt`: `verify` with the right key, another key, another app, each changed byte, a recovery-only header | Pending | |
-| FR-002 | The same: `password_settings` against the settings the header was made with; `None` for recovery-only | Pending | |
-| FR-003 | The same: equal and unequal codes; the implementation uses `ct_eq` | Pending | |
-| FR-004 | The same: `as_str` on a password with combining characters equals its NFC form; `Debug` redacted | Pending | |
-| FR-005 | `cargo test --locked -p kafkade-store --test folder` (L37) | Pending | |
-| FR-006 | [contracts/format.md](contracts/format.md) in `docs/vault-format.md`, approved before code | Pending | |
-| FR-007 | `--features sqlcipher-tests --test inspect` (L38): `present` equals `inspect`'s `Present` in every state, snapshot unchanged | Pending | |
-| FR-008 | `cargo tree` shows no `rusqlite` `cache` through `kafkade-store`; every check passes | Pending | |
-| FR-009 | `swift build` with `FaceID.notRequired`; no `none` case remains | Pending | |
-| FR-010 | `swift test` with a fake file system for each `Unreadable` case; hosted test of a real folder | Pending | |
-| FR-011 | Hosted test: the cover window above a presented sheet, shown and hidden with the scene phase | Pending | |
-| FR-012 | `cargo test --locked -p kafkade-testkit`: `secrets_from` finds a planted run secret | Pending | |
-| FR-013 | The same: `child` starts, holds, ends, and ends after a panic; the store's tests use it | Pending | |
-| FR-014 | `cargo test --locked -p kafkade-store --features test-support`: built values equal real ones; without the feature they don't compile | Pending | |
-| FR-015 | Review: each row of research R13 has its passage | Pending | |
-| FR-016 | `CHANGELOG.md` Unreleased and "Moving from 0.3.x to 0.4.0" updated | Pending | |
-| SC-001 | FR-001 to FR-015 | Pending | |
-| SC-002 | FR-008 | Pending | |
-| SC-003 | `kafkade-crypt` and `kafkade-store` secrecy tests over the new values | Pending | |
-| SC-004 | FR-005 and FR-007 on Linux, macOS and Windows | Pending | |
-| SC-005 | FR-011 in the Simulator | Pending | |
-| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | |
+| FR-001 | `cargo test --locked -p kafkade-crypt`: `verify` with the right key, another key, another app, each changed byte, a recovery-only header | Pass | `tests/lifecycle.rs` a_header_is_checked_with_the_vault_key_that_made_it: complete and recovery-only accepted; another key, another app and every readable one-bit change refused with `UnlockFailed` |
+| FR-002 | The same: `password_settings` against the settings the header was made with; `None` for recovery-only | Pass | a_header_gives_its_hashing_settings_and_salt |
+| FR-003 | The same: equal and unequal codes; the implementation uses `ct_eq` | Pass | recovery_codes_compare_by_their_secret; `PartialEq` uses `ct_eq` |
+| FR-004 | The same: `as_str` on a password with combining characters equals its NFC form; `Debug` redacted | Pass | a_new_password_lends_its_normalized_text |
+| FR-005 | `cargo test --locked -p kafkade-store --test folder` (L37) | Pass | `tests/folder.rs` (L37), both builds |
+| FR-006 | [contracts/format.md](contracts/format.md) in `docs/vault-format.md`, approved before code | Pass | `docs/vault-format.md` "Names beside a library", rows L37 and L38 (T001) |
+| FR-007 | `--features sqlcipher-tests --test inspect` (L38): `present` equals `inspect`'s `Present` in every state, snapshot unchanged | Pass | `tests/inspect.rs`: `inspected()` compares `present` with every inspection, snapshot unchanged; l38_a_missing_folder_reports_nothing_present_without_the_key |
+| FR-008 | `cargo tree` shows no `rusqlite` `cache` through `kafkade-store`; every check passes | Pass | `scripts/check-store-features.sh`, in CI: no `rusqlite` default feature through `kafkade-store`; fails on the old line |
+| FR-009 | `swift build` with `FaceID.notRequired`; no `none` case remains | Pass | `swift build`; no `none` case remains |
+| FR-010 | `swift test` with a fake file system for each `Unreadable` case; hosted test of a real folder | Pass | anUnreadableFolderIsNeverAnEmptyReport; hosted aRealUnreadableFolderIsReportedSo |
+| FR-011 | Hosted test: the cover window above a presented sheet, shown and hidden with the scene phase | Pass | Hosted theCoverWindowCoversAPresentedSheetWhileTheSceneIsntActive and twoCoverWindowsAreIndependent (iPhone 17, iOS 26.5) |
+| FR-012 | `cargo test --locked -p kafkade-testkit`: `secrets_from` finds a planted run secret | Pass | secrets_a_run_creates_are_scanned_for_when_named_after_the_run |
+| FR-013 | The same: `child` starts, holds, ends, and ends after a panic; the store's tests use it | Pass | `tests/child.rs` (5 tests); the store's tests use `child` |
+| FR-014 | `cargo test --locked -p kafkade-store --features test-support`: built values equal real ones; without the feature they don't compile | Pass | `tests/test_support.rs` with the feature; the constructors are behind `#[cfg(feature = "test-support")]` |
+| FR-015 | Review: each row of research R13 has its passage | Pass | Each row of research R13 has its passage (T018, T027 to T030) |
+| FR-016 | `CHANGELOG.md` Unreleased and "Moving from 0.3.x to 0.4.0" updated | Pass | `CHANGELOG.md` Unreleased and "Moving from 0.3.x to 0.4.0" |
+| SC-001 | FR-001 to FR-015 | Pass | FR-001 to FR-015 |
+| SC-002 | FR-008 | Pass | FR-008 |
+| SC-003 | `kafkade-crypt` and `kafkade-store` secrecy tests over the new values | Pass | The new values' `Debug` holds no made-up password, code or key (US1 tests); `ListResult`-style redaction unchanged |
+| SC-004 | FR-005 and FR-007 on Linux, macOS and Windows | Pass | FR-005 and FR-007 on macOS, both builds; Linux and Windows run in CI |
+| SC-005 | FR-011 in the Simulator | Pass | FR-011 in the Simulator |
+| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | After `v0.4.0` |
 
 ## Revisions
 

@@ -43,6 +43,13 @@ pub struct Remembered {
     pub commit: [u8; 16],
 }
 
+/// A key header's password slot settings: its Argon2id settings and its salt. Neither is secret.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PasswordSettings {
+    pub settings: HashingSettings,
+    pub salt: [u8; 32],
+}
+
 /// A new Protected vault, from [`create_vault`].
 pub struct NewVault {
     /// The vault key. Keep it in a device-only Keychain item.
@@ -341,6 +348,37 @@ impl KeyHeader {
 
     fn next_revision(&self) -> Result<u32, CryptError> {
         self.revision.checked_add(1).ok_or(CryptError::LimitReached)
+    }
+
+    /// Checks the header with a vault key the app already holds, such as one read from the Keychain after Face ID:
+    /// its `mac`, and for a complete header the password slot's hash, as unlocking and joining do. Accepts only the
+    /// header `vault_key` and `app` made; another key, another app or any change gives the one refusal,
+    /// [`CryptError::UnlockFailed`]. It doesn't check for rollback: call [`KeyHeader::check_not_older`] and
+    /// [`KeyHeader::check_builds_on`] (spec 012, O1).
+    pub fn verify(&self, vault_key: &VaultKey, app: &AppId) -> Result<(), CryptError> {
+        self.check_app(app).map_err(|_| CryptError::UnlockFailed)?;
+        self.verify_mac(vault_key, app)
+            .map_err(|_| CryptError::UnlockFailed)?;
+        if let Some(contents) = &self.password_contents {
+            let hash: [u8; 32] = Sha256::digest(contents).into();
+            if !bool::from(hash.ct_eq(&self.password_hash)) {
+                return Err(CryptError::UnlockFailed);
+            }
+        }
+        Ok(())
+    }
+
+    /// The password slot's hashing settings and salt, as the header holds them; `None` for a recovery-only header.
+    /// Trust them only after [`KeyHeader::verify`] or an unlock has accepted this header; unlocking also refuses
+    /// settings outside the format's limits. The salt isn't secret (spec 012, O2).
+    pub fn password_settings(&self) -> Option<PasswordSettings> {
+        self.password_contents.as_ref().map(|contents| {
+            let (settings, salt, _, _) = split_contents(contents);
+            PasswordSettings {
+                settings,
+                salt: salt.try_into().expect("32 bytes"),
+            }
+        })
     }
 
     fn check_app(&self, app: &AppId) -> Result<(), CryptError> {

@@ -45,6 +45,51 @@ pub enum Leftover {
     WritingKeyCheck,
 }
 
+/// What a name in a library's folder is (spec 012).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum NameKind {
+    /// One of the library's five files.
+    LibraryFile,
+    /// One of this package's leftovers.
+    Leftover(Leftover),
+    /// The lease's file.
+    Lease,
+    /// Any other name: the app's.
+    Other,
+}
+
+/// Every name in a library's folder, each in exactly one group, as raw names (spec 012, row L37).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct FolderContents {
+    /// The library's files that are there.
+    pub library_files: Vec<OsString>,
+    /// This package's leftovers that are there, with their kind.
+    pub leftovers: Vec<(OsString, Leftover)>,
+    /// Whether the lease's file is there.
+    pub lease: bool,
+    /// Every other name, the app's.
+    pub other: Vec<OsString>,
+}
+
+/// Every name in the folder of the library at `db`, sorted by [`LibraryPaths::kind`]. Lists the folder once, never
+/// follows a link, opens no file and converts no name. A missing folder is `OpenError::File(NotFound)`.
+pub fn folder(db: &Path) -> Result<FolderContents, OpenError> {
+    let paths = LibraryPaths::of(db)?;
+    let mut contents = FolderContents::default();
+    for entry in fs::read_dir(paths.folder())? {
+        let name = entry?.file_name();
+        match paths.kind(&name) {
+            NameKind::LibraryFile => contents.library_files.push(name),
+            NameKind::Leftover(kind) => contents.leftovers.push((name, kind)),
+            NameKind::Lease => contents.lease = true,
+            NameKind::Other => contents.other.push(name),
+        }
+    }
+    Ok(contents)
+}
+
 impl LibraryPaths {
     /// The paths for the database at `db`. `None` when `db` has no file name, so names no library.
     pub fn new(db: &Path) -> Option<LibraryPaths> {
@@ -92,6 +137,22 @@ impl LibraryPaths {
     /// The lease's file: `.lease` added to the database's name (spec 011). Neither a library file nor a leftover.
     pub fn lease(&self) -> &Path {
         &self.lease
+    }
+
+    /// What `file_name`, a name in the library's folder, is, compared as bytes: one of the library's files, a
+    /// leftover, the lease's file, or anything else, which is the app's (vault format, "Names beside a library").
+    pub fn kind(&self, file_name: &OsStr) -> NameKind {
+        let name = file_name.as_encoded_bytes();
+        let ours = |path: &Path| path.file_name().map(OsStr::as_encoded_bytes) == Some(name);
+        if self.all().into_iter().any(ours) {
+            NameKind::LibraryFile
+        } else if ours(&self.lease) {
+            NameKind::Lease
+        } else if let Some(leftover) = self.leftover(file_name) {
+            NameKind::Leftover(leftover)
+        } else {
+            NameKind::Other
+        }
     }
 
     /// Which leftover `file_name`, a name in the library's folder, is, if any. Only the exact names this package makes

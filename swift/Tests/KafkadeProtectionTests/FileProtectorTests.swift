@@ -13,15 +13,20 @@ private final class FakeFileSystem: ProtectionFileSystem, @unchecked Sendable {
     var excluded: Set<String> = []
     var all: [String]
     var failOnPath: String?
+    var failListing: Int?
 
     init(folders: [String], files: [String]) {
         self.folders = Set(folders)
         all = folders + files
     }
 
+    func exists(_ path: String) -> Bool { lock.withLock { all.contains(path) } }
     func isFolder(_ path: String) -> Bool { lock.withLock { folders.contains(path) } }
     func contents(of folder: String) throws -> [String] {
-        lock.withLock { all.filter { $0.hasPrefix(folder + "/") }.sorted() }
+        try lock.withLock {
+            if let code = failListing { throw NSError(domain: NSCocoaErrorDomain, code: code) }
+            return all.filter { $0.hasPrefix(folder + "/") }.sorted()
+        }
     }
     func setProtection(_ protection: FileProtection, at path: String) throws {
         try lock.withLock {
@@ -40,13 +45,22 @@ private let files = ["/library/library.db", "/library/library.db.kchk", "/librar
 private let paths = folders + files
 private func makeFS() -> FakeFileSystem { FakeFileSystem(folders: folders, files: files) }
 
+/// The report of a folder that must be readable.
+private func readable(_ inspection: FolderInspection) -> [URL: Inspection] {
+    guard case .inspected(let report) = inspection else {
+        Issue.record("expected a report, got \(inspection)")
+        return [:]
+    }
+    return report
+}
+
 @Test func everyItemInTheFolderGetsTheClass() {
     for protection in FileProtection.allCases {
         let fs = makeFS()
         let protector = FileProtector(fileSystem: fs)
         #expect(protector.protect(URL(fileURLWithPath: folder), with: protection) == .applied)
         for path in paths { #expect(fs.protection(at: path) == protection, "\(path)") }
-        let report = protector.inspect(URL(fileURLWithPath: folder))
+        let report = readable(protector.inspect(URL(fileURLWithPath: folder)))
         #expect(report.count == paths.count)
         #expect(report.values.allSatisfy { $0.protection == protection })
     }
@@ -74,7 +88,7 @@ private func makeFS() -> FakeFileSystem { FakeFileSystem(folders: folders, files
     let protector = FileProtector(fileSystem: fs)
     #expect(protector.excludeFromBackup(URL(fileURLWithPath: folder)) == .applied)
     #expect(fs.excluded == [folder])
-    let report = protector.inspect(URL(fileURLWithPath: folder))
+    let report = readable(protector.inspect(URL(fileURLWithPath: folder)))
     #expect(report.count == paths.count && report.values.allSatisfy { $0.excludedFromBackup })
 }
 
@@ -96,7 +110,7 @@ private func makeFS() -> FakeFileSystem { FakeFileSystem(folders: folders, files
     let protector = FileProtector()
     #expect(protector.protect(folder, with: .complete) == .notSupported)
     #expect(protector.excludeFromBackup(folder) == .applied)
-    let report = protector.inspect(folder)
+    let report = readable(protector.inspect(folder))
     #expect(report.count == 2)
     #expect(report.values.allSatisfy { $0.excludedFromBackup && $0.protection == nil })
 }
@@ -105,10 +119,22 @@ private func makeFS() -> FakeFileSystem { FakeFileSystem(folders: folders, files
 @Test func exclusionIsReadUpToTheFolderAndNoFurther() {
     let fs = FakeFileSystem(folders: ["/library", "/library/sub"], files: ["/library/sub/f"])
     fs.excluded = ["/"]   // above the folder inspected: must not count
-    let report = FileProtector(fileSystem: fs).inspect(URL(fileURLWithPath: "/library"))
+    let report = readable(FileProtector(fileSystem: fs).inspect(URL(fileURLWithPath: "/library")))
     #expect(report.count == 3 && report.values.allSatisfy { !$0.excludedFromBackup })
     fs.excluded = ["/library/sub"]
-    let inner = FileProtector(fileSystem: fs).inspect(URL(fileURLWithPath: "/library"))
+    let inner = readable(FileProtector(fileSystem: fs).inspect(URL(fileURLWithPath: "/library")))
     #expect(inner[URL(fileURLWithPath: "/library/sub/f")]?.excludedFromBackup == true)
     #expect(inner[URL(fileURLWithPath: "/library")]?.excludedFromBackup == false)
+}
+
+/// Spec 012, M10: a folder that can't be read is reported as unreadable, with the reason, never as an empty report.
+@Test func anUnreadableFolderIsNeverAnEmptyReport() {
+    let fs = makeFS()
+    let protector = FileProtector(fileSystem: fs)
+    #expect(protector.inspect(URL(fileURLWithPath: "/missing")) == .unreadable(.missing))
+    #expect(protector.inspect(URL(fileURLWithPath: "/library/library.db")) == .unreadable(.notAFolder))
+    fs.failListing = NSFileReadNoPermissionError
+    #expect(protector.inspect(URL(fileURLWithPath: folder)) == .unreadable(.failed(NSFileReadNoPermissionError)))
+    fs.failListing = nil
+    #expect(readable(protector.inspect(URL(fileURLWithPath: folder))).count == paths.count)
 }

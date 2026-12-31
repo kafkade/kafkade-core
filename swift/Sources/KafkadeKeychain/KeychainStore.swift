@@ -3,6 +3,9 @@ import Foundation
 /// Somewhere to keep secrets: the real Keychain (`SystemKeychain`) or, in an app's tests, `KafkadeTestSupport`'s
 /// `KeychainDouble`. It only keeps bytes and reports what happened; what a result means is the app's Rust code's
 /// decision.
+///
+/// This protocol is the intended test seam: an app's code takes a `KeychainStore`, and its tests pass
+/// `KeychainDouble`, whose `failNext…` calls make each result happen, or a conformer of the app's own.
 public protocol KeychainStore: Sendable {
     /// Saves `bytes` as `item`. Without `replacing`, an existing item is left alone and the result is `alreadyExists`.
     func save(_ bytes: Data, as item: KeychainItem, replacing: Bool) -> SaveResult
