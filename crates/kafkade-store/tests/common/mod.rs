@@ -331,11 +331,6 @@ mod sqlcipher {
         conn
     }
 
-    /// What the child process of `hold_in_another_process` does, and where.
-    const CHILD: &str = "KAFKADE_STORE_TEST_CHILD";
-    const CHILD_LIBRARY: &str = "KAFKADE_STORE_TEST_CHILD_LIBRARY";
-    const CHILD_SIGNALS: &str = "KAFKADE_STORE_TEST_CHILD_SIGNALS";
-
     /// What a child process holds open on a library made with `key(1)`.
     #[derive(Clone, Copy, Debug)]
     pub enum Held {
@@ -357,21 +352,33 @@ mod sqlcipher {
         }
     }
 
-    /// Runs only as the child of `hold_in_another_process`, in every test binary that uses `common`: holds what it is
-    /// asked to until the parent says it is done.
+    /// The name `kafkade_testkit::child` re-runs in every test binary that uses `common`.
+    const CHILD_TEST: &str = "common::sqlcipher::child_holding_a_library";
+
+    /// A folder for one child: the library's path goes in `library.txt`, and a read's result comes back in `result`.
+    fn child_folder(db: &Path) -> TempDir {
+        let folder = TempDir::new();
+        fs::write(
+            folder.path().join("library.txt"),
+            db.to_str().expect("a text path"),
+        )
+        .expect("name the library");
+        folder
+    }
+
+    /// Runs only as a child started by `kafkade_testkit::child`, in every test binary that uses `common`: holds what
+    /// it is asked to until the parent is done, or reads once and leaves the result.
     #[test]
     fn child_holding_a_library() {
-        let (Ok(what), Ok(db), Ok(signals)) = (
-            std::env::var(CHILD),
-            std::env::var(CHILD_LIBRARY),
-            std::env::var(CHILD_SIGNALS),
-        ) else {
+        let Some((role, folder)) = kafkade_testkit::child::role() else {
             return;
         };
-        let signals = Path::new(&signals);
-        if what == "read" {
+        let db = PathBuf::from(
+            fs::read_to_string(folder.join("library.txt")).expect("the library's path"),
+        );
+        if role == "read" {
             // One read with a zero busy timeout, its result left for the parent: "ok" or SQLite's extended code.
-            let reader = keyed(Path::new(&db), &key(1));
+            let reader = keyed(&db, &key(1));
             reader
                 .busy_timeout(std::time::Duration::ZERO)
                 .expect("no busy timeout");
@@ -381,11 +388,13 @@ mod sqlcipher {
                     Err(rusqlite::Error::SqliteFailure(f, _)) => f.extended_code.to_string(),
                     Err(other) => panic!("unexpected error: {other}"),
                 };
-            fs::write(signals.join("result"), result).expect("leave the result");
+            fs::write(folder.join("result"), result).expect("leave the result");
+            kafkade_testkit::child::ready();
+            kafkade_testkit::child::wait_until_done();
             return;
         }
-        let holder = keyed(Path::new(&db), &key(1));
-        let sql = match what.as_str() {
+        let holder = keyed(&db, &key(1));
+        let sql = match role.as_str() {
             "rollback-write" => {
                 "PRAGMA cache_size = 2; BEGIN;
                  WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
@@ -398,75 +407,29 @@ mod sqlcipher {
             other => panic!("unknown child: {other}"),
         };
         holder.execute_batch(sql).expect("hold the library");
-        fs::write(signals.join("ready"), b"").expect("say ready");
-        let started = std::time::Instant::now();
-        while !signals.join("done").exists() {
-            assert!(
-                started.elapsed().as_secs() < 60,
-                "the parent never finished"
-            );
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        if what != "log-write" {
+        kafkade_testkit::child::ready();
+        kafkade_testkit::child::wait_until_done();
+        if role != "log-write" {
             holder.execute_batch("ROLLBACK;").expect("let go");
         }
     }
 
-    /// Runs `while_held` while another process holds `held` on the library at `db`, made with `key(1)`. The signals
-    /// between the two processes live in a folder of their own, so the library's folder holds only the library.
+    /// Runs `while_held` while another process holds `held` on the library at `db`, made with `key(1)`. The child's
+    /// folder is its own, so the library's folder holds only the library.
     pub fn hold_in_another_process(db: &Path, held: Held, while_held: impl FnOnce()) {
-        let signals = TempDir::new();
-        let mut child =
-            std::process::Command::new(std::env::current_exe().expect("this test binary"))
-                .args([
-                    "--exact",
-                    "common::sqlcipher::child_holding_a_library",
-                    "--nocapture",
-                ])
-                .env(CHILD, held.name())
-                .env(CHILD_LIBRARY, db)
-                .env(CHILD_SIGNALS, signals.path())
-                .spawn()
-                .expect("start the child");
-        let started = std::time::Instant::now();
-        while !signals.path().join("ready").exists() {
-            assert!(
-                started.elapsed().as_secs() < 60,
-                "the child never got ready"
-            );
-            std::thread::sleep(std::time::Duration::from_millis(10));
-        }
-        // Tells the child it is done even if `while_held` panics, so it never waits out its time limit.
-        struct Done(PathBuf);
-        impl Drop for Done {
-            fn drop(&mut self) {
-                let _ = fs::write(&self.0, b"");
-            }
-        }
-        {
-            let _done = Done(signals.path().join("done"));
-            while_held();
-        }
-        assert!(child.wait().expect("wait for the child").success());
+        let folder = child_folder(db);
+        let child = kafkade_testkit::child::Child::start(CHILD_TEST, held.name(), folder.path());
+        while_held();
+        drop(child);
     }
 
     /// Reads the library at `db`, made with `key(1)`, once from another process with a zero busy timeout: `Ok` if it
     /// read, or SQLite's extended code.
     pub fn read_from_another_process(db: &Path) -> Result<(), i32> {
-        let signals = TempDir::new();
-        let status = std::process::Command::new(std::env::current_exe().expect("this test binary"))
-            .args([
-                "--exact",
-                "common::sqlcipher::child_holding_a_library",
-                "--nocapture",
-            ])
-            .env(CHILD, "read")
-            .env(CHILD_LIBRARY, db)
-            .env(CHILD_SIGNALS, signals.path())
-            .status()
-            .expect("run the child");
-        assert!(status.success());
-        let result = fs::read_to_string(signals.path().join("result")).expect("the child's result");
+        let folder = child_folder(db);
+        let child = kafkade_testkit::child::Child::start(CHILD_TEST, "read", folder.path());
+        let result = fs::read_to_string(folder.path().join("result")).expect("the child's result");
+        drop(child);
         match result.as_str() {
             "ok" => Ok(()),
             code => Err(code.parse().expect("an extended code")),

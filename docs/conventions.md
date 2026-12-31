@@ -112,6 +112,19 @@ product to the target that needs it: `KafkadeKeychain` and `KafkadeProtection` t
 stops, so in a release build the app would find its key missing. Every Keychain item names the app's
 access group, as its entitlements list it.
 
+The app reads that group at launch from an Info.plist key it fills from the same build setting as
+the entitlement, such as `$(AppIdentifierPrefix)com.example.app` under a key of its own, with
+`Bundle.main.object(forInfoDictionaryKey:)`. If the key is missing, or still holds the unexpanded
+`$(…)` text, the app refuses to start rather than use another group.
+
+`KafkadeTestSupport` brings its own static copy of `KafkadeKeychain` into a test target hosted by the
+app, so a hosted test has two copies of the module. Don't pass `KafkadeKeychain` values between the
+app and the test bundle; build them in the test (spec 012, D7).
+
+Keys cross from Swift to Rust as bytes. Rust wraps them in a zeroizing owner as soon as they arrive,
+before it checks them. Swift can't wipe a `Data` reliably, since copies are shared, so it keeps a key's
+`Data` only for the one call that hands it over.
+
 From 0.4.0, an app asks whether a key is there with `exists`, never by reading it: `exists` shows no
 prompt, and reports an item that needs Face ID as there. `list` returns the names of the app's items
 under one service and access group; during a reset the person confirmed, while the device is unlocked,
@@ -128,6 +141,16 @@ kafkade-store = { workspace = true, features = ["sqlcipher"] }
 rusqlite = { workspace = true, features = ["bundled-sqlcipher"] }
 ```
 
+An Apple app ships CommonCrypto, but its Rust tests may run on Linux CI, where there is none. It
+names the provider per target: `Provider::CommonCrypto` with `cfg(target_vendor = "apple")`, and
+`Provider::OpenSsl` with vendored OpenSSL (`rusqlite`'s `bundled-sqlcipher-vendored-openssl`) under
+`cfg(not(target_vendor = "apple"))`. In a workspace with several crates, Cargo unifies features, so
+one crate's OpenSSL SQLCipher can reach the Apple build: keep the OpenSSL features under the
+non-Apple `cfg`, and check the provider the Apple build opens with.
+
+From 0.4.0, `kafkade-store` turns on none of `rusqlite`'s default features; an app that wants the
+statement cache turns it on itself.
+
 At launch, the app serializes its own start: nothing else touches the library while it decides. From 0.4.0 it does
 that by holding the library's lease ([spec 011](../specs/011-pilot-fixes-store-keychain/spec.md)):
 `Lease::exclusive` while it inspects, creates, repairs or removes the library, and `Lease::shared` while the library
@@ -136,6 +159,9 @@ device, not across devices. Never remove the lease's file, nor the library's fol
 may hold the lease. On Windows, file locks are mandatory: while the lease is held exclusively, its empty file can't be
 read, so a tool that reads every file in the folder runs without it held. An app whose library lives in an app group container releases a shared lease before it is
 suspended, because iOS ends a suspended app that holds a file lock there (to be confirmed on a device, #57).
+
+`create` makes no folder. An app that names folders after the library, such as `stores/<library id>`,
+makes the folder before it saves the new key, so a stop never leaves a key that no folder names.
 
 It inspects the library's path, then creates or opens ([spec 010](../specs/010-store-inspect-create/spec.md)):
 
@@ -171,6 +197,12 @@ Moving from 0.3.x to 0.4.0:
 - Take the `Lease` instead of an app's own lock files; both may be held for one release while moving.
 - Add `exists` and `list` to any `KeychainStore` conformer, and use `exists` and `list` instead of the app's own
   Keychain queries.
+- Write `FaceID.notRequired` for `FaceID.none`.
+- Handle `FileProtector.inspect`'s `FolderInspection`: `.inspected(report)`, or `.unreadable(reason)`, which was `[:]`.
+- Turn on `rusqlite`'s `cache` feature yourself if you used prepared-statement caching through `kafkade-store`.
+- Replace your own folder sorting with `kafkade_store::folder`, a Protected app's own name checks before unlock with
+  `kafkade_store::present`, your own cover window with `coverScenesWhenInactive`, your own child-process test helpers
+  with `kafkade_testkit::child`, and your own key-header `mac` check with `KeyHeader::verify`.
 
 Rules:
 

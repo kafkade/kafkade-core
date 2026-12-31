@@ -38,7 +38,7 @@ public final class KeychainDouble: KeychainStore, @unchecked Sendable {
             guard Self.isValid(item), (1...KeychainItem.maximumBytes).contains(bytes.count) else {
                 return .failed(errSecParam)
             }
-            if item.faceID != .none, !passcodeSet { return .passcodeNotSet }
+            if item.faceID != .notRequired, !passcodeSet { return .passcodeNotSet }
             let key = Self.key(item)
             if items[key] != nil, !replacing { return .alreadyExists }
             items[key] = Stored(bytes: Data(bytes), faceID: item.faceID, usable: true)

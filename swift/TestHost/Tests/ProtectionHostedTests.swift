@@ -27,7 +27,10 @@ private func makeLibraryFolder() throws -> URL {
     #expect(protector.protect(folder, with: .completeUntilFirstUserAuthentication) == .applied)
     #expect(protector.excludeFromBackup(folder) == .applied)
     try Data([2]).write(to: folder.appendingPathComponent("library.db.kchk"))
-    let report = protector.inspect(folder)
+    guard case .inspected(let report) = protector.inspect(folder) else {
+        Issue.record("the folder must be readable")
+        return
+    }
     #expect(report.count == 3)
     #expect(report.values.allSatisfy { $0.excludedFromBackup })
 }
@@ -44,7 +47,10 @@ func protectionReadsBackOnADevice() throws {
         let later = folder.appendingPathComponent("later-\(protection)")
         try Data([3]).write(to: later)
         expected.insert(later.path)
-        let report = protector.inspect(folder)
+        guard case .inspected(let report) = protector.inspect(folder) else {
+            Issue.record("the folder must be readable")
+            return
+        }
         #expect(Set(report.keys.map(\.path)) == expected, "every item must be inspected")
         for (url, inspection) in report {
             #expect(inspection.protection == protection, "\(url.lastPathComponent)")
@@ -80,4 +86,13 @@ func readingAFaceIDItemAsksThePersonOnADevice() {
     #expect(protector.excludeFromBackup(folder) == .applied)
     #expect(keychain.read(item, prompt: nil) == .found(key))
     #expect(item.name == "database.000102030405060708090a0b0c0d0e0f")
+}
+
+/// Spec 012, M10, on the real file system: a missing path and a file are unreadable, never an empty report.
+@Test func aRealUnreadableFolderIsReportedSo() throws {
+    let folder = try makeLibraryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let protector = FileProtector()
+    #expect(protector.inspect(folder.appendingPathComponent("missing")) == .unreadable(.missing))
+    #expect(protector.inspect(folder.appendingPathComponent("library.db")) == .unreadable(.notAFolder))
 }

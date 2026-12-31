@@ -225,6 +225,7 @@ pub fn test_name(path: &str) -> String {
 
 type Action = Box<dyn Fn(&Path)>;
 type CheckFn = Box<dyn Fn(&Path, &Stop) -> Result<(), &'static str>>;
+type SecretsFn = Box<dyn Fn(&Path) -> Vec<Vec<u8>>>;
 
 /// An interruption check: what to set up, the operation to stop, and what to check after each stop. One per test
 /// function.
@@ -234,6 +235,7 @@ pub struct Interruption {
     check: Option<CheckFn>,
     markers: Vec<String>,
     secrets: Vec<Zeroizing<Vec<u8>>>,
+    secrets_from: Option<SecretsFn>,
     extra_roots: Vec<PathBuf>,
     may_be_empty: bool,
     witness: Option<PathBuf>,
@@ -262,6 +264,7 @@ impl Default for Interruption {
             check: None,
             markers: Vec::new(),
             secrets: Vec::new(),
+            secrets_from: None,
             extra_roots: Vec::new(),
             may_be_empty: false,
             witness: None,
@@ -307,6 +310,14 @@ impl Interruption {
 
     pub fn secret(mut self, secret: &[u8]) -> Interruption {
         self.secrets.push(Zeroizing::new(secret.to_vec()));
+        self
+    }
+
+    /// Secrets the run created, such as a random key, worked out from the run's folder. Runs in the parent before each
+    /// stop's scan, on that run's folder; its secrets join that scan only, and are wiped after it. Each must be 16
+    /// bytes or more, as every secret is (spec 012, O9).
+    pub fn secrets_from(mut self, f: impl Fn(&Path) -> Vec<Vec<u8>> + 'static) -> Interruption {
+        self.secrets_from = Some(Box::new(f));
         self
     }
 
@@ -457,7 +468,7 @@ impl Interruption {
             "an interruption check needs an operation"
         );
         assert!(
-            !self.markers.is_empty() || !self.secrets.is_empty(),
+            !self.markers.is_empty() || !self.secrets.is_empty() || self.secrets_from.is_some(),
             "an interruption check needs a marker or a secret"
         );
     }
@@ -580,6 +591,18 @@ impl Interruption {
             scan = scan.marker(marker);
         }
         for secret in &self.secrets {
+            scan = scan.secret(secret);
+        }
+        let created: Vec<Zeroizing<Vec<u8>>> = self
+            .secrets_from
+            .as_ref()
+            .map(|f| f(folder).into_iter().map(Zeroizing::new).collect())
+            .unwrap_or_default();
+        for secret in &created {
+            assert!(
+                secret.len() >= 16,
+                "secrets_from gave a secret shorter than 16 bytes"
+            );
             scan = scan.secret(secret);
         }
         scan = if self.may_be_empty {

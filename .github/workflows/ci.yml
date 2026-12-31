@@ -77,6 +77,8 @@ jobs:
       - run: cargo test --locked
       - name: Test on SQLCipher with an encrypted database
         run: cargo test --locked --features sqlcipher-tests
+      - name: kafkade-store's test-support constructors
+        run: cargo test --locked -p kafkade-store --features test-support,sqlcipher-tests --test test_support
       - name: Refusals come before any password hashing (timing, run alone)
         run: cargo test --locked -p kafkade-crypt --test timing -- --ignored
       - name: Scan 1 GiB in under a minute (run alone)
@@ -91,6 +93,8 @@ jobs:
         run: |
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p kafkade-crypt --target wasm32-unknown-unknown --features wasm-js
+      - name: kafkade-store turns on none of rusqlite's default features
+        run: scripts/check-store-features.sh
       - name: Check kafkade-crypt's dependencies
         run: scripts/check-crypt-deps.sh
       - name: No file, network, clock or output calls in kafkade-crypt

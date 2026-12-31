@@ -350,6 +350,9 @@ impl Library {
     /// For a library that opened with [`KeyCheckState::NeedsRepair`]. Refused when the key check already matches,
     /// and when it is a newer version than this build knows, which is left alone. The new key check replaces the old
     /// one in one step.
+    ///
+    /// Classify the library first, with [`Opened::header`]'s standing or [`MigrationSet::progress`](crate::MigrationSet::progress),
+    /// and repair only a library the app accepts: a library it then refuses gets no new key check (spec 012, O17).
     pub fn repair_key_check(&self, key: &DatabaseKey, app: &AppId) -> Result<(), OpenError> {
         let files = LibraryPaths::of(&self.db)?;
         read_only_check(&files, key, self.provider).map_err(|probe| match probe {

@@ -43,10 +43,22 @@ public struct FileProtector: Sendable {
     }
 
     /// Reads back `folder`'s and each item's class and backup exclusion. An item counts as excluded when it, or a
-    /// folder it is in up to `folder`, is: Apple marks only the folder (research R5). Unreadable folders give `[:]`.
-    public func inspect(_ folder: URL) -> [URL: Inspection] {
+    /// folder it is in up to `folder`, is: Apple marks only the folder (research R5). A folder that can't be read is
+    /// `.unreadable`, with the reason, never an empty report (spec 012, M10).
+    ///
+    /// The iOS Simulator applies classes but reads every one back as `nil`; check classes on a device. The Mac has no
+    /// protection classes: `protect` returns `notSupported`, every class reads back `nil`, and only backup exclusion
+    /// is reported.
+    public func inspect(_ folder: URL) -> FolderInspection {
         let root = folder.path
-        guard fileSystem.isFolder(root), let contents = try? fileSystem.contents(of: root) else { return [:] }
+        guard fileSystem.exists(root) else { return .unreadable(.missing) }
+        guard fileSystem.isFolder(root) else { return .unreadable(.notAFolder) }
+        let contents: [String]
+        do {
+            contents = try fileSystem.contents(of: root)
+        } catch {
+            return .unreadable(.failed((error as NSError).code))
+        }
         var report: [URL: Inspection] = [:]
         for path in [root] + contents {
             var excluded = false
@@ -61,14 +73,34 @@ public struct FileProtector: Sendable {
             report[URL(fileURLWithPath: path)] = Inspection(protection: fileSystem.protection(at: path),
                                                             excludedFromBackup: excluded)
         }
-        return report
+        return .inspected(report)
     }
+}
+
+/// Why a folder couldn't be inspected.
+public enum Unreadable: Sendable, Equatable {
+    /// Nothing is at that path.
+    case missing
+    /// Something is there, but not a folder.
+    case notAFolder
+    /// The folder couldn't be listed, as the system's error number. Never a path.
+    case failed(Int)
+}
+
+/// What inspecting a folder found.
+public enum FolderInspection: Sendable, Equatable {
+    /// The folder and everything in it, at any depth.
+    case inspected([URL: Inspection])
+    /// The folder couldn't be read.
+    case unreadable(Unreadable)
 }
 
 /// The file operations `FileProtector` needs, so tests can check its logic where the system can't report a class
 /// back, such as the iOS Simulator (plan Revision 3).
 protocol ProtectionFileSystem: Sendable {
     var supportsProtection: Bool { get }
+    /// Whether anything is at `path`.
+    func exists(_ path: String) -> Bool
     func isFolder(_ path: String) -> Bool
     /// Every file and folder inside `folder`, at any depth.
     func contents(of folder: String) throws -> [String]
@@ -86,6 +118,10 @@ struct AppleFileSystem: ProtectionFileSystem {
         #else
         return false
         #endif
+    }
+
+    func exists(_ path: String) -> Bool {
+        FileManager.default.fileExists(atPath: path)
     }
 
     func isFolder(_ path: String) -> Bool {

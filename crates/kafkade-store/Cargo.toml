@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 kafkade-crypt.workspace = true
 # No SQLite build feature: each app chooses how SQLite is built, and Cargo combines the choices.
-rusqlite = "0.44"
+rusqlite = { version = "0.44", default-features = false }
 zeroize = "1.9"
 
 [dev-dependencies]
@@ -23,6 +23,9 @@ sha2 = "0.11"
 # Turned on by an app that builds SQLite as SQLCipher, together with its own rusqlite SQLCipher feature. It compiles
 # the call that gives SQLCipher the key. Without it, creating and opening a library are always refused.
 sqlcipher = []
+# Test-only: constructors for `Inspection`, `Present` and `Header`, so an app's tests can build them without files
+# (spec 012, O12). Turn it on in `[dev-dependencies]` only; without it, the constructors don't exist.
+test-support = []
 # Test-only: runs this crate's tests on bundled SQLCipher with an encrypted database. Apps never enable it.
 sqlcipher-tests = ["sqlcipher", "rusqlite/bundled-sqlcipher-vendored-openssl"]
 

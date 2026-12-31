@@ -13,6 +13,12 @@ All notable changes are recorded here. The format follows
 - `StoreError::Busy` and `StepId`: the migration runner reports another connection's lock as busy, naming the step when it happened while a step ran or committed.
 - `SqliteFailure` and `ErrorCategory`: every SQLite failure as its extended code and a category (read-only, out of space, damaged, I/O or other), with the runner's own fixed reason when it refused a step itself. `SqliteFailure::from_code` lets an app build one in its tests.
 - `KeychainStore.exists` and `list`, with `ExistsResult` and `ListResult`: whether an item is there, and the names of an app's items under one service and access group, without a prompt and without reading any bytes. `KeychainDouble` and `KeychainConformance` cover both.
+- `KeyHeader::verify`: checks a key header with a vault key the app already holds, such as after Face ID, with one refusal for another key, another app or any change; `KeyHeader::password_settings` and `PasswordSettings`: the password slot's hashing settings and salt ([spec 012](specs/012-pilot-remaining-fixes/spec.md)).
+- `RecoveryCode` compares in constant time, and `NewPassword::as_str` lends the normalized text for strength scoring.
+- `kafkade_store::present`: which library files and leftovers are there, without the key; `kafkade_store::folder`, `LibraryPaths::kind`, `NameKind` and `FolderContents`: every name in a library's folder, sorted into the store's and the app's.
+- `kafkade-store`'s `test-support` feature: `Present::new`, `Header::new` and `Inspection::new` for an app's tests.
+- `kafkade-testkit`: `Interruption::secrets_from`, for secrets a run creates, and `child`, a second process for tests.
+- `coverScenesWhenInactive` and `CoverWindow`: on iOS, one window per scene above every sheet, shown while the scene isn't active.
 
 ### Changed
 
@@ -20,8 +26,12 @@ All notable changes are recorded here. The format follows
 - **Breaking:** the public `From<rusqlite::Error>` for `StoreError` is removed.
 - **Breaking:** `Opened` is `#[non_exhaustive]`.
 - **Breaking:** `KeychainStore` requires `exists` and `list`; an app's own conformers add them.
+- **Breaking:** `FaceID.none` is `FaceID.notRequired`.
+- **Breaking:** `FileProtector.inspect` returns `FolderInspection`: a folder it can't read is `.unreadable`, with the reason, never an empty report.
+- **Breaking:** `kafkade-store` turns on none of `rusqlite`'s default features; an app that wants the statement cache turns it on itself.
 - Vault format, version 0: the local library rows say how L15 behaves on Windows, where a library another connection holds in exclusive locking mode is reported as needing repair rather than busy. No byte or behaviour changes.
 - Vault format, version 0: the lease's file, opening after a rollback, and rows L29 to L36. No byte changes.
+- Vault format, version 0: names beside a library, and rows L37 and L38. No byte changes.
 
 ## [0.3.0] - 2026-12-29
 

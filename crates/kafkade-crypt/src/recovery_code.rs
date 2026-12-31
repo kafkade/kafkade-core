@@ -21,6 +21,15 @@ pub struct RecoveryCode {
     secret: Zeroizing<[u8; 16]>,
 }
 
+/// Two codes are equal when their secrets are, compared in constant time (spec 012, O3).
+impl PartialEq for RecoveryCode {
+    fn eq(&self, other: &RecoveryCode) -> bool {
+        bool::from(self.secret.as_ref().ct_eq(other.secret.as_ref()))
+    }
+}
+
+impl Eq for RecoveryCode {}
+
 impl RecoveryCode {
     /// Makes a new code from the system's random source.
     pub fn generate() -> Result<RecoveryCode, CryptError> {

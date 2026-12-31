@@ -53,6 +53,16 @@
 //! or refuses, and never creates. Whether a saved key could belong to a library somewhere else,
 //! such as one restored from a backup or synced, is the app's rule.
 //!
+//! # Names
+//!
+//! The store's names beside a library are a closed list: the five library files, the two kinds
+//! of leftover ([`Leftover`]), and the lease's file. Every other name in the folder is the app's
+//! (vault format, "Names beside a library"). [`LibraryPaths::kind`] says what one name is,
+//! compared as bytes, and [`folder`] sorts every name in the folder at once, for an app that
+//! removes a library or cleans up after a stop. [`present`] reports which library files and
+//! leftovers are there without the key and without opening any file, so a Protected app can
+//! check before it unlocks; it gives the same answer as [`inspect`].
+//!
 //! # Lease
 //!
 //! A [`Lease`] holds a library's path across processes on one device, through the system's lock
@@ -75,6 +85,8 @@
 //! refuses by dropping the library. The rollback is then the only change, and
 //! [`Opened::repaired`] says it was made: the library reads as its last commit, though its bytes
 //! differ (vault format, row L29). With a key check that doesn't match, nothing is rolled back.
+//! A test that checks such a refusal compares the library through SQLite, its header, schema and
+//! rows, never byte for byte: the rollback writes its pages with new IVs (spec 012, O20).
 //!
 //! # Launching
 //!
@@ -168,8 +180,10 @@ mod set;
 
 pub use create::create;
 pub use error::{StepId, StoreError};
-pub use files::{CREATING, Leftover, LibraryPaths, WRITING_KEY_CHECK};
-pub use inspect::{Database, Header, Inspection, Present, inspect};
+pub use files::{
+    CREATING, FolderContents, Leftover, LibraryPaths, NameKind, WRITING_KEY_CHECK, folder,
+};
+pub use inspect::{Database, Header, Inspection, Present, inspect, present};
 pub use lease::{Lease, LeaseError};
 pub use open::open;
 pub use outcome::{
