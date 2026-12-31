@@ -5,8 +5,8 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Implemented on 2026-12-30, except T035 (the maintainer's commit and pull request). The spec is accepted with D1 to D7, and the plan with the format wording in
-[contracts/format.md](contracts/format.md). Implementation starts only when the maintainer runs `/speckit-implement`.
+**Status**: Implemented on 2026-12-30 (#60), and released as `v0.4.0` on 2026-12-31 (#62). The spec is accepted with D1 to D7, and the plan with the format wording in
+[contracts/format.md](contracts/format.md). Implementation authorized when the maintainer ran `/speckit-implement`.
 
 **Tests**: Included. The spec's rows L37 and L38 are tests, and SC-002 to SC-005 are test results. In each story the
 tests are written first and fail before the code is written.
@@ -150,7 +150,7 @@ features). User Stories 1 to 3 are P1; 4 and 5 are P2. The stories touch differe
 - [x] T032 In `docs/conventions.md` "Moving from 0.3.x to 0.4.0": a line for each break of T031 (verified: "Moving from 0.3.x to 0.4.0" lists `FaceID.notRequired`, `FolderInspection`, `rusqlite`'s cache, and what replaces the pilots' own code)
 - [x] T033 Run every check in [quickstart.md](quickstart.md) and the repository's, as spec 011's T031 did. Fix what fails (verified: fmt; Clippy plain, SQLCipher and test-support; `cargo test --locked` 190 passed, 4 ignored; SQLCipher 287 passed, 4 ignored; test_support; the timing, 1 GiB scan and default-wait runs alone; `cargo +1.91 check`; `cargo deny check`; both dependency scripts; lint:markdown; check:affected; vectors; the web build (`--features wasm-js`); `swift build` and `swift test`; the package tests in the Simulator; the hosted tests (15). An independent review found two issues, both fixed (T019, T024). Windows runs in CI)
 - [x] T034 Fill the plan's Verification table with each command, result and evidence; SC-006 stays "Pending: in the pilots' repositories" (verified: every FR and SC row filled; SC-006 pending in the pilots' repositories)
-- [ ] T035 **Maintainer**: commit, open the pull request, and confirm every CI job passes, including **Store on Windows**, **Swift** and **CI Pass**. The `v0.4.0` release follows as its own pull request
+- [x] T035 **Maintainer**: commit, open the pull request, and confirm every CI job passes, including **Store on Windows**, **Swift** and **CI Pass**. The `v0.4.0` release follows as its own pull request (verified: pull request #60 merged on 2026-12-31 UTC with every check successful, and CI on `main` passed (run 52930836168); released as `v0.4.0` (#62) on 2026-12-31, GitHub release published and immutable, with a `security/affected.json` entry listing no fixes)
 
 ---
 

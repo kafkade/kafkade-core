@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Implemented on 2026-12-30, except T033 (the maintainer's commit and pull request) and TD01 (deferred to #57). The spec is accepted with D1 to D5, and the plan with the format wording in
+**Status**: Implemented on 2026-12-30 (#58), and released as `v0.4.0` on 2026-12-31 (#62), except TD01 (deferred to #57). The spec is accepted with D1 to D5, and the plan with the format wording in
 [contracts/format.md](contracts/format.md) and Revision 1. Implementation authorized on 2026-12-30, when the
 maintainer ran `/speckit-implement`.
 
@@ -178,7 +178,7 @@ held.
 - [x] T030 In `docs/conventions.md` "Using a release in an app": the move from 0.3.x, one line per break: match `StoreError::Busy`; read `SqliteFailure`'s category instead of SQLite codes; take `opened.header` instead of inspecting again after a rollback; take the lease instead of an app's own lock file; add `exists` and `list` to any `KeychainStore` conformer (verified: "Moving from 0.3.x to 0.4.0" list in docs/conventions.md)
 - [x] T031 Run every check in [quickstart.md](quickstart.md) and the repository's: `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `--features sqlcipher-tests`; `cargo test --locked` plain and with `--features sqlcipher-tests`; `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-crypt-deps.sh`; `npm run lint:markdown`; `npm run check:affected`; `swift build`; `swift test`; the hosted Simulator tests. Fix what fails (verified: fmt; clippy plain and SQLCipher; `cargo test --locked` 177 passed, 4 ignored; with `--features sqlcipher-tests` 284 passed, 4 ignored; the timing, 1 GiB scan and default-wait runs alone; `cargo +1.91 check`; `cargo deny check`; `scripts/check-crypt-deps.sh`; lint:markdown; check:affected; vectors 147 of 147 with the repository's ignored `.venv` (the system Python has no argon2); `swift build`, `swift test` 18 passed; package tests in the Simulator; hosted tests 12 passed. Windows runs in CI)
 - [x] T032 Fill the plan's Verification table with each command, result and evidence. SC-005 on the Mac stays "Deferred: #57"; SC-006 stays "Pending: in the pilots' repositories" (verified: every FR and SC row filled; SC-005's Mac half deferred to #57; SC-006 pending in the pilots' repositories)
-- [ ] T033 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows**, **Swift** and **CI Pass**. The release (`v0.4.0`, its notes and the `security/affected.json` entry) is a separate pull request, as [conventions](../../docs/conventions.md#releases) describe
+- [x] T033 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows**, **Swift** and **CI Pass**. The release (`v0.4.0`, its notes and the `security/affected.json` entry) is a separate pull request, as [conventions](../../docs/conventions.md#releases) describe (verified: pull request #58 merged on 2026-12-31 UTC with every check successful, and CI on `main` passed (run 52909035455); released as `v0.4.0` (#62) on 2026-12-31, GitHub release published and immutable, with a `security/affected.json` entry listing no fixes)
 
 ## Deferred
 

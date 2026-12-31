@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-30
 
-**Status**: Accepted on 2026-12-30, with D1 to D7 as recommended
+**Status**: Accepted on 2026-12-30, with D1 to D7 as recommended. Implemented on 2026-12-30 (#60), and released as
+`v0.4.0` on 2026-12-31 (#62, GitHub release, immutable)
 
 **Input**: User description: "Fix the pilots' remaining findings from #25 before v0.4.0: M6–M11 and O1–O4, O6–O20 (not
 O5, O21; #59 decided separately)"
