@@ -98,7 +98,13 @@ pub fn snapshot(dir: &Path) -> Snapshot {
         } else if kind.is_dir() {
             Entry::Folder
         } else if kind.is_file() {
-            let bytes = fs::read(&path).expect("read a file");
+            // An empty file's content is known without reading it. On Windows a held lease locks its empty file
+            // against reads (file locks are mandatory there), so reading it would fail.
+            let bytes = if fs::metadata(&path).expect("read a file's size").len() == 0 {
+                Vec::new()
+            } else {
+                fs::read(&path).expect("read a file")
+            };
             Entry::File(bytes.len() as u64, Sha256::digest(&bytes).into())
         } else {
             Entry::Other

@@ -133,7 +133,8 @@ that by holding the library's lease ([spec 011](../specs/011-pilot-fixes-store-k
 `Lease::exclusive` while it inspects, creates, repairs or removes the library, and `Lease::shared` while the library
 is open. The lease needs no key, so a Protected app takes it before unlocking. It holds between processes on one
 device, not across devices. Never remove the lease's file, nor the library's folder while another process of the app
-may hold the lease. An app whose library lives in an app group container releases a shared lease before it is
+may hold the lease. On Windows, file locks are mandatory: while the lease is held exclusively, its empty file can't be
+read, so a tool that reads every file in the folder runs without it held. An app whose library lives in an app group container releases a shared lease before it is
 suspended, because iOS ends a suspended app that holds a file lock there (to be confirmed on a device, #57).
 
 It inspects the library's path, then creates or opens ([spec 010](../specs/010-store-inspect-create/spec.md)):

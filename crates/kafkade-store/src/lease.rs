@@ -18,7 +18,8 @@ const LONGEST_PAUSE: Duration = Duration::from_millis(50);
 /// Hold it exclusively while inspecting, creating, repairing or removing the library, and shared while the library is
 /// open. It needs no key and reads no library file. One `Lease` per path per process: a second one in the same process
 /// waits for the first, as another process would. Nothing may remove the lease's file, nor the library's folder, while
-/// another process may hold it.
+/// another process may hold it. On Windows, file locks are mandatory: while it is held exclusively, the lease's file,
+/// which is always empty, can't be read.
 pub struct Lease {
     _file: File,
 }
