@@ -7,7 +7,7 @@ Status: proposal, revised 2026-12-25. Phases have exit criteria, not dates.
 | Question | Decision |
 | --- | --- |
 | Real data | None in any app. No migrations |
-| Apps | brega, fond, kento, kora, ldgr, rook and toku now; pildora when its work resumes |
+| Apps | brega, fond, kento, kora, ldgr, rook, toku and umbel now; pildora when its work resumes |
 | Repository | One public repository for Rust and Swift; see [conventions](conventions.md) |
 | Distribution | GitHub release tags first. Rust also goes on crates.io, from 0.x |
 | Licence | AGPL-3.0 everywhere, plus a names policy; see [licensing](licensing.md). Every app moves to it now, fond and toku first (decided 2026-12-26) |
@@ -95,12 +95,12 @@ the whole life of a key: create, unlock, recover, change and delete.
 - **Pilot three apps:** kora, which has no vault yet; rook, the simplest; and ldgr,
   to prove the Protected policy.
 - **Stop and check.** If any needed special cases, fix the shared design first.
-- Then toku, kento, fond and brega.
+- Then toku, kento, fond, brega and umbel.
 
 An app may keep its own backup or sync code for now, behind a clearly temporary
 adapter that a later phase removes.
 
-**Exit:** all seven active apps encrypt by default through the shared code and pass
+**Exit:** all eight active apps encrypt by default through the shared code and pass
 the shared checks.
 
 ## Phase 2: backups and deletion
@@ -114,15 +114,15 @@ saves an unencrypted copy only after a warning.
 ## Phase 3: sync
 
 - Build `kafkade-sync` and `KafkadeCloud`, starting from fond's.
-- Prove it in **fond** with two real devices, then toku, kora, kento, brega and
-  ldgr. rook's sync comes later in its own plan.
+- Prove it in **fond** with two real devices, then toku, kora, kento, brega, ldgr
+  and umbel. rook's sync comes later in its own plan.
 - Add deletion of the iCloud copy.
 
 **Needs:** Apple Developer enrolment, for real devices and iCloud. kento also
 needs its two-device experiment (kento#258). Its signed device list goes, decided on
 2026-12-26 (kento ADR-036 D-06), as do brega's device signatures (brega ADR-025 D-09).
 
-**Exit:** six apps sync through the shared code, each with its own merge rules, and
+**Exit:** seven apps sync through the shared code, each with its own merge rules, and
 no temporary adapters remain.
 
 ## Phase 4: fix the format, then real data
@@ -158,5 +158,5 @@ second device joins: today their decisions put a usable key in iCloud Keychain.
 ## Effect on the alphas
 
 Storage, backup and sync milestones now depend on this work. Other features don't.
-The gain is that seven apps get each piece once instead of building it seven
+The gain is that eight apps get each piece once instead of building it eight
 times.
