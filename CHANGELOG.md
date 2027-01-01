@@ -17,7 +17,7 @@ All notable changes are recorded here. The format follows
 
 ### Fixed
 
-- On Windows, taking a lease while another process has its file open to remove it waits and reports busy, instead of failing with an uncategorized error.
+- On Windows, taking a lease while another process removes its file or its folder waits, instead of failing with an uncategorized error or "access denied"; it then holds the lease, reports busy, or reports the folder gone. A lasting "access denied" is still reported once the wait runs out.
 
 ## [0.4.0] - 2026-12-31
 

@@ -99,6 +99,8 @@ fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
         .unwrap_or_else(|| now + Duration::from_secs(365 * 24 * 60 * 60));
     let mut pause = Duration::from_millis(1);
     loop {
+        // What to report if the wait runs out now: busy, unless the last try was refused in a way that may last.
+        let mut refused = None;
         match open(path) {
             Ok(file) => {
                 tests::between_open_and_lock();
@@ -122,11 +124,14 @@ fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
             // Another process has the lease's file open in a way that shuts this one out, such as while removing it:
             // as busy, for now (spec 013, research R2).
             Err(e) if in_use(&e) => {}
+            // On Windows, a file or folder being deleted refuses opening as "access denied" until the deletion ends,
+            // and then the folder may be gone. A real denial lasts: it is reported when the wait runs out.
+            Err(e) if being_deleted(&e) => refused = Some(open_error(&e, paths.folder())),
             Err(e) => return Err(LeaseError::File(open_error(&e, paths.folder()))),
         }
         let now = Instant::now();
         if now >= deadline {
-            return Err(LeaseError::Busy);
+            return Err(refused.map_or(LeaseError::Busy, LeaseError::File));
         }
         std::thread::sleep(pause.min(deadline - now));
         pause = (pause * 2).min(LONGEST_PAUSE);
@@ -158,6 +163,12 @@ fn open(path: &Path) -> io::Result<File> {
 /// library doesn't sort into a kind. Never on Linux or macOS.
 fn in_use(e: &io::Error) -> bool {
     cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33 | 303))
+}
+
+/// Whether opening the lease's file may have been refused only because it, or its folder, is being deleted: on Windows,
+/// "access denied" (5), which is also what a real lack of permission gives (spec 013, research R2).
+fn being_deleted(e: &io::Error) -> bool {
+    cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied
 }
 
 /// Why the lease's file couldn't be opened. A folder that is gone is `NotFound` (row L36), whatever the system said:
@@ -334,6 +345,33 @@ mod tests {
         drop(other);
         Lease::exclusive(&db, Duration::ZERO).unwrap();
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Spec 013, research R2: on Windows, taking the lease while its folder is being deleted, which refuses opening as
+    /// "access denied" until the deletion ends, waits, and is then refused because the folder is gone. If the system
+    /// removes the folder's name at once instead, the take is refused at once, the same way.
+    #[cfg(windows)]
+    #[test]
+    fn a_lease_taken_while_its_folder_is_deleted_is_refused_as_gone() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = folder();
+        let db = dir.join("library.db");
+        // FILE_FLAG_BACKUP_SEMANTICS, to open a folder. The default share mode lets it be deleted while open, and then
+        // its deletion waits until this handle is closed.
+        let holder = OpenOptions::new()
+            .read(true)
+            .custom_flags(0x0200_0000)
+            .open(&dir)
+            .unwrap();
+        fs::remove_dir(&dir).unwrap();
+        let closer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(200));
+            drop(holder);
+        });
+        let taken = Lease::exclusive(&db, Duration::from_secs(5));
+        closer.join().unwrap();
+        assert_eq!(taken.err(), Some(LeaseError::File(io::ErrorKind::NotFound)));
+        assert!(!dir.exists());
     }
 
     /// Research R5: on Windows the lease's file can't be removed while it is held.

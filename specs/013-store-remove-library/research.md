@@ -59,7 +59,11 @@ itself refuses to remove a file someone holds, which is exactly the rule.
 file, another opening it can fail with a sharing violation (32), or while it is being deleted (303), which the
 standard library reports as `Uncategorized`. Row L43's waiting process got `LeaseError::File(Uncategorized)` once.
 Taking a lease now treats those failures, and a lock violation (33), as another holder for now: it waits and tries
-again until its limit, then reports busy. Linux and macOS never return them.
+again until its limit, then reports busy. With that fixed, the next run (53210665186, on #69) showed the other side:
+opening a file while it or its folder is being deleted fails as "access denied" (5, `PermissionDenied`) until the
+deletion ends. Taking a lease on Windows now also waits on `PermissionDenied`; once the folder is gone it reports
+`NotFound`, and a denial that lasts the whole wait is reported as `PermissionDenied`, as before. Linux and macOS never
+return any of these while a file is being removed.
 
 **Alternatives**: removing the lease's file after letting go on Linux and macOS too (a process could take a lease on
 it in between and then lose its file: the case the format forbids); marking the file for deletion on close on Windows
