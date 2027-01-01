@@ -165,7 +165,7 @@ No violations.
 | SC-003 | `kafkade-crypt` and `kafkade-store` secrecy tests over the new values | Pass | The new values' `Debug` holds no made-up password, code or key (US1 tests); `ListResult`-style redaction unchanged |
 | SC-004 | FR-005 and FR-007 on Linux, macOS and Windows | Pass | FR-005 and FR-007 on macOS, both builds; Linux and Windows run in CI |
 | SC-005 | FR-011 in the Simulator | Pass | FR-011 in the Simulator |
-| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pending: in the pilots' repositories | `v0.4.0` is released (#62); rook, ldgr and kora haven't moved to it yet |
+| SC-006 | Each pilot's report after it adopts `v0.4.0` | Pass, with two recorded exceptions | All three moved to `v0.4.0` and posted their reports on #25 (rook kafkade/rook#177, [report](https://github.com/kafkade/kafkade-core/issues/25#issuecomment-8289088845); ldgr kafkade/ldgr#479, [report](https://github.com/kafkade/kafkade-core/issues/25#issuecomment-8289089292); kora kafkade/kora#135, [report](https://github.com/kafkade/kafkade-core/issues/25#issuecomment-8289089578)). They replaced their own folder sorting, cover windows, child-process helpers, key-header checks, recovery-code comparison and secret scans with `folder`, `present`, `coverScenesWhenInactive`, `kafkade_testkit::child`, `KeyHeader::verify`, `RecoveryCode ==` and `secrets_from`, where each applies. Exceptions: ldgr keeps its own normalization to hint at a refused password's length, which has no `NewPassword` (ldgr S8); kora keeps a file-backed Keychain probe for two-process tests, since `KeychainDouble` lives in one process (kora P21) |
 
 ## Revisions
 
