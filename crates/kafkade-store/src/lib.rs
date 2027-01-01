@@ -175,6 +175,7 @@ mod key;
 mod lease;
 mod open;
 mod outcome;
+mod remove;
 mod runner;
 mod set;
 
@@ -189,6 +190,9 @@ pub use open::open;
 pub use outcome::{
     CreateError, ErrorCategory, JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider,
     Repair, RepairReason, SqliteFailure, UnsafeEngine,
+};
+pub use remove::{
+    FolderChoice, FolderOutcome, LeaseFile, RemoveError, Removed, RemovedName, remove,
 };
 pub use runner::{Progress, Standing};
 pub use set::{Migration, MigrationSet};

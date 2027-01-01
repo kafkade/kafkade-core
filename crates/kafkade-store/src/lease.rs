@@ -4,7 +4,7 @@
 use std::fmt;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crate::files::LibraryPaths;
@@ -22,6 +22,8 @@ const LONGEST_PAUSE: Duration = Duration::from_millis(50);
 /// which is always empty, can't be read.
 pub struct Lease {
     _file: File,
+    database: PathBuf,
+    mode: Mode,
 }
 
 impl fmt::Debug for Lease {
@@ -52,7 +54,7 @@ impl fmt::Display for LeaseError {
 
 impl std::error::Error for LeaseError {}
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Exclusive,
     Shared,
@@ -69,6 +71,16 @@ impl Lease {
     /// Holds it shared with other shared holders: while the library is open. An exclusive holder waits for it.
     pub fn shared(db: &Path, wait: Duration) -> Result<Lease, LeaseError> {
         take(db, wait, Mode::Shared)
+    }
+
+    /// Whether this lease is held exclusively (spec 013, research R6).
+    pub(crate) fn is_exclusive(&self) -> bool {
+        self.mode == Mode::Exclusive
+    }
+
+    /// The database path this lease was taken for.
+    pub(crate) fn database(&self) -> &Path {
+        &self.database
     }
 }
 
@@ -91,7 +103,11 @@ fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
         match locked {
             // A lease is only ever held on the file at the path (spec 011, research R5).
             Ok(()) if still_at(&file, path).map_err(|e| LeaseError::File(e.kind()))? => {
-                return Ok(Lease { _file: file });
+                return Ok(Lease {
+                    _file: file,
+                    database: db.to_path_buf(),
+                    mode,
+                });
             }
             Ok(()) | Err(TryLockError::WouldBlock) => {}
             Err(TryLockError::Error(e)) => return Err(LeaseError::File(e.kind())),
@@ -128,7 +144,7 @@ fn open(path: &Path) -> io::Result<File> {
 
 /// Whether `file` is still the file at `path`.
 #[cfg(unix)]
-fn still_at(file: &File, path: &Path) -> io::Result<bool> {
+pub(crate) fn still_at(file: &File, path: &Path) -> io::Result<bool> {
     use std::os::unix::fs::MetadataExt;
     let held = file.metadata()?;
     match std::fs::metadata(path) {
@@ -140,7 +156,7 @@ fn still_at(file: &File, path: &Path) -> io::Result<bool> {
 
 /// On Windows the file can't be removed or renamed while it is open, so it is always the one at the path.
 #[cfg(not(unix))]
-fn still_at(_file: &File, _path: &Path) -> io::Result<bool> {
+pub(crate) fn still_at(_file: &File, _path: &Path) -> io::Result<bool> {
     Ok(true)
 }
 
@@ -170,6 +186,24 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir(&dir).unwrap();
         dir
+    }
+
+    /// Spec 013, research R6: a lease knows the database path it was taken for and whether it is exclusive, for
+    /// `remove`.
+    #[test]
+    fn a_lease_knows_its_path_and_mode() {
+        let dir = folder();
+        let db = dir.join("library.db");
+        let exclusive = Lease::exclusive(&db, Duration::ZERO).unwrap();
+        assert!(exclusive.is_exclusive());
+        assert_eq!(exclusive.database(), db.as_path());
+        drop(exclusive);
+        let shared = Lease::shared(&db, Duration::ZERO).unwrap();
+        assert!(!shared.is_exclusive());
+        assert_eq!(shared.database(), db.as_path());
+        assert_eq!(format!("{shared:?}"), "Lease");
+        drop(shared);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Research R5: a lease file replaced between opening and locking is never the one held.
