@@ -99,25 +99,31 @@ fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
         .unwrap_or_else(|| now + Duration::from_secs(365 * 24 * 60 * 60));
     let mut pause = Duration::from_millis(1);
     loop {
-        let file = open(path).map_err(|e| LeaseError::File(open_error(&e, paths.folder())))?;
-        tests::between_open_and_lock();
-        let locked = match mode {
-            Mode::Exclusive => file.try_lock(),
-            Mode::Shared => file.try_lock_shared(),
-        };
-        match locked {
-            // A lease is only ever held on the file at the path (spec 011, research R5).
-            Ok(()) if still_at(&file, path).map_err(|e| LeaseError::File(e.kind()))? => {
-                return Ok(Lease {
-                    _file: file,
-                    database: db.to_path_buf(),
-                    mode,
-                });
+        match open(path) {
+            Ok(file) => {
+                tests::between_open_and_lock();
+                let locked = match mode {
+                    Mode::Exclusive => file.try_lock(),
+                    Mode::Shared => file.try_lock_shared(),
+                };
+                match locked {
+                    // A lease is only ever held on the file at the path (spec 011, research R5).
+                    Ok(()) if still_at(&file, path).map_err(|e| LeaseError::File(e.kind()))? => {
+                        return Ok(Lease {
+                            _file: file,
+                            database: db.to_path_buf(),
+                            mode,
+                        });
+                    }
+                    Ok(()) | Err(TryLockError::WouldBlock) => {}
+                    Err(TryLockError::Error(e)) => return Err(LeaseError::File(e.kind())),
+                }
             }
-            Ok(()) | Err(TryLockError::WouldBlock) => {}
-            Err(TryLockError::Error(e)) => return Err(LeaseError::File(e.kind())),
+            // Another process has the lease's file open in a way that shuts this one out, such as while removing it:
+            // as busy, for now (spec 013, research R2).
+            Err(e) if in_use(&e) => {}
+            Err(e) => return Err(LeaseError::File(open_error(&e, paths.folder()))),
         }
-        drop(file);
         let now = Instant::now();
         if now >= deadline {
             return Err(LeaseError::Busy);
@@ -145,6 +151,13 @@ fn open(path: &Path) -> io::Result<File> {
         options.share_mode(0x1 | 0x2);
     }
     options.open(path)
+}
+
+/// Whether opening the lease's file failed only because another process has it open in a way that shuts this one
+/// out: on Windows, a sharing violation (32), a lock violation (33), or a file being deleted (303), which the standard
+/// library doesn't sort into a kind. Never on Linux or macOS.
+fn in_use(e: &io::Error) -> bool {
+    cfg!(windows) && matches!(e.raw_os_error(), Some(32 | 33 | 303))
 }
 
 /// Why the lease's file couldn't be opened. A folder that is gone is `NotFound` (row L36), whatever the system said:
@@ -295,6 +308,31 @@ mod tests {
         let held = lease._file.metadata().unwrap();
         assert_eq!((held.dev(), held.ino()), (at_path.dev(), at_path.ino()));
         drop(lease);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Spec 013, research R2: on Windows, while another handle has the lease's file open without sharing, as the
+    /// system does while removing it, taking the lease waits and is busy; it isn't refused with an uncategorized error.
+    #[cfg(windows)]
+    #[test]
+    fn a_lease_file_another_handle_shuts_out_is_busy_after_the_wait() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = folder();
+        let db = dir.join("library.db");
+        let other = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .share_mode(0)
+            .open(dir.join("library.db.lease"))
+            .unwrap();
+        let started = Instant::now();
+        let taken = Lease::exclusive(&db, Duration::from_millis(200));
+        assert_eq!(taken.err(), Some(LeaseError::Busy));
+        assert!(started.elapsed() >= Duration::from_millis(200));
+        drop(other);
+        Lease::exclusive(&db, Duration::ZERO).unwrap();
         fs::remove_dir_all(&dir).unwrap();
     }
 

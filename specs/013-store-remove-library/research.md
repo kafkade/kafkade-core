@@ -55,6 +55,12 @@ test `the_file_cant_be_removed_while_held` shows it.
 for; doing nothing after it but the folder is what keeps two holders from ever both deciding. On Windows, the system
 itself refuses to remove a file someone holds, which is exactly the rule.
 
+**Found in CI** (2027-01-01, `main` after #68, run 53207417006): on Windows, while one process removes the lease's
+file, another opening it can fail with a sharing violation (32), or while it is being deleted (303), which the
+standard library reports as `Uncategorized`. Row L43's waiting process got `LeaseError::File(Uncategorized)` once.
+Taking a lease now treats those failures, and a lock violation (33), as another holder for now: it waits and tries
+again until its limit, then reports busy. Linux and macOS never return them.
+
 **Alternatives**: removing the lease's file after letting go on Linux and macOS too (a process could take a lease on
 it in between and then lose its file: the case the format forbids); marking the file for deletion on close on Windows
 (needs delete sharing, which would let others remove a held lease's file).
