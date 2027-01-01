@@ -6,6 +6,15 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `remove`, `FolderChoice`, `Removed`, `LeaseFile`, `FolderOutcome`, `RemoveError` and `RemovedName`: removing a library under its lease held exclusively, the database first and the lease's file last, and the folder if asked and empty. A stop part way leaves nothing that opens, and removing again finishes ([spec 013](specs/013-store-remove-library/spec.md)).
+
+### Changed
+
+- Taking a lease where the library's folder is being removed reports `LeaseError::File(NotFound)`, as for a missing folder; macOS reported `InvalidInput`.
+- Vault format, version 0: removing a library, row L35, and rows L39 to L45. No byte changes.
+
 ## [0.4.0] - 2026-12-31
 
 The fixes the three pilot apps needed ([spec 011](specs/011-pilot-fixes-store-keychain/spec.md), [spec 012](specs/012-pilot-remaining-fixes/spec.md)). `kafkade-store` holds a library's path with a lease, reports another connection's lock as busy and every SQLite failure by category, classifies a library after a rollback in the same open, and sorts the names in a library's folder; `KafkadeKeychain` says whether a key is there and lists an app's keys without a prompt; `kafkade-crypt` checks a key header with a vault key the app already holds. This breaks apps: errors carry a `SqliteFailure`, `KeychainStore` requires `exists` and `list`, `FaceID.none` is `FaceID.notRequired`, and `FileProtector.inspect` returns a `FolderInspection`. It fixes no security problem.
