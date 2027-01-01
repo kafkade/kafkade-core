@@ -251,3 +251,42 @@ fn no_runner_or_creating_error_shows_sql_a_path_or_the_key() {
     }
     check_error(&refused, refused.to_string(), dir.path());
 }
+
+/// Spec 013, FR-015: no removal result or error shows a path, a file name or the key.
+#[test]
+fn no_removal_result_or_error_shows_a_path_a_name_or_the_key() {
+    use kafkade_store::{FolderChoice, Lease, RemoveError, RemovedName, remove};
+    use std::time::Duration;
+
+    let dir = TempDir::new();
+    let db = dir.db();
+    library_with_check(&db, &the_key(), &app(), Journal::Rollback);
+    fs::write(dir.path().join("library.db.khdr"), b"made-up app file").unwrap();
+    let lease = Lease::exclusive(&db, Duration::ZERO).unwrap();
+    let removed = remove(lease, FolderChoice::RemoveIfEmpty).unwrap();
+    assert_secret_free(&format!("{removed:?}"), dir.path());
+    assert_secret_free(&removed.to_string(), dir.path());
+
+    let shared = Lease::shared(&db, Duration::ZERO).unwrap();
+    let refused = remove(shared, FolderChoice::Keep).unwrap_err();
+    check_error(&refused, refused.to_string(), dir.path());
+
+    for at in [
+        RemovedName::Database,
+        RemovedName::Log,
+        RemovedName::LogIndex,
+        RemovedName::Journal,
+        RemovedName::KeyCheck,
+        RemovedName::Leftover,
+        RemovedName::LeaseFile,
+    ] {
+        for cause in [
+            std::io::ErrorKind::PermissionDenied,
+            std::io::ErrorKind::ResourceBusy,
+            std::io::ErrorKind::IsADirectory,
+        ] {
+            let stopped = RemoveError::Stopped { at, cause };
+            check_error(&stopped, stopped.to_string(), dir.path());
+        }
+    }
+}

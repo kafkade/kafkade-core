@@ -17,8 +17,8 @@ const LONGEST_PAUSE: Duration = Duration::from_millis(50);
 ///
 /// Hold it exclusively while inspecting, creating, repairing or removing the library, and shared while the library is
 /// open. It needs no key and reads no library file. One `Lease` per path per process: a second one in the same process
-/// waits for the first, as another process would. Nothing may remove the lease's file, nor the library's folder, while
-/// another process may hold it. On Windows, file locks are mandatory: while it is held exclusively, the lease's file,
+/// waits for the first, as another process would. Only [`remove`](crate::remove), under this lease held exclusively,
+/// removes the lease's file; nothing else may, nor the library's folder, while another process may hold it. On Windows, file locks are mandatory: while it is held exclusively, the lease's file,
 /// which is always empty, can't be read.
 pub struct Lease {
     _file: File,
@@ -82,6 +82,11 @@ impl Lease {
     pub(crate) fn database(&self) -> &Path {
         &self.database
     }
+
+    /// Whether the file this lease holds is still the one at `path`, the lease's file (research R2).
+    pub(crate) fn is_at(&self, path: &Path) -> io::Result<bool> {
+        still_at(&self._file, path)
+    }
 }
 
 fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
@@ -94,7 +99,7 @@ fn take(db: &Path, wait: Duration, mode: Mode) -> Result<Lease, LeaseError> {
         .unwrap_or_else(|| now + Duration::from_secs(365 * 24 * 60 * 60));
     let mut pause = Duration::from_millis(1);
     loop {
-        let file = open(path).map_err(|e| LeaseError::File(e.kind()))?;
+        let file = open(path).map_err(|e| LeaseError::File(open_error(&e, paths.folder())))?;
         tests::between_open_and_lock();
         let locked = match mode {
             Mode::Exclusive => file.try_lock(),
@@ -140,6 +145,16 @@ fn open(path: &Path) -> io::Result<File> {
         options.share_mode(0x1 | 0x2);
     }
     options.open(path)
+}
+
+/// Why the lease's file couldn't be opened. A folder that is gone is `NotFound` (row L36), whatever the system said:
+/// macOS reports `EINVAL` when the folder is removed while the file is being created in it (spec 013, row L43).
+/// `folder` is the library's folder as [`LibraryPaths::folder`] gives it, `.` for a bare file name.
+fn open_error(e: &io::Error, folder: &Path) -> io::ErrorKind {
+    match std::fs::symlink_metadata(folder) {
+        Err(m) if m.kind() == io::ErrorKind::NotFound => io::ErrorKind::NotFound,
+        _ => e.kind(),
+    }
 }
 
 /// Whether `file` is still the file at `path`.
@@ -203,6 +218,59 @@ mod tests {
         assert_eq!(shared.database(), db.as_path());
         assert_eq!(format!("{shared:?}"), "Lease");
         drop(shared);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Spec 013, research R2 and row L43: a take that opened the lease's file before a removal took it, and locks it
+    /// after, lets go of the removed file and tries again: it holds the file now at the path, or, once the folder is
+    /// gone too, is refused. Never the removed file.
+    #[cfg(unix)]
+    #[test]
+    fn a_lease_locked_on_a_removed_file_is_taken_again() {
+        use crate::{FolderChoice, remove};
+        for folder_choice in [FolderChoice::Keep, FolderChoice::RemoveIfEmpty] {
+            let dir = folder();
+            let db = dir.join("library.db");
+            let lease_path = dir.join("library.db.lease");
+            let remover_db = db.clone();
+            BETWEEN.with(|b| {
+                *b.borrow_mut() = Some(Box::new(move || {
+                    let remover = Lease::exclusive(&remover_db, Duration::ZERO).unwrap();
+                    remove(remover, folder_choice).unwrap();
+                }))
+            });
+            let taken = Lease::exclusive(&db, Duration::from_millis(200));
+            match folder_choice {
+                FolderChoice::Keep => {
+                    let lease = taken.unwrap();
+                    assert!(lease.is_at(&lease_path).unwrap(), "holding a removed file");
+                }
+                FolderChoice::RemoveIfEmpty => {
+                    assert_eq!(taken.err(), Some(LeaseError::File(io::ErrorKind::NotFound)));
+                    assert!(!dir.exists());
+                }
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    /// Spec 013: only a folder that is really gone turns an open failure into `NotFound`; a bare file name's folder is
+    /// the current one, which is there.
+    #[test]
+    fn an_open_failure_is_not_found_only_when_the_folder_is_gone() {
+        let denied = io::Error::from(io::ErrorKind::PermissionDenied);
+        assert_eq!(
+            open_error(&denied, Path::new(".")),
+            io::ErrorKind::PermissionDenied
+        );
+        let paths = LibraryPaths::new(Path::new("library.db")).unwrap();
+        assert_eq!(
+            open_error(&denied, paths.folder()),
+            io::ErrorKind::PermissionDenied
+        );
+        let dir = folder();
+        let gone = dir.join("gone");
+        assert_eq!(open_error(&denied, &gone), io::ErrorKind::NotFound);
         fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -145,6 +145,8 @@ a C interface and the others use UniFFI.
   behind a hot journal in one open; offer a lease on a library's path, exclusive or shared, that serializes processes
   on one device; report busy and a category for every SQLite failure, never SQLite's own error
   ([spec 011](../specs/011-pilot-fixes-store-keychain/spec.md)).
+- Remove a library under its lease: the database first, so a stop never leaves one that opens, and the lease's file
+  last, while no one else can hold it ([spec 013](../specs/013-store-remove-library/spec.md)).
 
 Built as [spec 005](../specs/005-store-safe-opening/spec.md), released in 0.2.0. The key check's name
 and the cases that must be refused are in the [vault format](vault-format.md#local-library).

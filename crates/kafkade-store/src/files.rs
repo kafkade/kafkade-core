@@ -414,6 +414,17 @@ pub(crate) mod tests {
     thread_local! {
         static STOP_AT: Cell<Option<&'static str>> = const { Cell::new(None) };
         static BEFORE_LINK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+        static AT_POINT: std::cell::RefCell<Option<(&'static str, Then)>> = const { std::cell::RefCell::new(None) };
+    }
+
+    /// What a test asks to run at a stop point.
+    type Then = Box<dyn FnOnce()>;
+
+    /// Runs `then` once, when this thread next reaches the stop point `name`: for a test where another holder acts part
+    /// way through (spec 013).
+    #[cfg(feature = "sqlcipher-tests")]
+    pub(crate) fn at_point(name: &'static str, then: impl FnOnce() + 'static) {
+        AT_POINT.with(|a| *a.borrow_mut() = Some((name, Box::new(then))));
     }
 
     /// Makes the step named `name` fail as if the process stopped there, until the returned guard is dropped.
@@ -462,6 +473,17 @@ pub(crate) mod tests {
     pub(crate) fn stop_point(name: &'static str) -> io::Result<()> {
         // An interruption check in this crate's unit tests stops the process here (spec 008).
         kafkade_testkit::interrupt::point(name);
+        let then = AT_POINT.with(|a| {
+            let mut at = a.borrow_mut();
+            if at.as_ref().is_some_and(|(n, _)| *n == name) {
+                at.take().map(|(_, then)| then)
+            } else {
+                None
+            }
+        });
+        if let Some(then) = then {
+            then();
+        }
         if STOP_AT.with(|s| s.get()) == Some(name) {
             Err(io::Error::other("stopped here by a test"))
         } else {

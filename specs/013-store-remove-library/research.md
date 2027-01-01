@@ -84,6 +84,12 @@ error: the library is already gone. Never list and remove the folder's other nam
 **Rationale**: the system's own check is atomic; listing first would race with a process that just made its lease's
 file.
 
+**Found while implementing** (T016, 2027-01-01): on macOS, creating a file in a folder that is being removed at that
+moment fails with `EINVAL`, not `ENOENT`. A process taking the lease while the folder went got
+`LeaseError::File(InvalidInput)`, about once in 300 runs of L43, instead of the `NotFound` row L36 gives for a missing
+folder. Taking the lease now reports `NotFound` whenever opening its file fails and the folder is gone, whatever the
+system said. No design change: L43 already promised "refused because the folder is gone".
+
 ## R5: Names that are links, folders or not removable (FR-009, edge cases)
 
 **Finding**: `std::fs::remove_file` removes a symbolic link itself, never its target, on Linux and macOS; on Windows

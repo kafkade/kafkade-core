@@ -155,10 +155,17 @@ At launch, the app serializes its own start: nothing else touches the library wh
 that by holding the library's lease ([spec 011](../specs/011-pilot-fixes-store-keychain/spec.md)):
 `Lease::exclusive` while it inspects, creates, repairs or removes the library, and `Lease::shared` while the library
 is open. The lease needs no key, so a Protected app takes it before unlocking. It holds between processes on one
-device, not across devices. Never remove the lease's file, nor the library's folder while another process of the app
-may hold the lease. On Windows, file locks are mandatory: while the lease is held exclusively, its empty file can't be
+device, not across devices. Only `remove` removes the lease's file; nothing else may, nor the library's folder, while
+another process of the app may hold the lease. On Windows, file locks are mandatory: while the lease is held exclusively, its empty file can't be
 read, so a tool that reads every file in the folder runs without it held. An app whose library lives in an app group container releases a shared lease before it is
 suspended, because iOS ends a suspended app that holds a file lock there (to be confirmed on a device, #57).
+
+To remove a library, such as on a reset the person confirmed, after a restore replaced it, or to discard an unfinished
+first launch, the app takes `Lease::exclusive`, closes its own connections to the library, removes its own files beside
+it by exact name, and then calls `kafkade_store::remove` with that lease
+([spec 013](../specs/013-store-remove-library/spec.md)). It removes the library's files, the leftovers and, last, the
+lease's file, and with `FolderChoice::RemoveIfEmpty` the folder if nothing else is in it. A stop part way leaves nothing
+that opens, and removing again finishes. Forgetting the library's key stays the app's part.
 
 `create` makes no folder. An app that names folders after the library, such as `stores/<library id>`,
 makes the folder before it saves the new key, so a stop never leaves a key that no folder names.

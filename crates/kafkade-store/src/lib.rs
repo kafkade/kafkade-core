@@ -71,9 +71,35 @@
 //! ([`Lease::shared`]) while the library is open. Taking it waits up to the limit the app gives,
 //! then reports [`LeaseError::Busy`]; a process that stops for any reason lets go of it. It needs
 //! no key and reads no library file, so a Protected app holds it before unlocking. The lease's
-//! file is neither a library file nor a leftover, and nothing in this crate removes it. Nothing
-//! else may either, nor the library's folder, while another process may hold the lease. File
-//! locks don't hold across devices, so the lease doesn't either.
+//! file is neither a library file nor a leftover, and only [`remove`] removes it. Nothing else
+//! may, nor the library's folder, while another process may hold the lease. File locks don't hold
+//! across devices, so the lease doesn't either.
+//!
+//! # Removing
+//!
+//! [`remove`] removes a library under its lease held exclusively, which it takes and lets go of:
+//! the database first, then its journal files and key check, then the leftovers, and last the
+//! lease's file; with [`FolderChoice::RemoveIfEmpty`], then the folder, only if nothing else is in
+//! it (vault format, "Removing", rows L39 to L45). A stop at any point leaves no library that
+//! opens; while a library file remains, creating is refused, and removing again finishes. It never
+//! removes another name, never follows a link, and needs no key. Before calling it, the app closes
+//! its own connections to the library and removes its own files beside it, by exact name, under
+//! the same lease.
+//!
+//! ```no_run
+//! # use std::path::Path;
+//! # use std::time::Duration;
+//! use kafkade_store::{FolderChoice, Lease, remove};
+//!
+//! # fn reset(db: &Path) -> Result<(), Box<dyn std::error::Error>> {
+//! let lease = Lease::exclusive(db, Duration::from_secs(5))?;
+//! // Close this process's connections to the library, and remove the app's own files beside it.
+//! let removed = remove(lease, FolderChoice::RemoveIfEmpty)?;
+//! if removed.library {
+//!     // The library was there, and is gone.
+//! }
+//! # Ok(()) }
+//! ```
 //!
 //! # Opening after a rollback
 //!
