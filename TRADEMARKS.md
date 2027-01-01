@@ -4,8 +4,8 @@ The code is open source. The names and logos aren't part of the licence, because
 they tell people which apps keep the kafkade privacy promise.
 
 This policy covers **kafkade**, the app names (**brega, cork, fond, kento, kora,
-ldgr, pildora, rook, toku**), and their logos and icons. They aren't registered
-trademarks.
+ldgr, pildora, rook, toku, umbel**), and their logos and icons. They aren't
+registered trademarks.
 
 ## You may
 
