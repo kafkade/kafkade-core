@@ -5,22 +5,64 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Everything, every night (10:17 UTC): advisories, runner images and toolchains change without a commit here.
+  # A failure opens an issue (Nightly report, below).
+  schedule:
+    - cron: "17 10 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its running checks. Other runs get their own group, by event and commit,
+# so a push to main never cancels the one before it and every commit on main is tested.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
     shell: bash
 
 jobs:
+  # Which jobs a pull request needs, from the files it changes (scripts/ci-plan.sh). Every other event runs
+  # everything. Only actions/checkout is allowed, so this is git diff, not a path-filter action.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      markdown: ${{ steps.plan.outputs.markdown }}
+      rust: ${{ steps.plan.outputs.rust }}
+      vectors: ${{ steps.plan.outputs.vectors }}
+      dependencies: ${{ steps.plan.outputs.dependencies }}
+      swift: ${{ steps.plan.outputs.swift }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A pull request's merge commit and its first parent, the base branch it merges into.
+          fetch-depth: 2
+      - name: Test the plan
+        run: bash scripts/ci-plan.test.sh
+      - name: Decide which jobs run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          changed=""
+          if [ "$EVENT" = pull_request ]; then
+            # A moved file counts as both its paths.
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "$changed"
+          fi
+          bash scripts/ci-plan.sh <<<"$changed" | tee -a "$GITHUB_OUTPUT"
+
   markdown:
     name: Markdown
+    needs: changes
+    if: needs.changes.outputs.markdown == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,6 +83,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-fund --no-audit
       - run: npm run lint:markdown
 
+  # Always runs: it checks every release tag on GitHub, not only files a pull request changed.
   affected-versions:
     name: Affected versions
     runs-on: ubuntu-24.04
@@ -64,6 +107,8 @@ jobs:
 
   rust:
     name: Rust
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -107,6 +152,8 @@ jobs:
     name: Store on Windows
     # Pinned like the other jobs. Windows needs a file opened for writing to sync it, which kafkade-store's create
     # once missed; this job runs the store's tests there.
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -123,6 +170,8 @@ jobs:
 
   vectors:
     name: Vectors
+    needs: changes
+    if: needs.changes.outputs.vectors == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -152,6 +201,8 @@ jobs:
 
   dependencies:
     name: Dependencies
+    needs: changes
+    if: needs.changes.outputs.dependencies == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -178,6 +229,8 @@ jobs:
     # GitHub's own macOS runner (spec 007, D3): a pull request from a fork can't reach the maintainer's machines.
     # Pinned image and Xcode, checked against actions/runner-images on 2026-12-27: macos-26 (arm64) has Xcode 26.6 and
     # an "iPhone 17" simulator on iOS 26.5. The package targets iOS 17; the image has no iOS 17 runtime.
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -213,19 +266,69 @@ jobs:
           xcodebuild test -project swift/TestHost/KafkadeTestHost.xcodeproj -scheme KafkadeTestHost \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5'
 
+  # The one required check (kafkade/github-infra). Fails closed: Changes and Affected versions must succeed, and
+  # another job may be skipped only when its own output of Changes is "false". A failed, cancelled or missing
+  # result, a renamed output, or a job in `needs` that isn't in the list below fails it.
   ci-pass:
     name: CI Pass
     if: always()
-    needs: [markdown, affected-versions, rust, store-windows, vectors, dependencies, swift]
+    needs: [changes, markdown, affected-versions, rust, store-windows, vectors, dependencies, swift]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Fail unless every needed job succeeded
+      - name: Check every needed job
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "results: $RESULTS"
-          [[ -n "$RESULTS" ]] || exit 1
-          for result in $RESULTS; do
-            [[ "$result" == "success" ]] || exit 1
-          done
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e '
+            . as $needs
+            # The output of Changes that decides whether each job runs.
+            | {
+                "markdown": "markdown", "rust": "rust", "store-windows": "rust", "vectors": "vectors",
+                "dependencies": "dependencies", "swift": "swift"
+              } as $decides
+            | ($needs.changes.result == "success")
+              and ($needs["affected-versions"].result == "success")
+              and ([$needs | keys[] | select(. != "changes" and . != "affected-versions")] == ($decides | keys))
+              and ($decides | to_entries | all(
+                  $needs[.key].result == "success"
+                  or ($needs[.key].result == "skipped" and $needs.changes.outputs[.value] == "false")))
+          ' <<<"$NEEDS" > /dev/null
+
+  # Nobody watches the nightly run: a failure opens an issue, or adds to the open one, and the next night that
+  # passes closes it. Not a gate.
+  nightly-report:
+    name: Nightly report
+    if: always() && github.event_name == 'schedule'
+    needs: [ci-pass]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.ci-pass.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+          TITLE: Nightly CI failed on main
+        run: |
+          set -euo pipefail
+          issue=$(gh issue list --state open --label ci --limit 100 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // \"\"")
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Passed on \`${GITHUB_SHA:0:7}\`: $RUN"
+            fi
+            exit 0
+          fi
+          body="The full run failed on \`${GITHUB_SHA:0:7}\`: $RUN
+
+          Pull requests run only the jobs their changes can affect (scripts/ci-plan.sh), and advisories, runner images and toolchains change without a commit, so the cause may be a change merged since the last nightly run that passed, or something outside this repository. This issue closes by itself when a nightly run passes."
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$TITLE" --label ci --body "$body"
+          fi
