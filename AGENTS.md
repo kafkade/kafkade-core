@@ -98,7 +98,9 @@ plain and with `--features sqlcipher-tests`, plus `cargo +1.91 check --locked`,
 `vectors/crypt/make.py --check vectors/crypt/v0.json`, and regenerating must change nothing. Every
 release needs an entry in `security/affected.json`. Add Swift checks with the first Swift
 code, and include every required job in **CI Pass**. Never rename that job without a matching
-change in `kafkade/github-infra`.
+change in `kafkade/github-infra`. On a pull request, CI runs only the jobs `scripts/ci-plan.sh` picks from the
+changed files; a path it doesn't know runs everything. A new job or folder gets its line there and a case in
+`scripts/ci-plan.test.sh`, and a new job its entry in **CI Pass**'s list.
 
 ## Git Policy
 
