@@ -216,6 +216,12 @@ mod tests {
         }
     }
 
+    /// The wait for a take that must succeed, where a zero wait could see a hold that is about to end: work a test runs
+    /// between opening and locking, folder syncs included, on a loaded machine; or a lease just dropped whose file
+    /// another test's new child process still has open for a moment, as every open file is until it starts its program.
+    /// A wrong result still fails the test, only later (#77).
+    const OUTLASTS_THE_WORK: Duration = Duration::from_secs(10);
+
     fn folder() -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
             "kafkade-store-lease-{}-{:?}",
@@ -237,7 +243,7 @@ mod tests {
         assert!(exclusive.is_exclusive());
         assert_eq!(exclusive.database(), db.as_path());
         drop(exclusive);
-        let shared = Lease::shared(&db, Duration::ZERO).unwrap();
+        let shared = Lease::shared(&db, OUTLASTS_THE_WORK).unwrap();
         assert!(!shared.is_exclusive());
         assert_eq!(shared.database(), db.as_path());
         assert_eq!(format!("{shared:?}"), "Lease");
@@ -263,7 +269,7 @@ mod tests {
                     remove(remover, folder_choice).unwrap();
                 }))
             });
-            let taken = Lease::exclusive(&db, Duration::from_millis(200));
+            let taken = Lease::exclusive(&db, OUTLASTS_THE_WORK);
             match folder_choice {
                 FolderChoice::Keep => {
                     let lease = taken.unwrap();
@@ -314,7 +320,7 @@ mod tests {
                 fs::rename(&other, &replace).unwrap();
             }))
         });
-        let lease = Lease::exclusive(&db, Duration::from_millis(200)).unwrap();
+        let lease = Lease::exclusive(&db, OUTLASTS_THE_WORK).unwrap();
         let at_path = fs::metadata(&lease_path).unwrap();
         let held = lease._file.metadata().unwrap();
         assert_eq!((held.dev(), held.ino()), (at_path.dev(), at_path.ino()));

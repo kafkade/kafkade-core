@@ -12,6 +12,9 @@ use std::time::{Duration, Instant};
 /// How long a test waits for a lease another holder has. Long enough to be a real wait, short enough to keep the
 /// suite quick.
 const WAIT: Duration = Duration::from_millis(200);
+/// The wait for a take just after this process dropped a lease: another test's new child process may still have the
+/// lease's file open for a moment, as every open file is until it starts its program, and hold its lock (#77).
+const AFTER_A_DROP: Duration = Duration::from_secs(10);
 
 /// Runs only as a child started by `Holder::start`: takes the lease it is asked to on the folder's `library.db`, says
 /// so, and holds it until the parent is done, or until it is killed.
@@ -93,7 +96,7 @@ fn l32_a_second_lease_in_the_same_process_waits_too() {
     busy_after_the_wait(|| Lease::exclusive(&dir.db(), WAIT), "exclusive");
     busy_after_the_wait(|| Lease::shared(&dir.db(), WAIT), "shared");
     drop(first);
-    let shared = Lease::shared(&dir.db(), Duration::ZERO).unwrap();
+    let shared = Lease::shared(&dir.db(), AFTER_A_DROP).unwrap();
     busy_after_the_wait(
         || Lease::exclusive(&dir.db(), WAIT),
         "exclusive after shared",
