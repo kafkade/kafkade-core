@@ -6,6 +6,14 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `kafkade_store::create_with`, `CreateWithError`, `FirstRowsChange` and `CreateError::FirstRowsRefused`: an app's first rows written in one transaction after the migrations, before a new library appears, so a library at the path always has them. A step that fails gives back its own failure; one that ends the transaction or changes the marks, temporary storage or key is refused, and nothing appears ([spec 014](specs/014-store-create-first-rows/spec.md)).
+
+### Changed
+
+- Vault format, version 0: first rows in creating, and rows L46 to L50. No byte changes.
+
 ## [0.4.1] - 2027-01-01
 
 `kafkade-store` removes a library under its lease, the database first and the lease's file last, so an app no longer removes the lease's file itself ([spec 013](specs/013-store-remove-library/spec.md)), and on Windows taking a lease waits while its file or folder is being removed. It adds to the interface and breaks nothing. It fixes no security problem.

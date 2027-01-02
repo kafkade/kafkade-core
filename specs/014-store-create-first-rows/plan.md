@@ -131,24 +131,24 @@ None: no rule in the Constitution Check is broken.
 
 | Criterion | Command or procedure | Result | Evidence |
 | --- | --- | --- | --- |
-| FR-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test create`: L46's finished case, the library opens with the step's rows | Pending | |
-| FR-002 | The same, and review: the step's transaction commits before `finish` and the link | Pending | |
-| FR-003 | `--lib create`: the new call's kill test at each point; L46 | Pending | |
-| FR-004 | `--test create`: L47, the app's failure returned unchanged, nothing at the path | Pending | |
-| FR-005 | `--test create`: L48 for marks and temporary storage; L49 for the key | Pending | |
-| FR-006 | `--test create`: L48 for a step that runs `COMMIT` | Pending | |
-| FR-007 | `create`'s kill test keeps its 14 points; rows L16, L21 to L28 unchanged | Pending | |
-| FR-008 | `--test secrecy`: the store's new failures hold no path, key or SQL | Pending | |
-| FR-009 | FR-003's kill test | Pending | |
-| FR-010 | `docs/vault-format.md` has [contracts/format.md](contracts/format.md)'s text and rows, approved before any code | Pending | |
-| FR-011 | `docs/conventions.md` says how to create with first rows | Pending | |
-| FR-012 | `--test create`: L50, a step that tries to change the journal format; the library appears in rollback format with the rows | Pending | |
-| SC-001 | FR-003's kill test | Pending | |
-| SC-002 | FR-004's test | Pending | |
-| SC-003 | FR-005 and FR-006's tests | Pending | |
-| SC-004 | Both builds; CI on Linux and Windows | Pending | |
+| FR-001 | `cargo test --locked -p kafkade-store --features sqlcipher-tests --test create`: L46's finished case, the library opens with the step's rows | Pass | `the_first_rows_are_in_the_new_library`: reopened, key check matches, at step 2, the row is there; `a_step_sees_the_creation_step_schema` |
+| FR-002 | The same, and review: the step's transaction commits before `finish` and the link | Pass | `write_first_rows` commits, then `build` calls `finish` and links; `a_killed_create_with_leaves_leftovers_or_every_first_row` sees "first rows committed" before "migrated under a temporary name" |
+| FR-003 | `--lib create`: the new call's kill test at each point; L46 | Pass | `a_killed_create_with_leaves_leftovers_or_every_first_row`: a kill at each of 16 points leaves only leftovers or the library with its row |
+| FR-004 | `--test create`: L47, the app's failure returned unchanged, nothing at the path | Pass | `l47_a_failing_step_returns_its_failure_and_nothing_appears`: `FirstRows(Declined(7))`, the folder empty; `a_second_create_with_after_a_failed_step_has_only_its_rows` |
+| FR-005 | `--test create`: L48 for marks and temporary storage; L49 for the key | Pass | `l48_a_step_that_changes_what_the_store_protects_is_refused` (user_version, application_id: `Marks`; temp_store FILE: `TemporaryStorage`); `l49_a_step_that_changes_the_key_is_refused` (`Key`); each leaves the folder empty |
+| FR-006 | `--test create`: L48 for a step that runs `COMMIT` | Pass | `l48_…`: `COMMIT` gives `Transaction`, the folder empty |
+| FR-007 | `create`'s kill test keeps its 14 points; rows L16, L21 to L28 unchanged | Pass | `a_killed_create_leaves_only_leftovers_or_a_library_at_its_step` unchanged with its 14 points; L16 and L21 to L28 tests pass; `create` passes `None` to `build` |
+| FR-008 | `--test secrecy`: the store's new failures hold no path, key or SQL | Pass | `no_first_rows_refusal_shows_sql_a_path_or_the_key`: every `FirstRowsChange`, bare and wrapped, and a real rekey refusal |
+| FR-009 | FR-003's kill test | Pass | FR-003's kill test; `an_injected_failure_at_each_first_rows_point_leaves_nothing` |
+| FR-010 | `docs/vault-format.md` has [contracts/format.md](contracts/format.md)'s text and rows, approved before any code | Pass | `docs/vault-format.md`: the first-rows paragraph in "Creating" and rows L46 to L50, committed in 06ad5cb before the code |
+| FR-011 | `docs/conventions.md` says how to create with first rows | Pass | `docs/conventions.md`, "Using a release in an app": creating with `create_with`, no marker of the app's own; `npm run lint:markdown` passes |
+| FR-012 | `--test create`: L50, a step that tries to change the journal format; the library appears in rollback format with the rows | Pass | `l50_a_step_cant_change_the_journal_format`: `PRAGMA journal_mode = WAL` in the step; the library's mode is `delete` and it has the row |
+| SC-001 | FR-003's kill test | Pass | FR-003's kill test |
+| SC-002 | FR-004's test | Pass | FR-004's tests |
+| SC-003 | FR-005 and FR-006's tests | Pass | FR-005 and FR-006's tests |
+| SC-004 | Both builds; CI on Linux and Windows | Pass locally; CI pending | Both builds pass on macOS (206 plain, 320 SQLCipher); the library's clippy for `x86_64-pc-windows-msvc` is clean. Linux and Store on Windows: T021 |
 | SC-005 | brega's and ldgr's reports after they adopt the release | Pending: in the apps' repositories | |
-| Checks | `cargo fmt --check`; clippy plain and with `sqlcipher-tests`; both test runs; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pending | |
+| Checks | `cargo fmt --check`; clippy plain and with `sqlcipher-tests`; both test runs; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass locally; CI pending | 2027-01-01: fmt, clippy in both builds, both test runs, `cargo +1.91 check`, `cargo deny check`, `scripts/check-store-features.sh`, `scripts/check-crypt-deps.sh`, `cargo doc` with `-D warnings` and the doc tests, `npm run lint:markdown`, `npm run check:affected` pass. The vectors check didn't run locally (Python lacks `argon2`); no vector or `kafkade-crypt` file changed, CI runs it |
 
 ## Revisions
 

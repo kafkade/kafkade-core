@@ -208,6 +208,24 @@ It inspects the library's path, then creates or opens ([spec 010](../specs/010-s
 Create at one path one at a time. A failed creation's `CreateError` says what that call left, but only a fresh
 inspection says what is at the path.
 
+From the release after 0.4.1, an app whose library needs rows from the start, such as its device identity or vault
+metadata, creates with `create_with` instead of `create`, and writes those rows in its step
+([spec 014](../specs/014-store-create-first-rows/spec.md)). The store runs the step once, in one transaction, after
+the migrations, and the library appears only once the rows are committed. So an app no longer needs a marker of its
+own, such as a `.create.pending` file, for a library without its rows: one at the path always has them. In the step:
+
+- Write rows only. Don't commit, roll back or change `user_version`, `application_id`, `temp_store` or the key: the
+  store refuses it with `CreateError::FirstRowsRefused`, and nothing appears. A journal mode change is ignored.
+- Return the app's own failure to stop; it comes back unchanged in `CreateWithError::FirstRows`, and nothing appears.
+  Nothing of the step reaches the store's logs or errors.
+
+```rust
+let library = kafkade_store::create_with(path, &key, &app, provider, &SET, SET.last_step(), |tx| {
+    tx.execute("INSERT INTO device (id, name) VALUES (?1, ?2)", (id, name))?;
+    Ok::<(), rusqlite::Error>(())
+})?;
+```
+
 Moving from 0.2.x, `create` takes the set and the step, and the app's separate `migrate` after it goes:
 
 ```rust

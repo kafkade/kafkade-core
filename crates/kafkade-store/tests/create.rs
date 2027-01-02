@@ -5,8 +5,8 @@
 mod common;
 use common::*;
 use kafkade_store::{
-    CreateError, KeyCheckState, Library, Migration, MigrationSet, OpenError, Progress, Provider,
-    Repair, StepId, StoreError,
+    CreateError, CreateWithError, FirstRowsChange, KeyCheckState, Library, Migration, MigrationSet,
+    OpenError, Progress, Provider, Repair, StepId, StoreError,
 };
 use std::fs;
 use std::path::Path;
@@ -230,4 +230,201 @@ fn l35_creating_beside_the_lease_s_file_keeps_it() {
             .entry("library.db.creating-0123456789abcdef")
             .is_none()
     );
+}
+
+/// Spec 014, FR-001 and FR-002 (row L46, finished): the library `create_with` makes holds the step's first rows the
+/// first time it opens, at the creation step, with a matching key check.
+#[test]
+fn the_first_rows_are_in_the_new_library() {
+    let dir = TempDir::new();
+    let db = dir.db();
+
+    let library = kafkade_store::create_with(&db, &key(1), &app(), PROVIDER, &SET, 2, |tx| {
+        tx.execute(
+            "INSERT INTO note (id, body) VALUES (1, 'made-up first row')",
+            [],
+        )?;
+        Ok::<(), rusqlite::Error>(())
+    })
+    .expect("create with first rows");
+    drop(library);
+
+    only_the_library(&dir);
+    let opened = kafkade_store::open(&db, &key(1), &app(), PROVIDER, Repair::Refuse).expect("open");
+    assert_eq!(opened.key_check, KeyCheckState::Matches);
+    assert_eq!(
+        SET.progress(&opened.library).expect("progress"),
+        Progress::At { step: 2, last: 2 }
+    );
+    let body: String = opened
+        .library
+        .into_connection()
+        .query_row("SELECT body FROM note WHERE id = 1", [], |row| row.get(0))
+        .expect("the first row");
+    assert_eq!(body, "made-up first row");
+}
+
+/// Spec 014, research R1: the step sees the schema of the creation step, and no later step's.
+#[test]
+fn a_step_sees_the_creation_step_schema() {
+    let dir = TempDir::new();
+    let mut seen = Vec::new();
+
+    kafkade_store::create_with(&dir.db(), &key(1), &app(), PROVIDER, &SET, 1, |tx| {
+        let mut names =
+            tx.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name")?;
+        seen = names
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<_, _>>()?;
+        Ok::<(), rusqlite::Error>(())
+    })
+    .expect("create with first rows");
+
+    assert_eq!(seen, ["note"]);
+}
+
+/// A made-up failure an app's step might return.
+#[derive(Debug, PartialEq)]
+struct Declined(u8);
+
+/// Creates with first rows from SQL, the way an app's step would run it.
+fn create_running(dir: &TempDir, sql: &str) -> Result<Library, CreateWithError<rusqlite::Error>> {
+    kafkade_store::create_with(&dir.db(), &key(1), &app(), PROVIDER, &SET, 2, |tx| {
+        tx.execute(
+            "INSERT INTO note (id, body) VALUES (1, 'made-up first row')",
+            [],
+        )?;
+        tx.execute_batch(sql)
+    })
+}
+
+/// No file at all is left in the folder: no library file and no leftover.
+fn nothing_left(dir: &TempDir, case: &str) {
+    assert!(
+        snapshot(dir.path()).names().is_empty(),
+        "{case}: {:?}",
+        snapshot(dir.path()).names()
+    );
+}
+
+/// The notes in a library, by opening it afresh.
+fn notes(dir: &TempDir) -> Vec<String> {
+    let opened =
+        kafkade_store::open(&dir.db(), &key(1), &app(), PROVIDER, Repair::Refuse).expect("open");
+    let conn = opened.library.into_connection();
+    let mut query = conn.prepare("SELECT body FROM note ORDER BY id").unwrap();
+    query
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap()
+}
+
+/// Spec 014, FR-004 and row L47: a step that fails, after writing a row, gives the app its own failure, and nothing
+/// appears at the path.
+#[test]
+fn l47_a_failing_step_returns_its_failure_and_nothing_appears() {
+    let dir = TempDir::new();
+    let err = kafkade_store::create_with(&dir.db(), &key(1), &app(), PROVIDER, &SET, 2, |tx| {
+        tx.execute("INSERT INTO note (id, body) VALUES (1, 'made-up')", [])
+            .map_err(|_| Declined(0))?;
+        Err(Declined(7))
+    })
+    .unwrap_err();
+
+    assert!(
+        matches!(err, CreateWithError::FirstRows(Declined(7))),
+        "{err:?}"
+    );
+    assert!(!err.published());
+    nothing_left(&dir, "a failing step");
+}
+
+/// Spec 014, User Story 2: after a failed step, the next creation holds only its own rows.
+#[test]
+fn a_second_create_with_after_a_failed_step_has_only_its_rows() {
+    let dir = TempDir::new();
+    let failed = kafkade_store::create_with(&dir.db(), &key(1), &app(), PROVIDER, &SET, 2, |tx| {
+        tx.execute(
+            "INSERT INTO note (id, body) VALUES (1, 'from the failed try')",
+            [],
+        )
+        .map_err(|_| Declined(0))?;
+        Err(Declined(1))
+    });
+    assert!(matches!(
+        failed,
+        Err(CreateWithError::FirstRows(Declined(1)))
+    ));
+
+    let second = kafkade_store::create_with(&dir.db(), &key(1), &app(), PROVIDER, &SET, 2, |tx| {
+        tx.execute(
+            "INSERT INTO note (id, body) VALUES (2, 'from the second try')",
+            [],
+        )
+        .map(|_| ())
+    })
+    .expect("the second creation succeeds");
+    drop(second);
+
+    only_the_library(&dir);
+    assert_eq!(notes(&dir), ["from the second try"]);
+}
+
+/// Spec 014, FR-005 and row L48: a step that ends the transaction, changes the library's marks or moves temporary
+/// storage to a file is refused, and nothing appears at the path.
+#[test]
+fn l48_a_step_that_changes_what_the_store_protects_is_refused() {
+    let cases = [
+        ("COMMIT", FirstRowsChange::Transaction),
+        ("PRAGMA user_version = 99", FirstRowsChange::Marks),
+        ("PRAGMA application_id = 7", FirstRowsChange::Marks),
+        (
+            "PRAGMA temp_store = FILE",
+            FirstRowsChange::TemporaryStorage,
+        ),
+    ];
+    for (sql, change) in cases {
+        let dir = TempDir::new();
+        let err = create_running(&dir, sql).unwrap_err();
+        assert!(
+            matches!(&err, CreateWithError::Store(CreateError::FirstRowsRefused(got)) if *got == change),
+            "{sql}: {err:?}"
+        );
+        assert!(!err.published(), "{sql}");
+        nothing_left(&dir, sql);
+    }
+}
+
+/// Spec 014, FR-005 and row L49: a step that changes the key with SQLCipher's rekey, which succeeds inside the
+/// transaction, is refused, and nothing appears at the path.
+#[test]
+fn l49_a_step_that_changes_the_key_is_refused() {
+    let dir = TempDir::new();
+    let other: String = key(2).expose().iter().map(|b| format!("{b:02x}")).collect();
+    let err = create_running(&dir, &format!("PRAGMA rekey = \"x'{other}'\";")).unwrap_err();
+    assert!(
+        matches!(
+            err,
+            CreateWithError::Store(CreateError::FirstRowsRefused(FirstRowsChange::Key))
+        ),
+        "{err:?}"
+    );
+    assert!(!err.published());
+    nothing_left(&dir, "rekey");
+}
+
+/// Spec 014, FR-012 and row L50: SQLite ignores a journal mode change inside a transaction, so a step that tries one
+/// still gets a library in rollback format, with its rows.
+#[test]
+fn l50_a_step_cant_change_the_journal_format() {
+    let dir = TempDir::new();
+    let library = create_running(&dir, "PRAGMA journal_mode = WAL").expect("created");
+    let mode: String = library
+        .into_connection()
+        .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(mode, "delete");
+    only_the_library(&dir);
+    assert_eq!(notes(&dir), ["made-up first row"]);
 }
