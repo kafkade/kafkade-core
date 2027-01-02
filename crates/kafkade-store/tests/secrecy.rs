@@ -5,7 +5,8 @@ mod common;
 use common::*;
 use kafkade_crypt::DatabaseKey;
 use kafkade_store::{
-    CreateError, Migration, MigrationSet, OpenError, Provider, Repair, StoreError,
+    CreateError, CreateWithError, FirstRowsChange, Migration, MigrationSet, OpenError, Provider,
+    Repair, StoreError,
 };
 
 /// A made-up migration set to create libraries with.
@@ -289,4 +290,36 @@ fn no_removal_result_or_error_shows_a_path_a_name_or_the_key() {
             check_error(&stopped, stopped.to_string(), dir.path());
         }
     }
+}
+
+/// Spec 014, FR-008: no first-rows refusal shows a path, the key or SQL text, for every change and from a real step.
+#[test]
+fn no_first_rows_refusal_shows_sql_a_path_or_the_key() {
+    let dir = TempDir::new();
+    let changes = [
+        FirstRowsChange::Transaction,
+        FirstRowsChange::Marks,
+        FirstRowsChange::TemporaryStorage,
+        FirstRowsChange::Key,
+    ];
+    for change in changes {
+        let refused = CreateError::FirstRowsRefused(change);
+        check_error(&refused, refused.to_string(), dir.path());
+        let wrapped = CreateWithError::<std::convert::Infallible>::Store(refused);
+        check_error(&wrapped, wrapped.to_string(), dir.path());
+    }
+
+    let hex: String = KEY_BYTES.iter().rev().map(|b| format!("{b:02x}")).collect();
+    let created =
+        kafkade_store::create_with(&dir.db(), &the_key(), &app(), PROVIDER, &SET, 1, |tx| {
+            tx.execute_batch(&format!("/* {SQL_MARKER} */ PRAGMA rekey = \"x'{hex}'\";"))
+        });
+    let Err(error) = created else {
+        panic!("a step that changes the key must be refused");
+    };
+    assert!(matches!(
+        error,
+        CreateWithError::Store(CreateError::FirstRowsRefused(FirstRowsChange::Key))
+    ));
+    check_error(&error, error.to_string(), dir.path());
 }

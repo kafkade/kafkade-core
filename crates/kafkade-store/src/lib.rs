@@ -46,6 +46,28 @@
 //! only then puts it at the path, followed by its key check: a library at the path has always
 //! reached its creation step. A [`CreateError`] says what the call left there.
 //!
+//! An app whose library needs rows from the start, such as a device's identity, creates it with
+//! [`create_with`]: after the migrations, the app's step writes them in one transaction, and the
+//! library appears only once they are committed, so the app needs no marker of its own for them.
+//! A step that fails gives back its own failure, in [`CreateWithError::FirstRows`], and nothing
+//! appears. A step that ends the transaction, or changes the marks, temporary storage or key, is
+//! refused with [`CreateError::FirstRowsRefused`].
+//!
+//! ```no_run
+//! # fn made_up(path: &std::path::Path, key: &kafkade_crypt::DatabaseKey, app: &kafkade_crypt::AppId,
+//! #     set: &kafkade_store::MigrationSet) -> Result<(), Box<dyn std::error::Error>> {
+//! let library = kafkade_store::create_with(
+//!     path, key, app, kafkade_store::Provider::OpenSsl, set, set.last_step(),
+//!     |tx| {
+//!         tx.execute("INSERT INTO device (id, name) VALUES (?1, ?2)", (1, "made-up"))?;
+//!         Ok::<(), rusqlite::Error>(())
+//!     },
+//! )?;
+//! # drop(library);
+//! # Ok(())
+//! # }
+//! ```
+//!
 //! An app may save a new key before creating, so a library never exists without it. If creating
 //! stops, it may reuse that key for the next attempt **exactly when an inspection made after the
 //! failed attempt finds none of the library's files** ([`Present::any_library_file`] is
@@ -205,7 +227,7 @@ mod remove;
 mod runner;
 mod set;
 
-pub use create::create;
+pub use create::{create, create_with};
 pub use error::{StepId, StoreError};
 pub use files::{
     CREATING, FolderContents, Leftover, LibraryPaths, NameKind, WRITING_KEY_CHECK, folder,
@@ -214,8 +236,8 @@ pub use inspect::{Database, Header, Inspection, Present, inspect, present};
 pub use lease::{Lease, LeaseError};
 pub use open::open;
 pub use outcome::{
-    CreateError, ErrorCategory, JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider,
-    Repair, RepairReason, SqliteFailure, UnsafeEngine,
+    CreateError, CreateWithError, ErrorCategory, FirstRowsChange, JournalFormat, KeyCheckState,
+    Library, OpenError, Opened, Provider, Repair, RepairReason, SqliteFailure, UnsafeEngine,
 };
 pub use remove::{
     FolderChoice, FolderOutcome, LeaseFile, RemoveError, Removed, RemovedName, remove,
