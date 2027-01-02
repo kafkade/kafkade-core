@@ -5,7 +5,8 @@
 **Input**: Feature specification from `specs/014-store-create-first-rows/spec.md`
 
 **Status**: Accepted on 2027-01-01, with the format wording in [contracts/format.md](contracts/format.md) and the
-spec amendment to FR-005. Implementation authorized on 2027-01-01.
+spec amendment to FR-005. Implementation authorized on 2027-01-01. Implemented (#76), and released as `v0.4.2` on
+2027-01-02 (#80)
 
 ## Summary
 
