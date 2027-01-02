@@ -226,6 +226,13 @@ let library = kafkade_store::create_with(path, &key, &app, provider, &SET, SET.l
 })?;
 ```
 
+A library's connection, from `create`, `create_with` or `open`, can't create files: the store opens it without
+`SQLITE_OPEN_CREATE`, and a database attached to it opens the same way. So `ATTACH DATABASE` of a file that isn't there
+yet, such as for an export under another key with `sqlcipher_export`, fails with `SQLITE_CANTOPEN`. Create the empty
+file first with `File::create_new`, which also refuses a file already there; SQLite takes an empty file as a new
+database. `temp_store` belongs to the connection, not to each database, so it stays in memory for an attached database
+too; don't change it (#72).
+
 Moving from 0.2.x, `create` takes the set and the step, and the app's separate `migrate` after it goes:
 
 ```rust
