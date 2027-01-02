@@ -5,7 +5,7 @@
 **Input**: Feature specification from `specs/013-store-remove-library/spec.md`
 
 **Status**: Accepted on 2027-01-01, with the format wording in [contracts/format.md](contracts/format.md).
-Implementation authorized on 2027-01-01.
+Implementation authorized on 2027-01-01. Implemented (#68, #69), and released as `v0.4.1` on 2027-01-01 (#70)
 
 ## Summary
 
@@ -144,17 +144,17 @@ None: no rule in the Constitution Check is broken.
 | FR-008 | Review: the folder synced after the leftovers and the lease's file, the parent after the folder, before `Ok` (R3). Windows: review only; it relies on the file system's journal, as creating does (spec FR-008) | Pass by review on Linux and macOS; Windows by review only | `remove` syncs the folder after the leftovers and after the lease's file, and the parent after the folder, before returning `Ok`; Windows relies on the file system's journal, as creating does |
 | FR-009 | `--test remove`: L45, a link removed as a link, its target unchanged; a folder stops the removal | Pass on macOS | `l45_a_link_is_removed_as_a_link` (Unix): the link gone, its target unchanged; `remove_name` uses `symlink_metadata` and never follows |
 | FR-010 | Review: `remove` opens no database and takes no key | Pass by review | `remove.rs` opens no database, takes no key and reads no file; only `symlink_metadata`, `read_dir`, `remove_file`, `remove_dir` and folder syncs |
-| FR-011 | CI's Rust job (Linux) and **Store on Windows** job, and macOS locally | Pending: CI | macOS locally; Linux and Windows: pending CI on this branch |
+| FR-011 | CI's Rust job (Linux) and **Store on Windows** job, and macOS locally | Pass | macOS locally; Linux and Windows in CI: passed on #68 (run 53206246596); on `main` the Windows run of L43 then failed twice (runs 53207417006, 53210665186), fixed in #69; `main` passed every job at `a9d34ee` (run 53220794712), and the release commit passed Rust and Store on Windows (run 53226711794) |
 | FR-012 | `docs/vault-format.md` has [contracts/format.md](contracts/format.md)'s text and rows, approved by the maintainer before any code | Pass | `docs/vault-format.md` has contracts/format.md's text and rows L39 to L45 (T001), approved by the maintainer with the plan on 2027-01-01 |
 | FR-013 | Each of L39 to L45 names its test in `tests/remove.rs` | Pass on macOS | L39 to L45 each name a test: `l39_…`, `l40_…`, `l41_…`, `l42_…`, `l43_…` (two), `l44_…`, `l45_…` (two), in `tests/remove.rs` |
 | FR-014 | `docs/conventions.md` "Using a release" says how to remove a library, and no longer says never to remove the lease's file | Pass | `docs/conventions.md` "Using a release": how to remove a library, and "Only `remove` removes the lease's file" |
 | FR-015 | `--test remove`: `Debug` and `Display` of every result and error hold no path or name text | Pass on macOS | `secrecy::no_removal_result_or_error_shows_a_path_a_name_or_the_key`, in `tests/secrecy.rs` |
-| SC-001 | FR-001's test on Linux, macOS and Windows | Pass on macOS; Linux and Windows: pending CI on this branch | FR-001's test |
+| SC-001 | FR-001's test on Linux, macOS and Windows | Pass | FR-001's test; Linux and Windows in CI: passed on #68 (run 53206246596); on `main` the Windows run of L43 then failed twice (runs 53207417006, 53210665186), fixed in #69; `main` passed every job at `a9d34ee` (run 53220794712), and the release commit passed Rust and Store on Windows (run 53226711794) |
 | SC-002 | FR-003's kill test | Pass on macOS | FR-003's kill test |
 | SC-003 | FR-005's tests: L43 repeated 100 times, and a take at each stop point | Pass on macOS | L43 100 runs, passed in 16 rounds after the fix in research R4; a take at each of the 8 points |
-| SC-004 | FR-013, in the SQLCipher build on the three systems | Pass on macOS; Linux and Windows: pending CI on this branch | FR-013's tests in the SQLCipher build |
+| SC-004 | FR-013, in the SQLCipher build on the three systems | Pass | FR-013's tests in the SQLCipher build; Linux and Windows in CI: passed on #68 (run 53206246596); on `main` the Windows run of L43 then failed twice (runs 53207417006, 53210665186), fixed in #69; `main` passed every job at `a9d34ee` (run 53220794712), and the release commit passed Rust and Store on Windows (run 53226711794) |
 | SC-005 | Each pilot's report after it adopts the release | Pending: in the pilots' repositories | |
-| Checks | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `sqlcipher-tests`; both test runs; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass on macOS; CI pending | 2027-01-01, macOS: fmt; clippy plain and SQLCipher; tests 205 and 309 passed, 4 ignored each; `cargo +1.91 check`; `cargo deny check`; `scripts/check-store-features.sh`; `scripts/check-crypt-deps.sh`; vectors 147 of 147, regenerating unchanged; `npm run lint:markdown`; `npm run check:affected`; `cargo doc -D warnings` |
+| Checks | `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `sqlcipher-tests`; both test runs; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass | CI: Linux and Windows in CI: passed on #68 (run 53206246596); on `main` the Windows run of L43 then failed twice (runs 53207417006, 53210665186), fixed in #69; `main` passed every job at `a9d34ee` (run 53220794712), and the release commit passed Rust and Store on Windows (run 53226711794). 2027-01-01, macOS: fmt; clippy plain and SQLCipher; tests 205 and 309 passed, 4 ignored each; `cargo +1.91 check`; `cargo deny check`; `scripts/check-store-features.sh`; `scripts/check-crypt-deps.sh`; vectors 147 of 147, regenerating unchanged; `npm run lint:markdown`; `npm run check:affected`; `cargo doc -D warnings` |
 
 ## Revisions
 
