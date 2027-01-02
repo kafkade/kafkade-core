@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2027-01-02
+
+`kafkade-store` creates a library with an app's first rows, written in one transaction after the migrations and before the library appears, so a library at the path always has them and an app needs no marker of its own for one without them ([spec 014](specs/014-store-create-first-rows/spec.md)). It adds to the interface and breaks nothing. It fixes no security problem.
+
 ### Added
 
 - `kafkade_store::create_with`, `CreateWithError`, `FirstRowsChange` and `CreateError::FirstRowsRefused`: an app's first rows written in one transaction after the migrations, before a new library appears, so a library at the path always has them. A step that fails gives back its own failure; one that ends the transaction or changes the marks, temporary storage or key is refused, and nothing appears ([spec 014](specs/014-store-create-first-rows/spec.md)).

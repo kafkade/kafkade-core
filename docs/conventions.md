@@ -90,7 +90,7 @@ Until the crates are on crates.io, apps use a release tag from GitHub.
 
 ```toml
 [workspace.dependencies]
-kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.4.1", version = "0.4.1" }
+kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.4.2", version = "0.4.2" }
 ```
 
 `kafkade-testkit`, for the [shared checks](../crates/kafkade-testkit/README.md#shared-checks), is in releases
@@ -103,7 +103,7 @@ tests, and never ships in an app.
 packages:
   KafkadeKit:
     url: https://github.com/kafkade/kafkade-core
-    exactVersion: 0.4.1
+    exactVersion: 0.4.2
 ```
 
 `KafkadeKit` is in releases from `v0.2.1`; `v0.2.0` has no Swift package. Add each
@@ -208,7 +208,7 @@ It inspects the library's path, then creates or opens ([spec 010](../specs/010-s
 Create at one path one at a time. A failed creation's `CreateError` says what that call left, but only a fresh
 inspection says what is at the path.
 
-From the release after 0.4.1, an app whose library needs rows from the start, such as its device identity or vault
+From 0.4.2, an app whose library needs rows from the start, such as its device identity or vault
 metadata, creates with `create_with` instead of `create`, and writes those rows in its step
 ([spec 014](../specs/014-store-create-first-rows/spec.md)). The store runs the step once, in one transaction, after
 the migrations, and the library appears only once the rows are committed. So an app no longer needs a marker of its

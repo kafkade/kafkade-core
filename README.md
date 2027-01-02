@@ -9,7 +9,7 @@ followed in 0.2.0, for the pilot apps to adopt. The first Swift modules, `Kafkad
 SQLite's temporary storage in memory. 0.3.0 adds inspecting a library, and creates one that appears only once it is
 migrated. 0.4.0 carries the fixes the three pilot apps needed: a lease on a library's path, busy and error categories,
 and Keychain checks without a prompt. 0.4.1 removes a library under its lease, its lease's
-file last.
+file last, and 0.4.2 creates a library with an app's first rows.
 Everything else is design. 0.0.1 and 0.0.2 were
 a rehearsal of a security release. The runner was reviewed by two AI models; nothing here
 has had an outside expert's review.
