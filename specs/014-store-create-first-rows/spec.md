@@ -4,7 +4,8 @@
 
 **Created**: 2027-01-01
 
-**Status**: Accepted on 2027-01-01, with D1 to D3 as recommended
+**Status**: Accepted on 2027-01-01, with D1 to D3 as recommended. Implemented on 2027-01-02 (#76), and released as
+`v0.4.2` on 2027-01-02 (#80, GitHub release, immutable)
 
 **Input**: User description: "#71"
 
