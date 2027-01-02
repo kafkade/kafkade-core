@@ -12,7 +12,8 @@ and the `KafkadeKeychain` and `KafkadeProtection` Swift modules and `kafkade-tes
 `kafkade-store` keeping SQLite's temporary storage in memory, released in 0.2.2, and `kafkade-store`'s inspecting
 and its creating of a library that appears only once migrated, released in 0.3.0, and the pilots' fixes
 (specs 011 and 012: the lease, busy and error categories, Keychain `exists` and `list`, and `KeyHeader::verify`),
-released in 0.4.0, and `kafkade-store`'s removing of a library under its lease, released in 0.4.1, are built;
+released in 0.4.0, and `kafkade-store`'s removing of a library under its lease, released in 0.4.1, and its creating
+of a library with an app's first rows (`create_with`), released in 0.4.2, are built;
 everything else is design, so never describe planned behaviour as working. Don't turn a recommendation
 into a decision; the maintainer decides.
 
