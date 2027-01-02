@@ -160,12 +160,36 @@ another process of the app may hold the lease. On Windows, file locks are mandat
 read, so a tool that reads every file in the folder runs without it held. An app whose library lives in an app group container releases a shared lease before it is
 suspended, because iOS ends a suspended app that holds a file lock there (to be confirmed on a device, #57).
 
+What the pilots learned about the lease (#25):
+
+- **Always take it with a wait.** A process that starts another shares its open files with the new one until the new
+  one runs its own program, so for that moment a lease the first process let go of can still look held. A take with no
+  wait can then fail where a short wait succeeds.
+- **There is no turning it from exclusive into shared**, or back: `flock` can't change a lock in place atomically
+  ([spec 011, research R5](../specs/011-pilot-fixes-store-keychain/research.md#r5-the-leases-mechanism-spec-d4)). Let
+  go of one and take the other, and write nothing to the library in between.
+- **Two processes can't both launch into one library.** The second one's exclusive take waits for the first one's
+  shared lease and then reports busy. A process that only reads an open library can take the lease shared, as long as
+  it decides nothing.
+- **One process holds a library once.** A second `Lease` on the same path in the same process waits like another
+  process's would, so an app that takes the lease before each open can't open a library it already has open: that
+  waits, then reports busy. Close the first, or go through the library already open.
+- **Going back to a build on 0.3.x isn't supported.** That build sorts the lease's file as an unknown name and refuses
+  the folder, changing nothing.
+- **On Windows, taking the lease during a removal waits.** While another process removes the lease's file or its
+  folder, taking the lease waits, then holds it, reports busy, or reports the folder gone (0.4.1).
+
 From 0.4.1, to remove a library, such as on a reset the person confirmed, after a restore replaced it, or to discard an unfinished
 first launch, the app takes `Lease::exclusive`, closes its own connections to the library, removes its own files beside
 it by exact name, and then calls `kafkade_store::remove` with that lease
 ([spec 013](../specs/013-store-remove-library/spec.md)). It removes the library's files, the leftovers and, last, the
 lease's file, and with `FolderChoice::RemoveIfEmpty` the folder if nothing else is in it. A stop part way leaves nothing
 that opens, and removing again finishes. Forgetting the library's key stays the app's part.
+
+An app that counts library folders, such as to find an interrupted first launch, tells them apart by what is in them: a
+folder that `remove` kept because something else was in it holds none of the store's names, while an interrupted
+creation leaves leftovers or library files. A test that checks a library after a rollback compares what it holds,
+through SQLite (its header, schema and rows), never its bytes: SQLCipher writes the restored pages afresh.
 
 `create` makes no folder. An app that names folders after the library, such as `stores/<library id>`,
 makes the folder before it saves the new key, so a stop never leaves a key that no folder names.
