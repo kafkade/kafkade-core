@@ -90,7 +90,7 @@ Until the crates are on crates.io, apps use a release tag from GitHub.
 
 ```toml
 [workspace.dependencies]
-kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.4.0", version = "0.4.0" }
+kafkade-crypt = { git = "https://github.com/kafkade/kafkade-core", tag = "v0.4.1", version = "0.4.1" }
 ```
 
 `kafkade-testkit`, for the [shared checks](../crates/kafkade-testkit/README.md#shared-checks), is in releases
@@ -103,7 +103,7 @@ tests, and never ships in an app.
 packages:
   KafkadeKit:
     url: https://github.com/kafkade/kafkade-core
-    exactVersion: 0.4.0
+    exactVersion: 0.4.1
 ```
 
 `KafkadeKit` is in releases from `v0.2.1`; `v0.2.0` has no Swift package. Add each
@@ -160,7 +160,7 @@ another process of the app may hold the lease. On Windows, file locks are mandat
 read, so a tool that reads every file in the folder runs without it held. An app whose library lives in an app group container releases a shared lease before it is
 suspended, because iOS ends a suspended app that holds a file lock there (to be confirmed on a device, #57).
 
-To remove a library, such as on a reset the person confirmed, after a restore replaced it, or to discard an unfinished
+From 0.4.1, to remove a library, such as on a reset the person confirmed, after a restore replaced it, or to discard an unfinished
 first launch, the app takes `Lease::exclusive`, closes its own connections to the library, removes its own files beside
 it by exact name, and then calls `kafkade_store::remove` with that lease
 ([spec 013](../specs/013-store-remove-library/spec.md)). It removes the library's files, the leftovers and, last, the

@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2027-01-01
+
+`kafkade-store` removes a library under its lease, the database first and the lease's file last, so an app no longer removes the lease's file itself ([spec 013](specs/013-store-remove-library/spec.md)), and on Windows taking a lease waits while its file or folder is being removed. It adds to the interface and breaks nothing. It fixes no security problem.
+
 ### Added
 
 - `remove`, `FolderChoice`, `Removed`, `LeaseFile`, `FolderOutcome`, `RemoveError` and `RemovedName`: removing a library under its lease held exclusively, the database first and the lease's file last, and the folder if asked and empty. A stop part way leaves nothing that opens, and removing again finishes ([spec 013](specs/013-store-remove-library/spec.md)).
