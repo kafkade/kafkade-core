@@ -205,7 +205,7 @@ mod remove;
 mod runner;
 mod set;
 
-pub use create::create;
+pub use create::{create, create_with};
 pub use error::{StepId, StoreError};
 pub use files::{
     CREATING, FolderContents, Leftover, LibraryPaths, NameKind, WRITING_KEY_CHECK, folder,
@@ -214,8 +214,8 @@ pub use inspect::{Database, Header, Inspection, Present, inspect, present};
 pub use lease::{Lease, LeaseError};
 pub use open::open;
 pub use outcome::{
-    CreateError, ErrorCategory, JournalFormat, KeyCheckState, Library, OpenError, Opened, Provider,
-    Repair, RepairReason, SqliteFailure, UnsafeEngine,
+    CreateError, CreateWithError, ErrorCategory, FirstRowsChange, JournalFormat, KeyCheckState,
+    Library, OpenError, Opened, Provider, Repair, RepairReason, SqliteFailure, UnsafeEngine,
 };
 pub use remove::{
     FolderChoice, FolderOutcome, LeaseFile, RemoveError, Removed, RemovedName, remove,

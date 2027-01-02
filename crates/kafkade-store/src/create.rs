@@ -5,10 +5,13 @@ use crate::engine;
 use crate::files::{self, CREATING, Leftover, LibraryPaths};
 use crate::key;
 use crate::open;
-use crate::outcome::{CreateError, Library, OpenError, Provider, Repair, SqliteFailure};
+use crate::outcome::{
+    CreateError, CreateWithError, Library, OpenError, Provider, Repair, SqliteFailure,
+};
 use crate::{MigrationSet, StoreError};
 use kafkade_crypt::{AppId, DatabaseKey, KeyCheck};
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, Transaction};
+use std::convert::Infallible;
 use std::fs::{self, File};
 use std::io;
 use std::path::Path;
@@ -36,25 +39,70 @@ pub fn create(
     set: &MigrationSet,
     step: u32,
 ) -> Result<Library, CreateError> {
+    build::<Infallible, fn(&Transaction<'_>) -> Result<(), Infallible>>(
+        path, key, app, provider, set, step, None,
+    )
+    .map_err(|e| match e {
+        CreateWithError::Store(e) => e,
+        CreateWithError::FirstRows(never) => match never {},
+    })
+}
+
+/// Creates a library as [`create`] does, with the app's first rows in it: after migrating to `step`, it runs
+/// `first_rows` once, in its own transaction on the new library, and the library appears at `path` only once those
+/// rows are committed (spec 014). If `first_rows` fails, its failure comes back as [`CreateWithError::FirstRows`],
+/// unchanged, and nothing is at the path. If it ends the transaction itself, or changes the library's migration marks,
+/// temporary storage or key, creating is refused with [`CreateError::FirstRowsRefused`], and nothing is at the path.
+/// The journal format can't change: SQLite keeps it inside the transaction.
+///
+/// `first_rows` gets only the transaction. The store logs nothing, and formats nothing of its failure.
+pub fn create_with<E>(
+    path: &Path,
+    key: &DatabaseKey,
+    app: &AppId,
+    provider: Provider,
+    set: &MigrationSet,
+    step: u32,
+    first_rows: impl FnOnce(&Transaction<'_>) -> Result<(), E>,
+) -> Result<Library, CreateWithError<E>> {
+    build(path, key, app, provider, set, step, Some(first_rows))
+}
+
+/// Creating, with or without the app's first-rows step: one body for [`create`] and [`create_with`], so creating without
+/// a step is exactly what it was (spec 014, FR-007).
+fn build<E, F>(
+    path: &Path,
+    key: &DatabaseKey,
+    app: &AppId,
+    provider: Provider,
+    set: &MigrationSet,
+    step: u32,
+    first_rows: Option<F>,
+) -> Result<Library, CreateWithError<E>>
+where
+    F: FnOnce(&Transaction<'_>) -> Result<(), E>,
+{
     set.check().map_err(CreateError::Migration)?;
     if step == 0 {
         return Err(CreateError::Migration(StoreError::InvalidSet {
             reason: "a library is created at step 1 or later",
-        }));
+        })
+        .into());
     }
     if step > set.last_step() {
         return Err(CreateError::Migration(StoreError::InvalidSet {
             reason: "the requested step is past the set's last",
-        }));
+        })
+        .into());
     }
     let not_created = CreateError::NotCreated;
     engine::check(provider).map_err(not_created)?;
     let files = LibraryPaths::of(path).map_err(not_created)?;
     for file in files.all() {
         match fs::symlink_metadata(file) {
-            Ok(_) => return Err(CreateError::NotCreated(OpenError::AlreadyExists)),
+            Ok(_) => return Err(CreateError::NotCreated(OpenError::AlreadyExists).into()),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(CreateError::NotCreated(e.into())),
+            Err(e) => return Err(CreateError::NotCreated(e.into()).into()),
         }
     }
     files::remove_leftovers(&files, &[Leftover::Creating, Leftover::CreatingJournal])
@@ -66,29 +114,33 @@ pub fn create(
         Ok(conn) => conn,
         Err(e) => {
             remove_temporary(&temporary);
-            return Err(not_created(e));
+            return Err(not_created(e).into());
         }
     };
     stop_point("made under a temporary name").map_err(not_created)?;
     if let Err(e) = set.migrate_to(&mut conn, step) {
         drop(conn);
         remove_temporary(&temporary);
-        return Err(CreateError::Migration(e));
+        return Err(CreateError::Migration(e).into());
+    }
+    if let Some(first_rows) = first_rows {
+        let _ = first_rows;
+        todo!("spec 014, T008");
     }
     if let Err(e) = finish(conn, &temporary) {
         remove_temporary(&temporary);
-        return Err(not_created(e));
+        return Err(not_created(e).into());
     }
     stop_point("migrated under a temporary name").map_err(not_created)?;
 
     match files::link_into_place(&files, &temporary, &files.db) {
         Ok(()) => {}
         Err(failed) if failed.in_place => {
-            return Err(CreateError::PublishedWithoutKeyCheck(failed.error));
+            return Err(CreateError::PublishedWithoutKeyCheck(failed.error).into());
         }
         Err(failed) => {
             remove_temporary(&temporary);
-            return Err(not_created(failed.error));
+            return Err(not_created(failed.error).into());
         }
     }
     stop_point("put in place").map_err(CreateError::PublishedWithoutKeyCheck)?;
@@ -107,7 +159,7 @@ pub fn create(
 
     open::open(&files.db, key, app, provider, Repair::Refuse)
         .map(|opened| opened.library)
-        .map_err(CreateError::Published)
+        .map_err(|e| CreateError::Published(e).into())
 }
 
 /// Makes an empty encrypted database at `temporary` with page 1 written, and returns its connection for the runner.
@@ -346,6 +398,7 @@ mod interrupted {
                 CreateError::PublishedWithoutKeyCheck(_) => "without key check",
                 CreateError::Published(_) => "published",
                 CreateError::Migration(_) => "migration",
+                CreateError::FirstRowsRefused(_) => "first rows refused",
             };
             assert_eq!(got, stage, "{point}");
             assert_eq!(err.published(), stage != "not created", "{point}");

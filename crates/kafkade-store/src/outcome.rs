@@ -240,6 +240,78 @@ pub enum CreateError {
     /// This call put the library and its key check at the path, but syncing the folder or opening the library failed.
     /// Open it.
     Published(OpenError),
+    /// The app's first-rows step changed something the store protects, so nothing was put at the path, and the
+    /// temporary database was removed (spec 014).
+    FirstRowsRefused(FirstRowsChange),
+}
+
+/// What an app's first-rows step changed, so creating refused it (spec 014, rows L48 and L49).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum FirstRowsChange {
+    /// The step ended the store's transaction itself.
+    Transaction,
+    /// The library's `application_id` or `user_version`.
+    Marks,
+    /// Its temporary storage, no longer in memory.
+    TemporaryStorage,
+    /// The library no longer opens with the key, or reads another header.
+    Key,
+}
+
+impl fmt::Display for FirstRowsChange {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            FirstRowsChange::Transaction => "the first rows ended the store's transaction",
+            FirstRowsChange::Marks => "the first rows changed the library's migration marks",
+            FirstRowsChange::TemporaryStorage => {
+                "the first rows moved temporary storage out of memory"
+            }
+            FirstRowsChange::Key => "the first rows changed the library's key",
+        })
+    }
+}
+
+/// Why [`create_with`](crate::create_with) returned no library: the store's own failure, or the app's first-rows step's.
+#[derive(Debug)]
+pub enum CreateWithError<E> {
+    /// Creating itself refused or failed, as [`CreateError`] says.
+    Store(CreateError),
+    /// The app's first-rows step returned this failure, unchanged. Nothing was put at the path.
+    FirstRows(E),
+}
+
+impl<E> CreateWithError<E> {
+    /// This call put a library at the path. `false` doesn't mean the path is empty.
+    pub fn published(&self) -> bool {
+        matches!(self, CreateWithError::Store(e) if e.published())
+    }
+}
+
+impl<E: fmt::Display> fmt::Display for CreateWithError<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            CreateWithError::Store(e) => e.fmt(f),
+            CreateWithError::FirstRows(e) => {
+                write!(f, "no library was created: the first rows failed: {e}")
+            }
+        }
+    }
+}
+
+impl<E: std::error::Error + 'static> std::error::Error for CreateWithError<E> {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            CreateWithError::Store(e) => Some(e),
+            CreateWithError::FirstRows(e) => Some(e),
+        }
+    }
+}
+
+impl<E> From<CreateError> for CreateWithError<E> {
+    fn from(e: CreateError) -> CreateWithError<E> {
+        CreateWithError::Store(e)
+    }
 }
 
 impl CreateError {
@@ -265,6 +337,9 @@ impl fmt::Display for CreateError {
             CreateError::Published(_) => {
                 "the library and its key check were created, but it didn't open"
             }
+            CreateError::FirstRowsRefused(_) => {
+                "no library was created: the first rows changed what the store protects"
+            }
         })
     }
 }
@@ -276,6 +351,7 @@ impl std::error::Error for CreateError {
             | CreateError::PublishedWithoutKeyCheck(e)
             | CreateError::Published(e) => Some(e),
             CreateError::Migration(e) => Some(e),
+            CreateError::FirstRowsRefused(_) => None,
         }
     }
 }

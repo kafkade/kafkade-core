@@ -1039,6 +1039,12 @@ the path has always reached that step. If creating stops before then, only lefto
 If it stops after, the library is there and opening says whether its key check needs repair.
 An app creates at one path one at a time.
 
+An app may give its first rows to creating: rows it needs before it can use the library, such
+as the device's identity. Creating writes them in their own transaction after the migrations and
+before the library appears, so a library at the path has them too. If writing them fails, or
+changes the library's marks, temporary storage or key, nothing appears. Writing them can't
+change the journal format: SQLite keeps it inside the transaction.
+
 **Inspecting.** An app can ask what is at a library's path: which library files and leftovers
 are there, the key check's state, whether a journal must be repaired, and the database's
 `application_id`, `user_version` and journal format, rollback or write-ahead log. With no
@@ -1263,6 +1269,11 @@ salts every file at random.
 | L43 | Removing while another process waits for the lease, or takes it at any step | Never two holders of the lease on the path; the other process ends busy, refused because the folder is gone, or holding the lease on the file at the path, with no library there |
 | L44 | Removing with the folder to go, when anything but the store's names is in it | The folder and every other name stay; reported kept |
 | L45 | Removing where a store name is a link, or a folder | A link is removed as a link, and nothing it points to changes; a folder stops the removal there, reported, with nothing after it touched |
+| L46 | Creating with first rows, stopped at any step, including while they are written | None of the library's files at the path and only leftovers; or the library with every first row |
+| L47 | Creating with first rows whose writing fails | The app's failure, unchanged; nothing appears at the path |
+| L48 | Creating with first rows whose writing ends the transaction, or changes the library's marks or temporary storage | Refused with what changed; nothing appears at the path |
+| L49 | Creating with first rows whose writing changes the library's key | Refused; nothing appears at the path |
+| L50 | Creating with first rows whose writing tries to change the journal format | The journal format stays as it was; the library appears with the rows |
 
 L13 and L29 are the rows where a library's files change: that is the repair. L39 to L41 remove
 them: that is the removal. Taking the lease may create the lease's file and nothing else.
