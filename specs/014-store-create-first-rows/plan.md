@@ -146,9 +146,9 @@ None: no rule in the Constitution Check is broken.
 | SC-001 | FR-003's kill test | Pass | FR-003's kill test |
 | SC-002 | FR-004's test | Pass | FR-004's tests |
 | SC-003 | FR-005 and FR-006's tests | Pass | FR-005 and FR-006's tests |
-| SC-004 | Both builds; CI on Linux and Windows | Pass locally; CI pending | Both builds pass on macOS (206 plain, 320 SQLCipher); the library's clippy for `x86_64-pc-windows-msvc` is clean. Linux and Store on Windows: T021 |
+| SC-004 | Both builds; CI on Linux and Windows | Pass | Both builds pass on macOS (206 plain, 320 SQLCipher); Linux and Store on Windows in CI: passed on #76 (run 53268297150) and on `main` (run 53269154446) |
 | SC-005 | brega's and ldgr's reports after they adopt the release | Pending: in the apps' repositories | |
-| Checks | `cargo fmt --check`; clippy plain and with `sqlcipher-tests`; both test runs; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass locally; CI pending | 2027-01-01: fmt, clippy in both builds, both test runs, `cargo +1.91 check`, `cargo deny check`, `scripts/check-store-features.sh`, `scripts/check-crypt-deps.sh`, `cargo doc` with `-D warnings` and the doc tests, `npm run lint:markdown`, `npm run check:affected` pass. The vectors check didn't run locally (Python lacks `argon2`); no vector or `kafkade-crypt` file changed, CI runs it |
+| Checks | `cargo fmt --check`; clippy plain and with `sqlcipher-tests`; both test runs; `cargo +1.91 check --locked`; `npm run lint:markdown`; CI including Windows | Pass | 2027-01-01: fmt, clippy in both builds, both test runs, `cargo +1.91 check`, `cargo deny check`, `scripts/check-store-features.sh`, `scripts/check-crypt-deps.sh`, `cargo doc` with `-D warnings` and the doc tests, `npm run lint:markdown`, `npm run check:affected` pass. The vectors check didn't run locally (Python lacks `argon2`); no vector or `kafkade-crypt` file changed, and on `main` CI ran it and it passed. CI: passed on #76 (run 53268297150) and on `main` (run 53269154446) |
 
 ## Revisions
 

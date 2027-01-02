@@ -5,7 +5,7 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: In progress. The spec is accepted with D1 to D3 and its amendments, and the plan with the format wording in
+**Status**: Implemented on 2027-01-02 (#76); not yet released. The spec is accepted with D1 to D3 and its amendments, and the plan with the format wording in
 [contracts/format.md](contracts/format.md) and Revision 1. Implementation authorized on 2027-01-01, when the maintainer
 ran `/speckit-implement`.
 
@@ -126,7 +126,7 @@ reopens the temporary database with the key, and refuses on any change (research
 - [x] T018 [P] In `CHANGELOG.md` under `Unreleased`: **Added** `create_with`, `CreateWithError`, `FirstRowsChange` and `CreateError::FirstRowsRefused`: an app's first rows written before a new library appears ([spec 014](specs/014-store-create-first-rows/spec.md)); **Changed** "Vault format, version 0: first rows in creating, and rows L46 to L50. No byte changes." (verified: done)
 - [x] T019 Run every check in [quickstart.md](quickstart.md) and the repository's: `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `--features sqlcipher-tests`; `cargo test --locked` plain and with `--features sqlcipher-tests`; `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-store-features.sh`; `scripts/check-crypt-deps.sh`; `vectors/crypt/make.py --check vectors/crypt/v0.json`; `npm run lint:markdown`; `npm run check:affected`. Fix what fails (verified: all pass, 206 plain and 320 SQLCipher tests; the vectors check needs Python's `argon2`, not installed locally, and CI runs it; no vector file changed)
 - [x] T020 Fill the plan's Verification table with each command, result and evidence. SC-005 stays "Pending: in the apps' repositories" (verified: every row filled; SC-004 and Checks await CI)
-- [ ] T021 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows** and **CI Pass**. The release (its number, notes and `security/affected.json` entry) is a separate pull request, as [conventions](../../docs/conventions.md#releases) describe
+- [x] T021 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows** and **CI Pass**. The release (its number, notes and `security/affected.json` entry) is a separate pull request, as [conventions](../../docs/conventions.md#releases) describe (verified: #76 merged on 2027-01-02 as e5553dc with every check successful (run 53268297150); on `main`, run 53269154446 passed in every job, including Store on Windows, Swift and CI Pass)
 
 ---
 
