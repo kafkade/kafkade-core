@@ -5,8 +5,9 @@
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Status**: Implemented on 2027-01-01, except T024 (the maintainer's commit, CI on Linux and Windows, and the pull request). The spec is accepted with D1 to D3 and its amendment, and the plan with the format wording
-in [contracts/format.md](contracts/format.md). Implementation authorized on 2027-01-01, when the maintainer ran
+**Status**: Implemented on 2027-01-01 (#68, with the Windows fix #69), and released as `v0.4.1` on 2027-01-01 (#70).
+The spec is accepted with D1 to D3 and its amendment, and the plan with the format wording in
+[contracts/format.md](contracts/format.md). Implementation authorized on 2027-01-01, when the maintainer ran
 `/speckit-implement`.
 
 **Tests**: Included. The spec requires them: each new format row (L39 to L45) is a test with its exact result
@@ -153,7 +154,7 @@ R4).
 - [x] T021 [P] In `CHANGELOG.md` under `Unreleased`: **Added** `remove`, `FolderChoice`, `Removed`, `RemoveError` and `RemovedName`: removing a library under its lease, the lease's file last ([spec 013](specs/013-store-remove-library/spec.md)); **Changed** "Vault format, version 0: removing a library, row L35, and rows L39 to L45. No byte changes." (verified: `CHANGELOG.md` Unreleased: Added, the removal; Changed, the lease's `NotFound` while a folder is removed, and the format's rows L35, L39 to L45)
 - [x] T022 Run every check in [quickstart.md](quickstart.md) and the repository's: `cargo fmt --check`; `cargo clippy --locked --all-targets -- -D warnings`, plain and with `--features sqlcipher-tests`; `cargo test --locked` plain and with `--features sqlcipher-tests`; `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-store-features.sh`; `scripts/check-crypt-deps.sh`; `vectors/crypt/make.py --check vectors/crypt/v0.json` (nothing there changes; run to show it); `npm run lint:markdown`; `npm run check:affected`. Fix what fails (verified on macOS, 2027-01-01: `cargo fmt --check`; clippy plain and SQLCipher; `cargo test --locked` 205 passed, 4 ignored; with `--features sqlcipher-tests` 309 passed, 4 ignored; `cargo +1.91 check --locked`; `cargo deny check`; `scripts/check-store-features.sh`; `scripts/check-crypt-deps.sh`; `vectors/crypt/make.py --check` 147 of 147 and regenerating changed nothing (repository's ignored `.venv`); `npm run lint:markdown`; `npm run check:affected`; `cargo doc` with `-D warnings`. `tests/remove.rs` passed 5 more times. Windows runs in CI)
 - [x] T023 Fill the plan's Verification table with each command, result and evidence. SC-005 stays "Pending: in the pilots' repositories" (verified: every FR and SC row has its result and evidence; the Linux and Windows parts of FR-011, SC-001, SC-004 and Checks say "pending CI"; SC-005 is pending in the pilots' repositories)
-- [ ] T024 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows** and **CI Pass**. The release (its number, notes and `security/affected.json` entry) is a separate pull request, as [conventions](../../docs/conventions.md#releases) describe
+- [x] T024 **Maintainer**: commit, mark the pull request ready, and confirm CI passes in every job, including **Store on Windows** and **CI Pass**. The release (its number, notes and `security/affected.json` entry) is a separate pull request, as [conventions](../../docs/conventions.md#releases) describe (verified: #68 merged on 2027-01-01 with every check successful (run 53206246596); the Windows run of L43 then failed on `main` and was fixed in #69, after which `main` passed every job (run 53220794712); released as `v0.4.1` (#70), GitHub release published and immutable, with a `security/affected.json` entry listing no fixes)
 
 ---
 

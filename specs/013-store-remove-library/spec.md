@@ -4,7 +4,8 @@
 
 **Created**: 2027-01-01
 
-**Status**: Accepted on 2027-01-01, with D1 to D3 as recommended
+**Status**: Accepted on 2027-01-01, with D1 to D3 as recommended. Implemented on 2027-01-01 (#68, with the Windows
+fix #69), and released as `v0.4.1` on 2027-01-01 (#70, GitHub release, immutable)
 
 **Input**: User description: "for the shared library-folder removal"
 
